@@ -205,7 +205,6 @@ func _start_new_game(config: Dictionary) -> void:
 	game_started = true
 	GameState.new_game(config)
 	var player_name: String = str(config.get("name", "少侠"))
-	PanelManager.open_panel("narrative", {"player_name": player_name})
 	world_map.call("reset_npcs")
 	world_map.call("set_target_region", GameState.map_target_region_id)
 	var map_transition: Node = SystemManager.get_system("map_transition")
@@ -219,7 +218,9 @@ func _start_new_game(config: Dictionary) -> void:
 	# 新游戏必须显式进入探索模式：之前依赖面板关闭时隐式恢复，
 	# 导致 mode 停留在 MENU，HUD 因「菜单模式」被永久隐藏。
 	GameState.set_mode(GameState.Mode.EXPLORE)
-	EventBus.emit_toast("新的江湖开始")
+	# 开场叙事必须最后播放：之前 open_panel("narrative") 后面紧跟 close_all()，
+	# 序章面板被立刻关掉，玩家从来没看到过开场故事。
+	PanelManager.open_panel("narrative", {"player_name": player_name})
 
 func _resume_from_menu() -> void:
 	if not game_started:

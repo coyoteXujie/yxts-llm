@@ -245,6 +245,13 @@ func _build() -> void:
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_backdrop)
 	
+	# 全屏压暗：主菜单背景右侧是大片浅色云雾，压暗后正文才读得出来
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.04, 0.04, 0.05, 0.70)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+
 	# 章节标记全屏辉光
 	_chapter_glow = ColorRect.new()
 	_chapter_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -281,8 +288,14 @@ func _build() -> void:
 
 	# 中间文字面板
 	_panel_container = PanelContainer.new()
-	_panel_container.position = Vector2(200, 250)
-	_panel_container.size = Vector2(880, 420)
+	_panel_container.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel_container.custom_minimum_size = Vector2(920, 0)
+	_panel_container.offset_left = -460
+	_panel_container.offset_right = 460
+	_panel_container.offset_top = -230
+	_panel_container.offset_bottom = 230
+	_panel_container.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel_container.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_panel_container.add_theme_stylebox_override("panel", _panel_style())
 	add_child(_panel_container)
 
