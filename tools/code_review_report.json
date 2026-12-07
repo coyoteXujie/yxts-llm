@@ -357,7 +357,7 @@
       "line": 237,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 156 行 (阈值 100)"
+      "message": "函数 '_build' 有 178 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/panel_manager.gd",
@@ -907,7 +907,7 @@
         "line": 237,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 156 行 (阈值 100)"
+        "message": "函数 '_build' 有 178 行 (阈值 100)"
       }
     ],
     "scripts/ui/panel_manager.gd": [

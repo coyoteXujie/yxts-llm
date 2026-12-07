@@ -2711,7 +2711,9 @@ func _draw_side_view_stage() -> void:
 	var palette := _side_view_palette()
 	var sky_rect := Rect2(Vector2.ZERO, Vector2(size.x, size.y * 0.58))
 	var painted_stage_stack := _has_painted_stage_stack()
-	if LOCAL_SIDE_VIEW_HIDE_TILE_GRID:
+	# 有手绘街景底图时，程序化的"横梁/栏杆/地板缝"会变成一层脚手架细线糊在画面上，
+	# 这是玩家看到的「满屏交叉网格」。只在没有底图时才用它兜底。
+	if LOCAL_SIDE_VIEW_HIDE_TILE_GRID and not _has_local_scene_background_texture():
 		STAGE_BACKDROP_RENDERER.draw_stage_foundation(self, size, tile_size, current_region, stage_visual_phase, palette)
 		if _has_local_scene_background_texture():
 			var backdrop_alpha := SIDE_VIEW_PAINTED_BACKDROP_ALPHA * (0.94 if painted_stage_stack else 0.72)
