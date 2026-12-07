@@ -24,6 +24,7 @@ AudioManager="*res://scripts/autoload/audio_manager.gd"
 PostFXManager="*res://scripts/autoload/postfx_manager.gd"
 PanelManager="*res://scripts/ui/panel_manager.gd"
 SystemManager="*res://scripts/systems/system_manager.gd"
+CaptureTour="*res://tools/capture_tour.gd"
 
 [display]
 
