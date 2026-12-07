@@ -1,8 +1,10 @@
 extends Control
 class_name WorldMapPanel
 
-const MAP_CANVAS_SCRIPT := preload("res://scripts/ui/region_map_canvas.gd")
+const MAP_CANVAS_SCRIPT := preload("res://scripts/ui/map_canvas_pro.gd")
 const UI_ART := preload("res://scripts/ui/ui_art.gd")
+const PK := preload("res://scripts/ui/panel_kit.gd")
+
 const REGION_FILTERS := [
 	{"id": "all", "label": "全部", "tooltip": "显示所有已记录区域"},
 	{"id": "settlement", "label": "城镇", "tooltip": "只显示城池和小镇"},
@@ -15,11 +17,6 @@ signal focus_region_requested(region_id: String)
 signal fast_travel_requested(region_id: String)
 signal clear_target_requested()
 
-var region_list: ItemList
-var target_summary_label: Label
-var scene_texture: TextureRect
-var scene_caption: Label
-var details: RichTextLabel
 var map_canvas
 var focus_button: Button
 var travel_button: Button
@@ -29,6 +26,17 @@ var region_ids: Array[String] = []
 var selected_region_id := ""
 var active_region_filter := "all"
 
+var _region_list_box: VBoxContainer
+var _region_rows: Dictionary = {}
+var _target_label: Label
+var _detail_name: Label
+var _detail_meta: HBoxContainer
+var _detail_desc: Label
+var _detail_lines: Label
+var _explore_bar_host: HBoxContainer
+var _scene_texture: TextureRect
+var _scene_caption: Label
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
@@ -37,6 +45,7 @@ func _ready() -> void:
 	EventBus.map_target_changed.connect(func(_region_id: String) -> void: _refresh())
 
 func show_panel() -> void:
+	PK.bring_to_front(self)
 	_refresh()
 	show()
 	GameState.set_mode(GameState.Mode.MAP)
@@ -45,146 +54,166 @@ func close_panel() -> void:
 	hide()
 	GameState.set_mode(GameState.Mode.EXPLORE)
 
+# ════════════════════════════════════════════════════════
+# 构建
+# ════════════════════════════════════════════════════════
 func _build() -> void:
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -530
-	panel.offset_top = -297
-	panel.offset_right = 530
-	panel.offset_bottom = 297
-	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(18, 16, 18, 16)))
-	add_child(panel)
+	var shell := PK.make_shell(self, Vector2(1240, 690), "江湖舆图", "山川形势 · 驿路风险")
+	var body: VBoxContainer = shell["body"]
 
-	var root := HBoxContainer.new()
-	root.add_theme_constant_override("separation", 16)
-	panel.add_child(root)
+	var middle := HBoxContainer.new()
+	middle.add_theme_constant_override("separation", 14)
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(middle)
 
+	# ── 左列 ───────────────────────────────────────────
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(300, 530)
-	left.add_theme_constant_override("separation", 10)
-	root.add_child(left)
+	left.custom_minimum_size = Vector2(322, 0)
+	left.add_theme_constant_override("separation", 8)
+	middle.add_child(left)
 
-	var title := Label.new()
-	title.text = "江湖舆图"
-	UI_ART.apply_title(title)
-	left.add_child(title)
+	var target_card := PK.accent_card(PK.PAPER_2, PK.GOLD)
+	left.add_child(target_card)
+	var target_box := VBoxContainer.new()
+	target_box.add_theme_constant_override("separation", 3)
+	target_card.add_child(target_box)
+	target_box.add_child(PK.label("驿路目标", 12, PK.GOLD))
+	_target_label = PK.label("尚未标记目的地", 14, PK.TEXT)
+	_target_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	target_box.add_child(_target_label)
 
-	target_summary_label = Label.new()
-	target_summary_label.custom_minimum_size = Vector2(300, 42)
-	target_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI_ART.apply_body_label(target_summary_label, 14)
-	left.add_child(target_summary_label)
-
-	var filter_row := HBoxContainer.new()
-	filter_row.add_theme_constant_override("separation", 5)
-	left.add_child(filter_row)
+	var filter_flow := HFlowContainer.new()
+	filter_flow.add_theme_constant_override("h_separation", 5)
+	filter_flow.add_theme_constant_override("v_separation", 5)
+	left.add_child(filter_flow)
+	var group := ButtonGroup.new()
 	for filter_data in REGION_FILTERS:
 		var filter_id := str(filter_data.get("id", "all"))
-		var button := Button.new()
-		button.text = str(filter_data.get("label", filter_id))
+		var button := PK.tab_button(str(filter_data.get("label", filter_id)), Vector2(52, 28))
+		button.button_group = group
 		button.tooltip_text = str(filter_data.get("tooltip", ""))
-		button.toggle_mode = true
-		button.clip_text = true
-		button.custom_minimum_size = Vector2(54, 30)
 		button.add_theme_font_size_override("font_size", 13)
 		button.pressed.connect(_set_region_filter.bind(filter_id))
-		UI_ART.apply_button(button)
 		filter_buttons[filter_id] = button
-		filter_row.add_child(button)
+		filter_flow.add_child(button)
 
-	region_list = ItemList.new()
-	region_list.custom_minimum_size = Vector2(300, 363)
-	region_list.item_selected.connect(_select_region)
-	region_list.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(8, 8, 8, 8)))
-	region_list.add_theme_color_override("font_color", Color(0.88, 0.82, 0.68))
-	region_list.add_theme_color_override("font_selected_color", Color(1.0, 0.88, 0.50))
-	left.add_child(region_list)
+	var scroll := PK.scroll()
+	left.add_child(scroll)
+	_region_list_box = VBoxContainer.new()
+	_region_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_region_list_box.add_theme_constant_override("separation", 5)
+	scroll.add_child(_region_list_box)
 
+	# ── 右列 ───────────────────────────────────────────
 	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(682, 530)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
-	root.add_child(right)
+	middle.add_child(right)
+
+	var map_frame := PanelContainer.new()
+	map_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_frame.add_theme_stylebox_override("panel", PK.flat(Color(0.048, 0.042, 0.030, 0.95), PK.GOLD_SOFT, 8, 1, Vector4(4, 4, 4, 4)))
+	right.add_child(map_frame)
 
 	map_canvas = MAP_CANVAS_SCRIPT.new()
+	map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_canvas.custom_minimum_size = Vector2(660, 380)
 	map_canvas.region_clicked.connect(_select_region_by_id)
-	right.add_child(map_canvas)
+	map_frame.add_child(map_canvas)
 
-	var info_row := HBoxContainer.new()
-	info_row.custom_minimum_size = Vector2(660, 126)
-	info_row.add_theme_constant_override("separation", 12)
-	right.add_child(info_row)
+	# 详情卡
+	var detail_card := PK.card(PK.PAPER_2)
+	right.add_child(detail_card)
+	var detail_row := HBoxContainer.new()
+	detail_row.add_theme_constant_override("separation", 12)
+	detail_card.add_child(detail_row)
 
 	var scene_frame := PanelContainer.new()
-	scene_frame.custom_minimum_size = Vector2(224, 124)
-	scene_frame.add_theme_stylebox_override("panel", _scene_style())
-	info_row.add_child(scene_frame)
-
+	scene_frame.custom_minimum_size = Vector2(186, 118)
+	scene_frame.add_theme_stylebox_override("panel", PK.flat(Color(0.06, 0.052, 0.038, 0.95), Color(0.560, 0.470, 0.310, 0.35), 6, 1, Vector4(3, 3, 3, 3)))
+	detail_row.add_child(scene_frame)
 	var scene_box := VBoxContainer.new()
-	scene_box.add_theme_constant_override("separation", 4)
+	scene_box.add_theme_constant_override("separation", 3)
 	scene_frame.add_child(scene_box)
+	_scene_texture = TextureRect.new()
+	_scene_texture.custom_minimum_size = Vector2(178, 84)
+	_scene_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_scene_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	scene_box.add_child(_scene_texture)
+	_scene_caption = PK.label("区域景象", 11, PK.TEXT_FAINT)
+	_scene_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	scene_box.add_child(_scene_caption)
 
-	scene_texture = TextureRect.new()
-	scene_texture.custom_minimum_size = Vector2(208, 88)
-	scene_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	scene_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	scene_box.add_child(scene_texture)
+	var detail_box := VBoxContainer.new()
+	detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_box.add_theme_constant_override("separation", 5)
+	detail_row.add_child(detail_box)
 
-	scene_caption = Label.new()
-	scene_caption.text = "区域景象"
-	scene_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scene_caption.add_theme_font_size_override("font_size", 13)
-	scene_caption.add_theme_color_override("font_color", Color(0.78, 0.72, 0.58))
-	scene_box.add_child(scene_caption)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	detail_box.add_child(name_row)
+	_detail_name = PK.label("选择区域", 18, PK.GOLD_BRIGHT)
+	name_row.add_child(_detail_name)
+	_detail_meta = HBoxContainer.new()
+	_detail_meta.add_theme_constant_override("separation", 6)
+	name_row.add_child(_detail_meta)
+	name_row.add_child(PK.spacer())
+	_explore_bar_host = HBoxContainer.new()
+	_explore_bar_host.add_theme_constant_override("separation", 6)
+	name_row.add_child(_explore_bar_host)
 
-	details = RichTextLabel.new()
-	details.custom_minimum_size = Vector2(424, 124)
-	details.fit_content = false
-	details.bbcode_enabled = false
-	details.add_theme_font_size_override("normal_font_size", 16)
-	details.add_theme_color_override("default_color", Color(0.90, 0.86, 0.76))
-	info_row.add_child(details)
+	_detail_desc = PK.label("在舆图上点选一处山川，或在左侧挑选区域。", 13, PK.TEXT_DIM)
+	_detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_box.add_child(_detail_desc)
 
+	_detail_lines = PK.label("", 12, PK.TEXT_FAINT)
+	_detail_lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_box.add_child(_detail_lines)
+
+	# 底部按钮
 	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("separation", 10)
-	right.add_child(actions)
+	actions.add_theme_constant_override("separation", 8)
+	body.add_child(actions)
+	actions.add_child(PK.spacer())
 
 	focus_button = Button.new()
 	focus_button.text = "标记目的地"
-	focus_button.custom_minimum_size = Vector2(132, 36)
+	focus_button.custom_minimum_size = Vector2(136, 36)
 	focus_button.pressed.connect(_request_focus_region)
 	UI_ART.apply_button(focus_button)
 	actions.add_child(focus_button)
 
 	travel_button = Button.new()
 	travel_button.text = "快速前往"
-	travel_button.custom_minimum_size = Vector2(132, 36)
+	travel_button.custom_minimum_size = Vector2(136, 36)
 	travel_button.pressed.connect(_request_fast_travel)
 	UI_ART.apply_button(travel_button)
 	actions.add_child(travel_button)
 
 	clear_target_button = Button.new()
 	clear_target_button.text = "清除目的地"
-	clear_target_button.custom_minimum_size = Vector2(132, 36)
+	clear_target_button.custom_minimum_size = Vector2(136, 36)
 	clear_target_button.pressed.connect(_request_clear_target)
 	UI_ART.apply_button(clear_target_button)
 	actions.add_child(clear_target_button)
 
 	var close_button := Button.new()
-	close_button.text = "关闭"
-	close_button.custom_minimum_size = Vector2(118, 36)
+	close_button.text = "收起舆图"
+	close_button.custom_minimum_size = Vector2(124, 36)
 	close_button.pressed.connect(close_panel)
 	UI_ART.apply_button(close_button)
 	actions.add_child(close_button)
 
+# ════════════════════════════════════════════════════════
+# 刷新
+# ════════════════════════════════════════════════════════
 func _refresh() -> void:
-	if region_list == null:
+	if _region_list_box == null:
 		return
-	_refresh_target_summary_label()
+	_refresh_target_label()
 	_update_filter_buttons()
+
 	var selected_id := selected_region_id
 	if selected_id.is_empty() and not GameState.map_target_region_id.is_empty():
 		selected_id = GameState.map_target_region_id
@@ -192,49 +221,158 @@ func _refresh() -> void:
 		selected_id = str(map_canvas.selected_region_id)
 	if selected_id.is_empty():
 		selected_id = GameState.current_region_id
-	region_list.clear()
+
+	for c in _region_list_box.get_children():
+		_region_list_box.remove_child(c)
+		c.queue_free()
 	region_ids.clear()
+	_region_rows.clear()
+
 	for region in GameData.get_regions():
 		var region_id := str(region.get("id", ""))
 		if not _region_matches_filter(region_id, region):
 			continue
 		region_ids.append(region_id)
-		var discovered := GameState.is_region_discovered(region_id)
-		var type_name := _type_name(str(region.get("type", "wild")))
-		var text := "???  [%s]" % type_name
-		if discovered:
-			text = "%s  %d%%  [%s]" % [
-				str(region.get("name", region_id)),
-				GameState.get_region_exploration(region_id),
-				type_name
-			]
-		region_list.add_item(text)
-		if region_id == selected_id:
-			region_list.select(region_ids.size() - 1)
+		var row := _make_region_row(region_id, region)
+		_region_list_box.add_child(row)
+		_region_rows[region_id] = row
+
 	if region_ids.is_empty():
 		selected_region_id = ""
-		details.text = "没有符合当前筛选的区域。"
+		_detail_name.text = "无符合筛选的区域"
+		_detail_desc.text = "换一个筛选项试试。"
+		_detail_lines.text = ""
+		_clear_meta_chips()
+		_clear_explore_bar()
 		_set_scene_background("", "区域景象")
 		_set_route_plan({})
 		_update_action_buttons("")
 		return
 	if selected_id.is_empty() or not region_ids.has(selected_id):
 		selected_id = region_ids[0]
-	if selected_id.is_empty():
-		selected_id = GameState.current_region_id
 	_select_region_by_id(selected_id)
 	if map_canvas != null:
 		map_canvas.queue_redraw()
 
-func _select_region(index: int) -> void:
-	if index < 0 or index >= region_ids.size():
+func _make_region_row(region_id: String, region: Dictionary) -> PanelContainer:
+	var discovered := GameState.is_region_discovered(region_id)
+	var region_type := str(region.get("type", "wild"))
+	var accent: Color = PK.region_color(region_type)
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(0, 52)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var selected := region_id == selected_region_id
+	var style: StyleBoxFlat
+	if selected:
+		style = PK.flat(PK.ROW_SELECTED, PK.GOLD, 5, 2, Vector4(8, 5, 8, 5))
+	elif discovered:
+		style = PK.flat(PK.PAPER_2, Color(accent.r, accent.g, accent.b, 0.40), 5, 1, Vector4(8, 5, 8, 5))
+	else:
+		style = PK.flat(Color(0.086, 0.078, 0.060, 0.90), Color(0.520, 0.450, 0.320, 0.16), 5, 1, Vector4(8, 5, 8, 5))
+	card.add_theme_stylebox_override("panel", style)
+	card.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_select_region_by_id(region_id)
+	)
+	card.mouse_entered.connect(func() -> void:
+		if region_id != selected_region_id:
+			card.add_theme_stylebox_override("panel", PK.flat(PK.ROW_HOVER, Color(accent.r, accent.g, accent.b, 0.72), 5, 1, Vector4(8, 5, 8, 5)))
+			if map_canvas != null:
+				map_canvas.set_hover_region(region_id)
+	)
+	card.mouse_exited.connect(func() -> void:
+		if region_id != selected_region_id:
+			if discovered:
+				card.add_theme_stylebox_override("panel", PK.flat(PK.PAPER_2, Color(accent.r, accent.g, accent.b, 0.40), 5, 1, Vector4(8, 5, 8, 5)))
+			else:
+				card.add_theme_stylebox_override("panel", PK.flat(Color(0.086, 0.078, 0.060, 0.90), Color(0.520, 0.450, 0.320, 0.16), 5, 1, Vector4(8, 5, 8, 5)))
+		if map_canvas != null:
+			map_canvas.set_hover_region("")
+	)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	card.add_child(row)
+
+	var glyph_color := accent if discovered else PK.TEXT_FAINT
+	row.add_child(PK.glyph_box(PK.region_glyph(region_type) if discovered else "?", glyph_color, 26, 12))
+
+	var text_box := VBoxContainer.new()
+	text_box.add_theme_constant_override("separation", 0)
+	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(text_box)
+
+	var name_text := str(region.get("name", region_id)) if discovered else "未名之地"
+	text_box.add_child(PK.label(name_text, 14, PK.TEXT if discovered else PK.TEXT_FAINT))
+
+	var sub_text := "%s · 尚未踏足" % _type_name(region_type)
+	if discovered:
+		sub_text = "%s · %s" % [_type_name(region_type), _danger_name(int(region.get("danger", 1)))]
+	text_box.add_child(PK.label(sub_text, 11, PK.TEXT_DIM if discovered else PK.TEXT_FAINT))
+
+	# 右侧：危险点 + 探索度 / 目的地标记
+	var tail := VBoxContainer.new()
+	tail.add_theme_constant_override("separation", 1)
+	tail.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(tail)
+
+	if region_id == GameState.map_target_region_id:
+		tail.add_child(PK.label("目的地", 11, PK.GOLD))
+	elif region_id == str(GameState.current_region_id):
+		tail.add_child(PK.label("此处", 11, PK.OK))
+	elif discovered and _region_has_interest(region_id):
+		tail.add_child(PK.label("线索", 11, PK.DAILY))
+	else:
+		tail.add_child(PK.label(" ", 11, PK.TEXT_FAINT))
+
+	if discovered:
+		var percent := PK.label("%d%%" % GameState.get_region_exploration(region_id), 11, PK.TEXT_DIM)
+		percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		tail.add_child(percent)
+	return card
+
+func _refresh_target_label() -> void:
+	if _target_label == null:
 		return
-	_select_region_by_id(region_ids[index])
+	var summary := GameState.get_map_target_summary()
+	_target_label.text = "尚未标记目的地" if summary.is_empty() else summary
+
+func _clear_meta_chips() -> void:
+	for c in _detail_meta.get_children():
+		_detail_meta.remove_child(c)
+		c.queue_free()
+
+func _clear_explore_bar() -> void:
+	for c in _explore_bar_host.get_children():
+		_explore_bar_host.remove_child(c)
+		c.queue_free()
 
 func _select_region_by_id(region_id: String) -> void:
 	selected_region_id = region_id
+	# 更新选中行样式
+	for raw_id in _region_rows.keys():
+		var row_id := str(raw_id)
+		var card: PanelContainer = _region_rows[row_id]
+		if card == null or not is_instance_valid(card):
+			continue
+		var region := GameData.get_region(row_id)
+		var region_type := str(region.get("type", "wild"))
+		var accent: Color = PK.region_color(region_type)
+		var discovered := GameState.is_region_discovered(row_id)
+		if row_id == region_id:
+			card.add_theme_stylebox_override("panel", PK.flat(PK.ROW_SELECTED, PK.GOLD, 5, 2, Vector4(8, 5, 8, 5)))
+		elif discovered:
+			card.add_theme_stylebox_override("panel", PK.flat(PK.PAPER_2, Color(accent.r, accent.g, accent.b, 0.40), 5, 1, Vector4(8, 5, 8, 5)))
+		else:
+			card.add_theme_stylebox_override("panel", PK.flat(Color(0.086, 0.078, 0.060, 0.90), Color(0.520, 0.450, 0.320, 0.16), 5, 1, Vector4(8, 5, 8, 5)))
+
 	if region_id.is_empty():
-		details.text = "尚未发现区域。"
+		_detail_name.text = "尚未发现区域"
+		_detail_desc.text = "继续探索，山川会一点点显形。"
+		_detail_lines.text = ""
+		_clear_meta_chips()
+		_clear_explore_bar()
 		_set_scene_background("", "区域景象")
 		_set_route_plan({})
 		_update_action_buttons("")
@@ -242,30 +380,44 @@ func _select_region_by_id(region_id: String) -> void:
 	var region := GameData.get_region(region_id)
 	if region.is_empty():
 		return
-	var discovered := GameState.is_region_discovered(region_id)
 	if map_canvas != null:
 		map_canvas.set_selected_region(region_id)
-	_select_region_list_item(region_id)
+	_clear_meta_chips()
+	_clear_explore_bar()
+
+	var discovered := GameState.is_region_discovered(region_id)
 	if not discovered:
-		details.text = "未知区域\n继续探索世界后，区域名称、地貌和危险等级会逐步显现。"
+		_detail_name.text = "未名之地"
+		_detail_meta.add_child(PK.chip("未探索", PK.TEXT_FAINT, 11))
+		_detail_desc.text = "云雾未开。继续行走江湖，此处的地名、地貌与危险才会显现。"
+		_detail_lines.text = ""
 		_set_scene_background("", "尚未发现")
 		_set_route_plan({})
 		_update_action_buttons(region_id)
 		return
+
 	var danger := int(region.get("danger", 0))
+	var region_type := str(region.get("type", "wild"))
 	var state := GameState.get_region_state(region_id)
-	var extra := _region_detail_lines(region_id)
 	var exploration := int(state.get("exploration", 0))
 	var exploration_title := GameState.get_exploration_title_for_value(exploration)
-	details.text = "%s\n类型：%s    危险：%s    探索：%d%%·%s\n%s%s" % [
-		str(region.get("name", region_id)),
-		_type_name(str(region.get("type", "wild"))),
-		_danger_name(danger),
-		exploration,
-		exploration_title,
-		str(region.get("description", "")),
-		extra
-	]
+
+	_detail_name.text = str(region.get("name", region_id))
+	_detail_meta.add_child(PK.chip(_type_name(region_type), PK.region_color(region_type), 11))
+	_detail_meta.add_child(PK.chip(_danger_name(danger), PK.danger_color(danger), 11))
+	if region_id == str(GameState.current_region_id):
+		_detail_meta.add_child(PK.chip("你在此处", PK.OK, 11))
+	if region_id == GameState.map_target_region_id:
+		_detail_meta.add_child(PK.chip("目的地", PK.GOLD, 11))
+	var terrain_name := PK.terrain_name(str(region.get("terrain", "")))
+	if not terrain_name.is_empty() and terrain_name != _type_name(region_type):
+		_detail_meta.add_child(PK.chip(terrain_name, PK.TEXT_DIM, 11))
+
+	_explore_bar_host.add_child(PK.label("探索 %d%% · %s" % [exploration, exploration_title], 11, PK.TEXT_DIM))
+	_explore_bar_host.add_child(PK.progress_bar(exploration, 100, PK.GOLD, 82, 5))
+
+	_detail_desc.text = str(region.get("description", ""))
+	_detail_lines.text = _region_detail_lines(region_id)
 	_set_scene_background(region_id, str(region.get("name", region_id)))
 	_set_route_plan(GameState.build_region_travel_plan(region_id))
 	_update_action_buttons(region_id)
@@ -273,9 +425,6 @@ func _select_region_by_id(region_id: String) -> void:
 func _set_region_filter(filter_id: String) -> void:
 	if not _is_valid_filter(filter_id):
 		filter_id = "all"
-	if active_region_filter == filter_id:
-		_update_filter_buttons()
-		return
 	active_region_filter = filter_id
 	selected_region_id = ""
 	_refresh()
@@ -322,15 +471,6 @@ func _region_has_interest(region_id: String) -> bool:
 			return true
 	return false
 
-func _select_region_list_item(region_id: String) -> void:
-	if region_list == null:
-		return
-	for index in range(region_ids.size()):
-		if region_ids[index] == region_id:
-			region_list.select(index)
-			region_list.ensure_current_is_visible()
-			return
-
 func _region_detail_lines(region_id: String) -> String:
 	var npc_names: Array[String] = []
 	var quest_names: Array[String] = []
@@ -359,9 +499,7 @@ func _region_detail_lines(region_id: String) -> String:
 	var travel_line := _fast_travel_line(region_id)
 	if not travel_line.is_empty():
 		lines.append(travel_line)
-	if lines.is_empty():
-		return ""
-	return "\n" + "\n".join(lines)
+	return "\n".join(lines)
 
 func _fast_travel_line(region_id: String) -> String:
 	var plan := GameState.build_region_travel_plan(region_id)
@@ -372,7 +510,7 @@ func _fast_travel_line(region_id: String) -> String:
 	var familiarity_note := str(plan.get("familiarity_note", ""))
 	var note_suffix := " %s" % familiarity_note if not familiarity_note.is_empty() else ""
 	if reason.is_empty():
-		return "驿路：可快速前往，约 %.1f 时辰，%d 两，%s。路线：%s。%s" % [
+		return "驿路：可前往，约 %.1f 时辰，%d 两，%s。路线：%s。%s" % [
 			float(plan.get("hours", 0.0)),
 			fare,
 			risk_label,
@@ -415,15 +553,6 @@ func _update_action_buttons(region_id: String) -> void:
 			travel_button.tooltip_text = "%s；%s" % [travel_button.tooltip_text, familiarity_note]
 	else:
 		travel_button.tooltip_text = reason
-
-func _refresh_target_summary_label() -> void:
-	if target_summary_label == null:
-		return
-	var summary := GameState.get_map_target_summary()
-	if summary.is_empty():
-		target_summary_label.text = "地图目的地：未标记"
-		return
-	target_summary_label.text = summary
 
 func _request_focus_region() -> void:
 	if selected_region_id.is_empty() or not GameState.is_region_discovered(selected_region_id):
@@ -471,39 +600,16 @@ func _danger_name(danger: int) -> String:
 		return "谨慎"
 	return "安全"
 
-
-
-func _panel_style() -> StyleBox:
-	return UI_ART.panel_texture_style(Vector4(18, 16, 18, 16))
-
-func _scene_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.07, 0.05, 0.94)
-	style.border_color = Color(0.58, 0.46, 0.26, 0.80)
-	style.border_width_left = 1
-	style.border_width_right = 1
-	style.border_width_top = 1
-	style.border_width_bottom = 1
-	style.corner_radius_top_left = 6
-	style.corner_radius_top_right = 6
-	style.corner_radius_bottom_left = 6
-	style.corner_radius_bottom_right = 6
-	style.content_margin_left = 8
-	style.content_margin_right = 8
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	return style
-
 func _set_scene_background(region_id: String, caption: String) -> void:
-	if scene_caption != null:
-		scene_caption.text = caption
-	if scene_texture == null:
+	if _scene_caption != null:
+		_scene_caption.text = caption
+	if _scene_texture == null:
 		return
 	if region_id.is_empty():
-		scene_texture.texture = null
+		_scene_texture.texture = null
 		return
 	var path := GameData.get_scene_background_path(region_id)
 	if path.is_empty():
-		scene_texture.texture = null
+		_scene_texture.texture = null
 		return
-	scene_texture.texture = GameData.load_texture(path)
+	_scene_texture.texture = GameData.load_texture(path)

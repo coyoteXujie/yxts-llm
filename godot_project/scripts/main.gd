@@ -341,7 +341,16 @@ func _wire_interaction_references() -> void:
 		combat_sys, SystemManager.get_system("map_transition"))
 
 ## 任何面板关闭后：重新评估 HUD 可见度
-func _on_any_panel_closed(_panel_name: String) -> void:
+func _on_any_panel_closed(panel_name: String) -> void:
+	# 任何面板关闭后都要把模式收回到「可以走动」的状态。
+	# 之前只有序章面板自己 emit narrative_finished 才 set_mode(EXPLORE)，
+	# 用 Esc 关掉序章（或任何把 mode 设成 MENU/PAUSE 的面板）就会永久卡在
+	# MENU：HUD 因为「菜单模式」被隐藏，玩家看到的是没有界面的街道。
+	if game_started and not PanelManager.has_open_panel():
+		if panel_name != "main_menu" and panel_name != "ending_credits":
+			if GameState.mode == GameState.Mode.MENU \
+					or GameState.mode == GameState.Mode.DIALOGUE:
+				GameState.set_mode(GameState.Mode.EXPLORE)
 	_refresh_hud_visibility()
 
 ## 新手引导：首次打开面板时弹出工具提示
@@ -416,6 +425,15 @@ func _setup_ui_layers() -> void:
 	ui_layer.layer = 3
 	ui_layer.name = "UILayer"
 	add_child(ui_layer)
+
+	# 全局主题：字体/字号/配色统一，同时修掉默认主题缺中文字形（显示成方框）的问题。
+	# Control 的子节点会继承 ui_root 的 theme，所以挂一层全屏 Control 就够了。
+	var theme_root := Control.new()
+	theme_root.name = "ThemeRoot"
+	theme_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme_root.theme = load("res://scripts/ui/ui_theme.gd").build_theme()
+	ui_layer.add_child(theme_root)
 
 	var atm_layer_node := CanvasLayer.new()
 	atm_layer_node.layer = 1

@@ -239,6 +239,9 @@ func _build() -> void:
 	_backdrop = TextureRect.new()
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_backdrop.texture = UI_ART.load_texture(UI_ART.MAIN_MENU_BACKDROP)
+	# 主菜单背景右半是亮雾，直接铺满全屏会顶出一个刺眼的亮块；
+	# 压低到 14% 只当"远处的山岚"，画面主体交给下面的压暗层与题签面板。
+	_backdrop.modulate = Color(1.0, 1.0, 1.0, 0.14)
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -248,7 +251,13 @@ func _build() -> void:
 	# 全屏压暗：主菜单背景右侧是大片浅色云雾，压暗后正文才读得出来
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.04, 0.04, 0.05, 0.70)
+	# 序章弹出时上一屏（主菜单/舆图）还没完全退场，0.70 会把明亮云雾透成灰白，
+	# 让题签看起来像"贴在一块半透明玻璃上"。压到 0.90 让序章自己成为一个独立画面。
+	dim.color = Color(0.035, 0.035, 0.045, 1.0)
+	# 面板里叠加层顺序很难靠 add_child 顺序保证（渐变/辉光会盖出一个亮块），
+	# 用显式 z_index 把「底 -> 压暗 -> 辉光 -> 渐变 -> 题签」固定下来。
+	dim.z_index = 10
+
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
@@ -258,6 +267,7 @@ func _build() -> void:
 	_chapter_glow.color = Color(0.95, 0.70, 0.30, 0.0)
 	_chapter_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chapter_glow.visible = false
+	_chapter_glow.z_index = 12
 	add_child(_chapter_glow)
 	
 	# 顶部暗化渐变
@@ -271,6 +281,7 @@ func _build() -> void:
 	gradient_tex.gradient.add_point(0.5, Color(0.0, 0.0, 0.0, 0.35))
 	gradient_tex.gradient.add_point(1.0, Color(0.0, 0.0, 0.0, 0.0))
 	top_fade.texture = gradient_tex
+	top_fade.z_index = 13
 	add_child(top_fade)
 	
 	# 底部暗化渐变
@@ -284,11 +295,13 @@ func _build() -> void:
 	gradient_bottom.gradient.add_point(0.6, Color(0.0, 0.0, 0.0, 0.35))
 	gradient_bottom.gradient.add_point(1.0, Color(0.0, 0.0, 0.0, 0.72))
 	bottom_fade.texture = gradient_bottom
+	bottom_fade.z_index = 13
 	add_child(bottom_fade)
 
 	# 中间文字面板
 	_panel_container = PanelContainer.new()
 	_panel_container.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel_container.z_index = 20
 	_panel_container.custom_minimum_size = Vector2(920, 0)
 	_panel_container.offset_left = -460
 	_panel_container.offset_right = 460

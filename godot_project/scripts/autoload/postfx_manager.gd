@@ -106,9 +106,11 @@ func _load_settings_from_project() -> void:
 		"bloom_intensity", "bloom_threshold", "film_grain"
 	])
 	var defaults := {
-		"intensity": 0.85, "ink_bleed": 3.0, "warm_tone": 0.35, "paper_strength": 0.060,
-		"vignette_strength": 0.55, "ink_spread": 0.30, "brush_stroke": 0.35,
-		"bloom_intensity": 0.25, "bloom_threshold": 0.60, "film_grain": 0.035
+		# 后处理是「点睛」不是「滤色片」：原来的 0.85 强度 + 0.35 暖调 + 0.06 纸纹
+		# 会把整屏压成一层棕褐色，细节全糊（玩家感知就是「画质粗糙」）。
+		"intensity": 0.40, "ink_bleed": 1.6, "warm_tone": 0.15, "paper_strength": 0.026,
+		"vignette_strength": 0.32, "ink_spread": 0.16, "brush_stroke": 0.16,
+		"bloom_intensity": 0.22, "bloom_threshold": 0.62, "film_grain": 0.014
 	}
 	var settings := {
 		"intensity": "yxts/postfx/intensity",
@@ -174,7 +176,7 @@ func set_film_grain(v: float) -> void:
 	set_shader_param("film_grain", clampf(v, 0.0, 0.15))
 
 func toggle_ink_wash(on: bool) -> void:
-	set_shader_param("intensity", 0.85 if on else 0.0)
+	set_shader_param("intensity", 0.40 if on else 0.0)
 
 func _process(delta: float) -> void:
 	if _shader_material != null:

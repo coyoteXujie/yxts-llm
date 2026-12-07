@@ -1,11 +1,19 @@
 extends Control
 class_name MinimapCanvas
 
+const COL_GOLD := Color(0.96, 0.83, 0.55)
+const COL_GOLD_DIM := Color(0.78, 0.64, 0.38)
+const COL_TEXT := Color(0.86, 0.84, 0.76)
+const COL_TEXT_FAINT := Color(0.62, 0.61, 0.56)
+const COL_INK := Color(0.086, 0.092, 0.075, 0.96)
+const COL_SKY := Color(0.58, 0.78, 0.96)
+
 var marker_target: Texture2D
 var redraw_timer := 0.0
+var pulse_time := 0.0
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(256, 186)
+	custom_minimum_size = Vector2(248, 236)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker_target = GameData.load_texture("res://assets/ui/marker_target.png")
 	EventBus.region_changed.connect(func(_region: Dictionary, _state: Dictionary) -> void: queue_redraw())
@@ -13,111 +21,68 @@ func _ready() -> void:
 	EventBus.map_target_changed.connect(func(_region_id: String) -> void: queue_redraw())
 
 func _process(delta: float) -> void:
+	pulse_time += delta
+	if pulse_time > 60.0:
+		pulse_time -= 60.0
 	redraw_timer -= delta
 	if redraw_timer <= 0.0:
-		redraw_timer = 0.18
+		redraw_timer = 0.10
 		queue_redraw()
 
 func _draw() -> void:
-	var outer := Rect2(Vector2.ZERO, size)
-	draw_rect(outer, Color(0.045, 0.046, 0.038, 0.94), true)
-	draw_rect(outer, Color(0.58, 0.46, 0.26, 0.82), false, 1.5)
+	var font := get_theme_default_font()
+	var header_h := 34.0
+	var legend_h := 20.0
 
-	var title := _current_title()
-	draw_string(get_theme_default_font(), Vector2(10, 18), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.82, 0.58, 0.96))
-	draw_string(get_theme_default_font(), Vector2(size.x - 48, 18), "M 舆图", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.68, 0.74, 0.70, 0.82))
+	# ── 标题行：区域名 + 探索度 ───────────────
+	var region_name := GameState.current_region_name
+	if region_name.is_empty():
+		region_name = "未知之地"
+	draw_string(font, Vector2(0, 19), region_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 42, 16, COL_GOLD)
+	var exploration := GameState.get_region_exploration(GameState.current_region_id)
+	draw_string(font, Vector2(size.x - 38, 19), "%d%%" % exploration, HORIZONTAL_ALIGNMENT_RIGHT, 38, 12, COL_GOLD)
 
-	var map_rect := _fit_map_rect(Rect2(Vector2(10, 28), Vector2(size.x - 20, size.y - 40)))
-	draw_rect(map_rect, Color(0.065, 0.075, 0.058, 0.95), true)
-	draw_rect(map_rect, Color(0.30, 0.27, 0.18, 0.88), false, 1.0)
+	# ── 探索度细条（独立一行，不再挤在标题里）────
+	var bar_w := size.x
+	var bar_rect := Rect2(Vector2(0, 25), Vector2(bar_w, 3))
+	draw_rect(bar_rect, Color(1.0, 0.98, 0.90, 0.10), true)
+	var filled: float = clampf(float(exploration) / 100.0, 0.0, 1.0)
+	if filled > 0.0:
+		draw_rect(Rect2(bar_rect.position, Vector2(maxf(2.0, bar_w * filled), 3)), Color(0.86, 0.70, 0.38, 0.86), true)
+
+	# ── 地图区域 ──────────────────────────────
+	var map_rect := _fit_map_rect(Rect2(Vector2(0, header_h + 4), Vector2(size.x, size.y - header_h - legend_h - 6)))
+	draw_rect(map_rect, COL_INK, true)
+	_draw_grid(map_rect)
 
 	for region in GameData.get_regions():
 		_draw_region(region, map_rect)
+	_draw_ink_landscape(map_rect)
 	_draw_target_line(map_rect)
 	_draw_quest_targets(map_rect)
 	_draw_player_marker(map_rect)
-	_draw_status_pips(map_rect)
 
-func _current_title() -> String:
-	if GameState.current_region_name.is_empty():
-		return "未知之地"
-	var exploration := GameState.get_region_exploration(GameState.current_region_id)
-	return "%s  %d%%" % [_short_text(GameState.current_region_name, 8), exploration]
+	_draw_compass(map_rect)
 
-func _draw_region(region: Dictionary, map_rect: Rect2) -> void:
-	var region_id := str(region.get("id", ""))
-	var discovered := GameState.is_region_discovered(region_id)
-	var is_current := region_id == GameState.current_region_id
-	var is_target := region_id == GameState.map_target_region_id
-	var rect := _scaled_rect(region, map_rect)
-	var color := _region_color(str(region.get("type", "wild")), int(region.get("danger", 0)))
-	if discovered:
-		color.a = 0.42
-	elif is_current or is_target:
-		color.a = 0.30
-	else:
-		color.a = 0.055
-	if str(region.get("type", "wild")) == "wild":
-		draw_rect(rect, color, false, 1.0)
-	else:
-		draw_rect(rect, color, true)
-	if discovered:
-		draw_rect(rect, Color(color.r, color.g, color.b, 0.42), false, 1.0)
-	if is_current:
-		draw_rect(rect.grow(1.5), Color(1.0, 0.86, 0.44, 0.95), false, 2.0)
-	if is_target:
-		draw_rect(rect.grow(2.5), Color(0.46, 0.78, 1.0, 0.82), false, 1.8)
+	# 内描边（盖在内容上，保证边界干净）
+	draw_rect(map_rect, Color(0.46, 0.40, 0.26, 0.55), false, 1.0)
 
-func _draw_target_line(map_rect: Rect2) -> void:
-	if GameState.map_target_region_id.is_empty():
-		return
-	var region := GameData.get_region(GameState.map_target_region_id)
-	if region.is_empty():
-		return
-	var player_pos := _scaled_tile(GameState.current_tile, map_rect)
-	var target_pos := _scaled_tile(_region_center_tile(region), map_rect)
-	draw_line(player_pos, target_pos, Color(0.50, 0.78, 1.0, 0.42), 1.5)
-	_draw_target_marker(target_pos, 13.0, Color(0.62, 0.86, 1.0, 0.94))
+	_draw_legend(Vector2(0, size.y - 6))
 
-func _draw_quest_targets(map_rect: Rect2) -> void:
-	for target_value in GameState.get_active_quest_target_entries():
-		if typeof(target_value) != TYPE_DICTIONARY:
-			continue
-		var target: Dictionary = target_value
-		var region_id := str(target.get("region_id", ""))
-		if region_id.is_empty() or not GameState.is_region_discovered(region_id):
-			continue
-		var tile: Vector2i = target.get("tile", Vector2i(-1, -1))
-		_draw_target_marker(_scaled_tile(tile, map_rect), 11.0, Color(1.0, 0.72, 0.26, 0.96))
-
-func _draw_player_marker(map_rect: Rect2) -> void:
-	var pos := _scaled_tile(GameState.current_tile, map_rect)
-	draw_circle(pos, 5.0, Color(1.0, 0.22, 0.18, 0.96))
-	draw_arc(pos, 8.5, 0.0, TAU, 28, Color(1.0, 0.92, 0.58, 0.88), 1.8)
-	draw_circle(pos, 1.8, Color(1.0, 0.96, 0.82, 0.96))
-
-func _draw_status_pips(map_rect: Rect2) -> void:
-	var base := map_rect.position + Vector2(8, map_rect.size.y - 10)
-	draw_circle(base, 2.5, Color(1.0, 0.22, 0.18, 0.95))
-	draw_string(get_theme_default_font(), base + Vector2(7, 4), "你", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.82, 0.78, 0.64, 0.88))
-	_draw_target_marker(base + Vector2(40, 0), 9.0, Color(1.0, 0.72, 0.26, 0.92))
-	draw_string(get_theme_default_font(), base + Vector2(48, 4), "目标", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.82, 0.78, 0.64, 0.88))
-	if not GameState.map_target_region_id.is_empty():
-		draw_circle(base + Vector2(94, 0), 3.5, Color(0.50, 0.78, 1.0, 0.90))
-		draw_string(get_theme_default_font(), base + Vector2(103, 4), "标记", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.82, 0.78, 0.64, 0.88))
-
-func _draw_target_marker(pos: Vector2, size_px: float, tint: Color) -> void:
-	if marker_target != null:
-		var rect := Rect2(pos - Vector2(size_px * 0.5, size_px * 0.5), Vector2(size_px, size_px))
-		draw_texture_rect(marker_target, rect, false, tint)
-		return
-	draw_circle(pos, size_px * 0.33, tint)
-	draw_line(pos + Vector2(-size_px * 0.5, 0), pos + Vector2(size_px * 0.5, 0), Color(1.0, 0.90, 0.55, 0.88), 1.2)
-	draw_line(pos + Vector2(0, -size_px * 0.5), pos + Vector2(0, size_px * 0.5), Color(1.0, 0.90, 0.55, 0.88), 1.2)
-
-func _scaled_tile(tile: Vector2i, map_rect: Rect2) -> Vector2:
-	var scale := Vector2(map_rect.size.x / float(GameData.MAP_WIDTH), map_rect.size.y / float(GameData.MAP_HEIGHT))
-	return map_rect.position + Vector2((float(tile.x) + 0.5) * scale.x, (float(tile.y) + 0.5) * scale.y)
+# ── 指北：小罗盘，给舆图一点「古地图」的锚点 ──────────────
+func _draw_compass(map_rect: Rect2) -> void:
+	var font := get_theme_default_font()
+	var center := Vector2(map_rect.end.x - 15.0, map_rect.position.y + 16.0)
+	var col := Color(0.84, 0.70, 0.42, 0.34)
+	draw_arc(center, 8.0, 0.0, TAU, 20, Color(0.84, 0.70, 0.42, 0.18), 1.0, true)
+	draw_line(center + Vector2(0, -9), center + Vector2(0, 9), col, 1.0)
+	draw_line(center + Vector2(-6, 0), center + Vector2(6, 0), col, 1.0)
+	draw_colored_polygon(PackedVector2Array([
+		center + Vector2(0, -9),
+		center + Vector2(-2.4, -4.4),
+		center + Vector2(2.4, -4.4),
+	]), Color(0.92, 0.76, 0.44, 0.55))
+	draw_string(font, center + Vector2(-4.0, -11.0), "北", HORIZONTAL_ALIGNMENT_CENTER, 8.0, 8, Color(0.86, 0.72, 0.46, 0.40))
 
 func _fit_map_rect(available: Rect2) -> Rect2:
 	var aspect := float(GameData.MAP_WIDTH) / float(GameData.MAP_HEIGHT)
@@ -128,6 +93,145 @@ func _fit_map_rect(available: Rect2) -> Rect2:
 		width = height * aspect
 	var origin := available.position + Vector2((available.size.x - width) * 0.5, (available.size.y - height) * 0.5)
 	return Rect2(origin, Vector2(width, height))
+
+# ── 淡墨山水底纹 ─────────────────────────────────────────
+func _draw_ink_landscape(map_rect: Rect2) -> void:
+	var base_y := map_rect.position.y + map_rect.size.y
+	var steps := 24
+	for layer in range(2):
+		var points := PackedVector2Array()
+		var amp := map_rect.size.y * (0.12 + 0.06 * float(layer))
+		var phase := 0.8 + float(layer) * 2.1
+		for i in range(steps + 1):
+			var t := float(i) / float(steps)
+			var x := map_rect.position.x + map_rect.size.x * t
+			var hill: float = absf(sin(t * 5.6 + phase)) * 0.65 + absf(sin(t * 2.3 + phase * 0.7)) * 0.35
+			var y := base_y - map_rect.size.y * 0.05 - amp * hill
+			points.append(Vector2(x, y))
+		var col := Color(0.58, 0.68, 0.58, 0.12) if layer == 0 else Color(0.52, 0.64, 0.54, 0.17)
+		draw_polyline(points, col, 1.2 + float(layer) * 0.8, true)
+	# 淡墨等高线：把整张图（含空白区）都填上地形纹理，避免大片死黑
+	for k in range(3):
+		var line := PackedVector2Array()
+		var y_base: float = map_rect.position.y + map_rect.size.y * (0.22 + 0.26 * float(k))
+		for i in range(steps + 1):
+			var t := float(i) / float(steps)
+			var xx := map_rect.position.x + map_rect.size.x * t
+			var yy := y_base + sin(t * (3.0 + float(k)) + float(k) * 1.7) * map_rect.size.y * 0.045
+			line.append(Vector2(xx, yy))
+		draw_polyline(line, Color(0.58, 0.64, 0.57, 0.075), 1.0, true)
+	# 一条横向水线，和水墨山脊呼应
+	var water_y := base_y - map_rect.size.y * 0.30
+	draw_line(Vector2(map_rect.position.x + 6, water_y), Vector2(map_rect.end.x - 6, water_y), Color(0.52, 0.60, 0.62, 0.09), 1.0)
+
+func _draw_grid(map_rect: Rect2) -> void:
+	for i in range(1, 4):
+		var x := map_rect.position.x + map_rect.size.x * float(i) / 4.0
+		draw_line(Vector2(x, map_rect.position.y), Vector2(x, map_rect.end.y), Color(1, 1, 1, 0.04), 1.0)
+	for j in range(1, 3):
+		var y := map_rect.position.y + map_rect.size.y * float(j) / 3.0
+		draw_line(Vector2(map_rect.position.x, y), Vector2(map_rect.end.x, y), Color(1, 1, 1, 0.04), 1.0)
+
+# ── 区域 ─────────────────────────────────────────────────
+func _draw_region(region: Dictionary, map_rect: Rect2) -> void:
+	var region_id: String = str(region.get("id", ""))
+	var discovered: bool = GameState.is_region_discovered(region_id)
+	var is_current: bool = region_id == GameState.current_region_id
+	var is_target: bool = region_id == GameState.map_target_region_id
+	var region_type: String = str(region.get("type", "wild"))
+	var rect := _scaled_rect(region, map_rect)
+	var base := _region_color(region_type, int(region.get("danger", 0)))
+
+	if discovered:
+		var fill := Color(base.r, base.g, base.b, 0.34 if region_type == "wild" else 0.42)
+		draw_rect(rect, fill, true)
+		draw_rect(rect, Color(base.r, base.g, base.b, 0.70), false, 1.0)
+	elif not is_current:
+		# 未探索：不画区域块（区域是零散矩形，画块会变成漂浮色块），
+		# 只在极淡处勾一道虚线，像旧舆图上的「未勘界」
+		_draw_dashed_rect(rect, Color(0.58, 0.62, 0.53, 0.13), 1.0, 3.0, 6.0)
+
+	if is_current:
+		draw_rect(rect.grow(3.0), Color(1.0, 0.84, 0.42, 0.16), true)
+		draw_rect(rect.grow(1.0), Color(1.0, 0.86, 0.44, 0.95), false, 2.0)
+	if is_target and not is_current:
+		_draw_dashed_rect(rect.grow(2.0), Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.80), 1.6, 5.0, 3.0)
+
+func _draw_dashed_rect(rect: Rect2, color: Color, width: float, dash: float, gap: float) -> void:
+	var step := maxf(1.0, dash + gap)
+	var x := rect.position.x
+	while x < rect.end.x:
+		var x2: float = minf(x + dash, rect.end.x)
+		draw_line(Vector2(x, rect.position.y), Vector2(x2, rect.position.y), color, width)
+		draw_line(Vector2(x, rect.end.y), Vector2(x2, rect.end.y), color, width)
+		x += step
+	var y := rect.position.y
+	while y < rect.end.y:
+		var y2: float = minf(y + dash, rect.end.y)
+		draw_line(Vector2(rect.position.x, y), Vector2(rect.position.x, y2), color, width)
+		draw_line(Vector2(rect.end.x, y), Vector2(rect.end.x, y2), color, width)
+		y += step
+
+func _draw_target_line(map_rect: Rect2) -> void:
+	if GameState.map_target_region_id.is_empty():
+		return
+	var region: Dictionary = GameData.get_region(GameState.map_target_region_id)
+	if region.is_empty():
+		return
+	var player_pos := _scaled_tile(GameState.current_tile, map_rect)
+	var target_pos := _scaled_tile(_region_center_tile(region), map_rect)
+	draw_dashed_line(player_pos, target_pos, Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.50), 1.4, 5.0)
+	_draw_target_marker(target_pos, 13.0, Color(0.66, 0.88, 1.0, 0.96))
+
+func _draw_quest_targets(map_rect: Rect2) -> void:
+	for target_value in GameState.get_active_quest_target_entries():
+		if typeof(target_value) != TYPE_DICTIONARY:
+			continue
+		var target: Dictionary = target_value
+		var region_id: String = str(target.get("region_id", ""))
+		if region_id.is_empty() or not GameState.is_region_discovered(region_id):
+			continue
+		var tile: Vector2i = target.get("tile", Vector2i(-1, -1))
+		_draw_target_marker(_scaled_tile(tile, map_rect), 11.0, Color(1.0, 0.74, 0.28, 0.96))
+
+# ── 玩家标记：金点 + 脉冲圈 ──────────────────────────────
+func _draw_player_marker(map_rect: Rect2) -> void:
+	var pos := _scaled_tile(GameState.current_tile, map_rect)
+	var t: float = fmod(pulse_time, 1.4) / 1.4
+	var ring_radius: float = 7.0 + t * 7.0
+	var ring_alpha: float = 0.55 * (1.0 - t)
+	draw_circle(pos, 11.0, Color(1.0, 0.82, 0.40, 0.10 * (1.0 - t) + 0.05))
+	draw_arc(pos, ring_radius, 0.0, TAU, 32, Color(1.0, 0.84, 0.44, ring_alpha + 0.10), 2.0, true)
+	draw_circle(pos, 6.0, Color(0.10, 0.08, 0.04, 0.85))
+	draw_circle(pos, 4.6, Color(1.0, 0.84, 0.42, 0.98))
+	draw_circle(pos, 1.9, Color(1.0, 0.97, 0.88, 0.98))
+
+func _draw_target_marker(pos: Vector2, size_px: float, tint: Color) -> void:
+	if marker_target != null:
+		var rect := Rect2(pos - Vector2(size_px * 0.5, size_px * 0.5), Vector2(size_px, size_px))
+		draw_texture_rect(marker_target, rect, false, tint)
+		return
+	draw_circle(pos, size_px * 0.33, tint)
+	draw_line(pos + Vector2(-size_px * 0.5, 0), pos + Vector2(size_px * 0.5, 0), Color(1.0, 0.90, 0.55, 0.88), 1.2)
+	draw_line(pos + Vector2(0, -size_px * 0.5), pos + Vector2(0, size_px * 0.5), Color(1.0, 0.90, 0.55, 0.88), 1.2)
+
+func _draw_legend(base: Vector2) -> void:
+	var font := get_theme_default_font()
+	var x := base.x
+	draw_circle(Vector2(x + 4, base.y - 4), 3.0, Color(1.0, 0.84, 0.42, 0.98))
+	draw_string(font, Vector2(x + 12, base.y), "你", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, COL_TEXT_FAINT)
+	x += 42.0
+	_draw_target_marker(Vector2(x + 5, base.y - 4), 9.0, Color(1.0, 0.74, 0.28, 0.94))
+	draw_string(font, Vector2(x + 14, base.y), "任务", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, COL_TEXT_FAINT)
+	x += 56.0
+	if not GameState.map_target_region_id.is_empty():
+		draw_circle(Vector2(x + 4, base.y - 4), 3.2, Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.94))
+		draw_string(font, Vector2(x + 12, base.y), "标记", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, COL_TEXT_FAINT)
+	draw_string(font, Vector2(size.x - 52, base.y), "M 舆图", HORIZONTAL_ALIGNMENT_RIGHT, 52, 11, Color(COL_TEXT_FAINT.r, COL_TEXT_FAINT.g, COL_TEXT_FAINT.b, 0.72))
+
+func _scaled_tile(tile: Vector2i, map_rect: Rect2) -> Vector2:
+	var scale := Vector2(map_rect.size.x / float(GameData.MAP_WIDTH), map_rect.size.y / float(GameData.MAP_HEIGHT))
+	return map_rect.position + Vector2((float(tile.x) + 0.5) * scale.x, (float(tile.y) + 0.5) * scale.y)
 
 func _scaled_rect(region: Dictionary, map_rect: Rect2) -> Rect2:
 	var rect_data: Array = region.get("rect", [0, 0, 1, 1])
@@ -149,21 +253,16 @@ func _region_center_tile(region: Dictionary) -> Vector2i:
 func _region_color(region_type: String, danger: int) -> Color:
 	match region_type:
 		"city":
-			return Color(0.76, 0.56, 0.28)
+			return Color(0.82, 0.62, 0.32)
 		"town":
-			return Color(0.60, 0.46, 0.28)
+			return Color(0.66, 0.52, 0.32)
 		"sect":
-			return Color(0.42, 0.62, 0.46)
+			return Color(0.46, 0.68, 0.50)
 		_:
 			if danger >= 4:
-				return Color(0.70, 0.22, 0.18)
+				return Color(0.76, 0.28, 0.22)
 			if danger >= 3:
-				return Color(0.62, 0.38, 0.18)
+				return Color(0.68, 0.44, 0.22)
 			if danger >= 2:
-				return Color(0.36, 0.52, 0.30)
-			return Color(0.26, 0.48, 0.28)
-
-func _short_text(text: String, max_chars: int) -> String:
-	if text.length() <= max_chars:
-		return text
-	return text.substr(0, max_chars) + "..."
+				return Color(0.42, 0.58, 0.34)
+			return Color(0.34, 0.54, 0.34)

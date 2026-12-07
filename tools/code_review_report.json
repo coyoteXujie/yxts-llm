@@ -1,10 +1,10 @@
 {
   "summary": {
-    "total_files_scanned": 75,
-    "total_issues": 66,
+    "total_files_scanned": 81,
+    "total_issues": 67,
     "errors": 0,
-    "warnings": 64,
-    "info": 2,
+    "warnings": 62,
+    "info": 5,
     "fatal": false,
     "passed": false
   },
@@ -32,7 +32,7 @@
     },
     {
       "file": "scripts/autoload/game_data.gd",
-      "line": 1464,
+      "line": 1491,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
@@ -60,10 +60,10 @@
     },
     {
       "file": "scripts/entities/npc.gd",
-      "line": 289,
+      "line": 319,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_refresh_sprite_asset' 有 131 行 (阈值 100)"
+      "message": "函数 '_refresh_sprite_asset' 有 139 行 (阈值 100)"
     },
     {
       "file": "scripts/entities/player.gd",
@@ -74,10 +74,10 @@
     },
     {
       "file": "scripts/entities/player.gd",
-      "line": 176,
+      "line": 206,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_draw' 有 131 行 (阈值 100)"
+      "message": "函数 '_draw' 有 128 行 (阈值 100)"
     },
     {
       "file": "scripts/shared/shop_interior_renderer.gd",
@@ -234,6 +234,20 @@
       "message": "函数 '_build' 有 111 行 (阈值 100)"
     },
     {
+      "file": "scripts/ui/combat_actor_view.gd",
+      "line": 54,
+      "severity": "info",
+      "code": "MISSING_RETURN_TYPE",
+      "message": "函数 'update_pose' 缺少返回类型标注"
+    },
+    {
+      "file": "scripts/ui/combat_float_text.gd",
+      "line": 19,
+      "severity": "info",
+      "code": "MISSING_RETURN_TYPE",
+      "message": "函数 'spawn' 缺少返回类型标注"
+    },
+    {
       "file": "scripts/ui/combat_panel.gd",
       "line": 1,
       "severity": "warning",
@@ -242,10 +256,10 @@
     },
     {
       "file": "scripts/ui/combat_panel.gd",
-      "line": 89,
+      "line": 169,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 150 行 (阈值 100)"
+      "message": "函数 '_build_top_hud' 有 117 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/combat_stage.gd",
@@ -255,11 +269,11 @@
       "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
     },
     {
-      "file": "scripts/ui/cultivation_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+      "file": "scripts/ui/combat_stage.gd",
+      "line": 696,
+      "severity": "info",
+      "code": "MISSING_RETURN_TYPE",
+      "message": "函数 '_update_actor_view' 缺少返回类型标注"
     },
     {
       "file": "scripts/ui/dialogue_panel.gd",
@@ -297,25 +311,11 @@
       "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
     },
     {
-      "file": "scripts/ui/forge_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/ui/hud.gd",
       "line": 1,
       "severity": "warning",
       "code": "MISSING_MODULE_COMMENT",
       "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/hud.gd",
-      "line": 101,
-      "severity": "warning",
-      "code": "LONG_FUNCTION",
-      "message": "函数 '_build_top_panel' 有 104 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/ink_splash_overlay.gd",
@@ -333,10 +333,10 @@
     },
     {
       "file": "scripts/ui/inventory_panel.gd",
-      "line": 32,
+      "line": 59,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 105 行 (阈值 100)"
+      "message": "函数 '_build' 有 158 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/main_menu_panel.gd",
@@ -344,13 +344,6 @@
       "severity": "warning",
       "code": "MISSING_MODULE_COMMENT",
       "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/main_menu_panel.gd",
-      "line": 31,
-      "severity": "warning",
-      "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 102 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/minimap_canvas.gd",
@@ -364,11 +357,11 @@
       "line": 237,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 130 行 (阈值 100)"
+      "message": "函数 '_build' 有 148 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/panel_manager.gd",
-      "line": 34,
+      "line": 39,
       "severity": "info",
       "code": "MISSING_RETURN_TYPE",
       "message": "函数 'register_panel' 缺少返回类型标注"
@@ -379,6 +372,13 @@
       "severity": "warning",
       "code": "MISSING_MODULE_COMMENT",
       "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+    },
+    {
+      "file": "scripts/ui/quest_panel.gd",
+      "line": 42,
+      "severity": "warning",
+      "code": "LONG_FUNCTION",
+      "message": "函数 '_build' 有 107 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/region_map_canvas.gd",
@@ -396,10 +396,17 @@
     },
     {
       "file": "scripts/ui/shop_panel.gd",
-      "line": 87,
+      "line": 96,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 162 行 (阈值 100)"
+      "message": "函数 '_build' 有 183 行 (阈值 100)"
+    },
+    {
+      "file": "scripts/ui/shop_panel.gd",
+      "line": 348,
+      "severity": "warning",
+      "code": "UNTYPED_VARIABLE",
+      "message": "变量 'card' 缺少类型标注"
     },
     {
       "file": "scripts/ui/ui_art.gd",
@@ -424,10 +431,10 @@
     },
     {
       "file": "scripts/ui/world_map_panel.gd",
-      "line": 48,
+      "line": 60,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 135 行 (阈值 100)"
+      "message": "函数 '_build' 有 151 行 (阈值 100)"
     },
     {
       "file": "scripts/world/local_area_map.gd",
@@ -501,7 +508,7 @@
       },
       {
         "file": "scripts/autoload/game_data.gd",
-        "line": 1464,
+        "line": 1491,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
@@ -535,10 +542,10 @@
       },
       {
         "file": "scripts/entities/npc.gd",
-        "line": 289,
+        "line": 319,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_refresh_sprite_asset' 有 131 行 (阈值 100)"
+        "message": "函数 '_refresh_sprite_asset' 有 139 行 (阈值 100)"
       }
     ],
     "scripts/entities/player.gd": [
@@ -551,10 +558,10 @@
       },
       {
         "file": "scripts/entities/player.gd",
-        "line": 176,
+        "line": 206,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_draw' 有 131 行 (阈值 100)"
+        "message": "函数 '_draw' 有 128 行 (阈值 100)"
       }
     ],
     "scripts/shared/shop_interior_renderer.gd": [
@@ -749,6 +756,24 @@
         "message": "函数 '_build' 有 111 行 (阈值 100)"
       }
     ],
+    "scripts/ui/combat_actor_view.gd": [
+      {
+        "file": "scripts/ui/combat_actor_view.gd",
+        "line": 54,
+        "severity": "info",
+        "code": "MISSING_RETURN_TYPE",
+        "message": "函数 'update_pose' 缺少返回类型标注"
+      }
+    ],
+    "scripts/ui/combat_float_text.gd": [
+      {
+        "file": "scripts/ui/combat_float_text.gd",
+        "line": 19,
+        "severity": "info",
+        "code": "MISSING_RETURN_TYPE",
+        "message": "函数 'spawn' 缺少返回类型标注"
+      }
+    ],
     "scripts/ui/combat_panel.gd": [
       {
         "file": "scripts/ui/combat_panel.gd",
@@ -759,10 +784,10 @@
       },
       {
         "file": "scripts/ui/combat_panel.gd",
-        "line": 89,
+        "line": 169,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 150 行 (阈值 100)"
+        "message": "函数 '_build_top_hud' 有 117 行 (阈值 100)"
       }
     ],
     "scripts/ui/combat_stage.gd": [
@@ -772,15 +797,13 @@
         "severity": "warning",
         "code": "MISSING_MODULE_COMMENT",
         "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/cultivation_panel.gd": [
+      },
       {
-        "file": "scripts/ui/cultivation_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+        "file": "scripts/ui/combat_stage.gd",
+        "line": 696,
+        "severity": "info",
+        "code": "MISSING_RETURN_TYPE",
+        "message": "函数 '_update_actor_view' 缺少返回类型标注"
       }
     ],
     "scripts/ui/dialogue_panel.gd": [
@@ -826,15 +849,6 @@
         "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
       }
     ],
-    "scripts/ui/forge_panel.gd": [
-      {
-        "file": "scripts/ui/forge_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
     "scripts/ui/hud.gd": [
       {
         "file": "scripts/ui/hud.gd",
@@ -842,13 +856,6 @@
         "severity": "warning",
         "code": "MISSING_MODULE_COMMENT",
         "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/hud.gd",
-        "line": 101,
-        "severity": "warning",
-        "code": "LONG_FUNCTION",
-        "message": "函数 '_build_top_panel' 有 104 行 (阈值 100)"
       }
     ],
     "scripts/ui/ink_splash_overlay.gd": [
@@ -870,10 +877,10 @@
       },
       {
         "file": "scripts/ui/inventory_panel.gd",
-        "line": 32,
+        "line": 59,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 105 行 (阈值 100)"
+        "message": "函数 '_build' 有 158 行 (阈值 100)"
       }
     ],
     "scripts/ui/main_menu_panel.gd": [
@@ -883,13 +890,6 @@
         "severity": "warning",
         "code": "MISSING_MODULE_COMMENT",
         "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/main_menu_panel.gd",
-        "line": 31,
-        "severity": "warning",
-        "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 102 行 (阈值 100)"
       }
     ],
     "scripts/ui/minimap_canvas.gd": [
@@ -907,13 +907,13 @@
         "line": 237,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 130 行 (阈值 100)"
+        "message": "函数 '_build' 有 148 行 (阈值 100)"
       }
     ],
     "scripts/ui/panel_manager.gd": [
       {
         "file": "scripts/ui/panel_manager.gd",
-        "line": 34,
+        "line": 39,
         "severity": "info",
         "code": "MISSING_RETURN_TYPE",
         "message": "函数 'register_panel' 缺少返回类型标注"
@@ -926,6 +926,13 @@
         "severity": "warning",
         "code": "MISSING_MODULE_COMMENT",
         "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+      },
+      {
+        "file": "scripts/ui/quest_panel.gd",
+        "line": 42,
+        "severity": "warning",
+        "code": "LONG_FUNCTION",
+        "message": "函数 '_build' 有 107 行 (阈值 100)"
       }
     ],
     "scripts/ui/region_map_canvas.gd": [
@@ -947,10 +954,17 @@
       },
       {
         "file": "scripts/ui/shop_panel.gd",
-        "line": 87,
+        "line": 96,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 162 行 (阈值 100)"
+        "message": "函数 '_build' 有 183 行 (阈值 100)"
+      },
+      {
+        "file": "scripts/ui/shop_panel.gd",
+        "line": 348,
+        "severity": "warning",
+        "code": "UNTYPED_VARIABLE",
+        "message": "变量 'card' 缺少类型标注"
       }
     ],
     "scripts/ui/ui_art.gd": [
@@ -981,10 +995,10 @@
       },
       {
         "file": "scripts/ui/world_map_panel.gd",
-        "line": 48,
+        "line": 60,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 135 行 (阈值 100)"
+        "message": "函数 '_build' 有 151 行 (阈值 100)"
       }
     ],
     "scripts/world/local_area_map.gd": [

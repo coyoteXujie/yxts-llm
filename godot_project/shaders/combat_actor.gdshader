@@ -33,45 +33,46 @@ void fragment() {
 	// 如果完全没有 alpha（无纹理区域），直接丢弃
 	if (tex.a < 0.01) {
 		COLOR = vec4(0.0);
-		return;
 	}
-	
+	else {
 	// ─── 受击闪白 ───
-	if (hurt_flash > 0.01) {
-		vec3 flash = mix(col.rgb, hurt_flash_color.rgb, clamp(hurt_flash * 0.64, 0.0, 0.64));
-		col.rgb = flash;
+		if (hurt_flash > 0.01) {
+			vec3 flash = mix(col.rgb, hurt_flash_color.rgb, clamp(hurt_flash * 0.64, 0.0, 0.64));
+			col.rgb = flash;
+		}
+		
+		// ─── 低血量褪色 ───
+		if (low_hp_fade > 0.01) {
+			col.rgb = mix(col.rgb, low_hp_tint.rgb, low_hp_fade * 0.30);
+		}
+		
+		// ─── 边缘发光（水墨金边） ───
+		float rim_alpha = 0.13 + action_intensity * 0.10 + low_hp_fade * 0.05;
+		if (rim_glow > 0.01 || rim_alpha > 0.01) {
+			// 对 UV 进行 Sobel-like 边缘检测
+			vec2 tex_size = 1.0 / TEXTURE_PIXEL_SIZE;
+			vec2 pixel = 1.0 / tex_size;
+			
+			float alpha_center = tex.a;
+			float alpha_right = texture(TEXTURE, UV + vec2(pixel.x, 0.0)).a;
+			float alpha_up = texture(TEXTURE, UV + vec2(0.0, pixel.y)).a;
+			float alpha_left = texture(TEXTURE, UV - vec2(pixel.x, 0.0)).a;
+			float alpha_down = texture(TEXTURE, UV - vec2(0.0, pixel.y)).a;
+			
+			float edge_x = abs(alpha_right - alpha_left);
+			float edge_y = abs(alpha_up - alpha_down);
+			float edge = max(edge_x, edge_y);
+			
+			// 只有边缘像素才有发光
+			float glow = smoothstep(0.3, 0.8, edge) * rim_alpha * rim_glow_color.a;
+			col.rgb += rim_glow_color.rgb * glow;
+		}
+		
+		// ─── 保留原纹理的 alpha ───
+		// 实际 alpha 来自纹理，残影是单独的绘制调用
+		col.a = tex.a * tint_modulate.a;
+		
+		COLOR = col;
+		}
 	}
 	
-	// ─── 低血量褪色 ───
-	if (low_hp_fade > 0.01) {
-		col.rgb = mix(col.rgb, low_hp_tint.rgb, low_hp_fade * 0.30);
-	}
-	
-	// ─── 边缘发光（水墨金边） ───
-	float rim_alpha = 0.13 + action_intensity * 0.10 + low_hp_fade * 0.05;
-	if (rim_glow > 0.01 || rim_alpha > 0.01) {
-		// 对 UV 进行 Sobel-like 边缘检测
-		vec2 tex_size = 1.0 / TEXTURE_PIXEL_SIZE;
-		vec2 pixel = 1.0 / tex_size;
-		
-		float alpha_center = tex.a;
-		float alpha_right = texture(TEXTURE, UV + vec2(pixel.x, 0.0)).a;
-		float alpha_up = texture(TEXTURE, UV + vec2(0.0, pixel.y)).a;
-		float alpha_left = texture(TEXTURE, UV - vec2(pixel.x, 0.0)).a;
-		float alpha_down = texture(TEXTURE, UV - vec2(0.0, pixel.y)).a;
-		
-		float edge_x = abs(alpha_right - alpha_left);
-		float edge_y = abs(alpha_up - alpha_down);
-		float edge = max(edge_x, edge_y);
-		
-		// 只有边缘像素才有发光
-		float glow = smoothstep(0.3, 0.8, edge) * rim_alpha * rim_glow_color.a;
-		col.rgb += rim_glow_color.rgb * glow;
-	}
-	
-	// ─── 保留原纹理的 alpha ───
-	// 实际 alpha 来自纹理，残影是单独的绘制调用
-	col.a = tex.a * tint_modulate.a;
-	
-	COLOR = col;
-}

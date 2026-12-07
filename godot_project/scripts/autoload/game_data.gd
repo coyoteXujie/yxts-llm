@@ -701,7 +701,7 @@ const NPC_SPRITE_FALLBACK_BY_PRESET := {
 	"waiter": "res://assets/characters/reference_map_sprites/waiter_ref.png",
 	"tofu_seller": "res://assets/characters/reference_map_sprites/tofu_seller_ref.png",
 	"scholar": "res://assets/characters/reference_map_sprites/scholar_ref.png",
-	"constable": "res://assets/characters/npc/map_sprites_v2/constable_stage_v2.png",
+	"constable": "res://assets/characters/reference_map_sprites/constable_ref.png",
 	"elder": "res://assets/characters/reference_map_sprites/elder_ref.png",
 	"monk": "res://assets/characters/reference_map_sprites/monk_ref.png",
 	"blacksmith": "res://assets/characters/reference_map_sprites/blacksmith_ref.png",
@@ -710,13 +710,13 @@ const NPC_SPRITE_FALLBACK_BY_PRESET := {
 	"flower_master": "res://assets/characters/reference_map_sprites/flower_master_ref.png",
 	"taiji_master": "res://assets/characters/reference_map_sprites/taiji_master_ref.png",
 	"xueshan_master": "res://assets/characters/reference_map_sprites/xueshan_master_ref.png",
-	"town_trader": "res://assets/characters/npc/map_sprites_v2/peddler_stage_v2.png",
-	"cook": "res://assets/characters/npc/map_sprites_v2/chef_stage_v2.png",
+	"town_trader": "res://assets/characters/reference_map_sprites/tofu_seller_ref.png",
+	"cook": "res://assets/characters/reference_map_sprites/tofu_seller_ref.png",
 	"butcher": "res://assets/characters/reference_map_sprites/bandit_axe_ref.png",
-	"flower_seller": "res://assets/characters/npc/map_sprites_v2/flower_seller_stage_v2.png",
+	"flower_seller": "res://assets/characters/reference_map_sprites/taiji_herb_ref.png",
 	"doctor": "res://assets/characters/reference_map_sprites/scholar_ref.png",
 	"poison_master": "res://assets/characters/reference_map_sprites/naja_lady_ref.png",
-	"tailor": "res://assets/characters/npc/map_sprites_v2/tailor_stage_v2.png",
+	"tailor": "res://assets/characters/reference_map_sprites/scholar_ref.png",
 	"town_guard": "res://assets/characters/reference_map_sprites/constable_ref.png",
 	"town_elder": "res://assets/characters/reference_map_sprites/elder_ref.png",
 	"noble": "res://assets/characters/reference_map_sprites/scholar_ref.png",
@@ -731,7 +731,7 @@ const NPC_SPRITE_FALLBACK_BY_PRESET := {
 	"naja_disciple": "res://assets/characters/reference_map_sprites/naja_hat_ref.png",
 	"taiji_disciple": "res://assets/characters/reference_map_sprites/taiji_disciple_ref.png",
 	"xueshan_disciple": "res://assets/characters/reference_map_sprites/xueshan_blade_ref.png",
-	"thug": "res://assets/characters/npc/map_sprites_v2/thug_stage_v2.png",
+	"thug": "res://assets/characters/reference_map_sprites/bandit_ref.png",
 	"bandit": "res://assets/characters/reference_map_sprites/bandit_ref.png",
 	"assassin": "res://assets/characters/reference_map_sprites/assassin_ref.png",
 	"boss": "res://assets/characters/reference_map_sprites/boss_ref.png"
@@ -1300,6 +1300,9 @@ func get_npc_sprite_path(npc_name: String) -> String:
 	var fallback := _fallback_npc_asset_path(npc_name, NPC_SPRITE_FALLBACK_BY_PRESET)
 	if not fallback.is_empty():
 		return fallback
+	var keyword_path := _keyword_npc_sprite_path(npc_name)
+	if not keyword_path.is_empty():
+		return keyword_path
 	# 非登记 NPC（野怪/临时敌人）也给出通用立绘，避免出现纯色色块
 	return str(NPC_SPRITE_FALLBACK_BY_PRESET.get("default", ""))
 
@@ -1311,6 +1314,23 @@ func get_npc_portrait_path(npc_name: String) -> String:
 	if not fallback.is_empty():
 		return fallback
 	return str(NPC_PORTRAIT_FALLBACK_BY_PRESET.get("default", ""))
+
+## 未登记在 npcs.json 里的临时敌人（遭遇生成）按名字关键词选立绘，
+## 否则会统一落到 default 兜底图，战斗里和玩家画风打架。
+const NPC_SPRITE_BY_NAME_KEYWORD := {
+	"山贼": "res://assets/characters/reference_map_sprites/bandit_ref.png",
+	"土匪": "res://assets/characters/reference_map_sprites/bandit_ref.png",
+	"盗匪": "res://assets/characters/reference_map_sprites/bandit_ref.png",
+	"流氓": "res://assets/characters/reference_map_sprites/wanderer_ref.png",
+	"杀手": "res://assets/characters/reference_map_sprites/assassin_ref.png",
+	"刺客": "res://assets/characters/reference_map_sprites/assassin_ref.png",
+}
+
+func _keyword_npc_sprite_path(npc_name: String) -> String:
+	for key in NPC_SPRITE_BY_NAME_KEYWORD.keys():
+		if npc_name.find(str(key)) >= 0:
+			return str(NPC_SPRITE_BY_NAME_KEYWORD[key])
+	return ""
 
 func _fallback_npc_asset_path(npc_name: String, mapping: Dictionary) -> String:
 	var npc := get_npc_by_name(npc_name)

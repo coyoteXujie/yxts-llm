@@ -1,30 +1,56 @@
 extends Control
 class_name SectPanel
-
-## 门派面板 — 查看门派信息、贡献、任务、功法
+## 门派面板：左「山门」信息卡 + 右「门派任务 / 功法 / 兑换」分段页
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")
+const PK := preload("res://scripts/ui/panel_kit.gd")
 
-var tabs: TabContainer
-var info_label: RichTextLabel
-var contribution_label: Label
-var missions_label: RichTextLabel
-var skills_label: RichTextLabel
+const PANEL_SIZE := Vector2(1120, 680)
+const TAB_MISSION := 0
+const TAB_SKILL := 1
+const TAB_SHOP := 2
+
+var tabs: HBoxContainer
 var container: PanelContainer
+
+var _page_stack: Control
+var _pages: Array[Control] = []
+var _tab_buttons: Array[Button] = []
+var _group: ButtonGroup = ButtonGroup.new()
+var _page: int = TAB_MISSION
+
+var _sect_name: Label
+var _sect_meta: Label
+var _sect_desc: Label
+var _sect_level: Control
+var _sect_contrib: Control
+var _skill_chips: HFlowContainer
+var _empty_root: Control
+var _main_root: Control
+
+var _mission_container: VBoxContainer
+var _skill_container: VBoxContainer
+var _shop_container: VBoxContainer
+
+var _accept_btn: Button
+var _learn_btn: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
+	if EventBus.sect_changed.is_connected(_on_sect_changed):
+		EventBus.sect_changed.disconnect(_on_sect_changed)
 	EventBus.sect_changed.connect(_on_sect_changed)
+	if EventBus.sect_contribution_changed.is_connected(_on_contribution_changed):
+		EventBus.sect_contribution_changed.disconnect(_on_contribution_changed)
 	EventBus.sect_contribution_changed.connect(_on_contribution_changed)
-	var ss := get_node_or_null("/root/SectSystem")
-	if ss != null and ss.sect_missions_changed.is_connected(_refresh):
-		pass
-	if ss != null:
-		ss.sect_missions_changed.connect(_refresh)
+	var ss: Node = _sect_system()
+	if ss != null and ss.has_signal("sect_missions_changed") and not ss.is_connected("sect_missions_changed", Callable(self, "_refresh")):
+		ss.connect("sect_missions_changed", Callable(self, "_refresh"))
 
 func show_panel() -> void:
+	PK.bring_to_front(self)
 	_refresh()
 	show()
 	GameState.set_mode(GameState.Mode.SECT)
@@ -33,145 +59,350 @@ func close_panel() -> void:
 	hide()
 	GameState.set_mode(GameState.Mode.EXPLORE)
 
+## 门派系统挂在 main 场景下（/root/Main/SectSystem），走 SystemManager 更稳
+func _sect_system() -> Node:
+	var sys: Node = SystemManager.get_system("sect")
+	if sys != null and is_instance_valid(sys):
+		return sys
+	return get_node_or_null("/root/Main/SectSystem")
+
 func _build() -> void:
-	container = PanelContainer.new()
-	container.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
-	container.anchor_left = 0.5
-	container.anchor_top = 0.5
-	container.anchor_right = 0.5
-	container.anchor_bottom = 0.5
-	container.offset_left = -380
-	container.offset_top = -280
-	container.offset_right = 380
-	container.offset_bottom = 280
-	container.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(18, 14, 18, 14)))
-	add_child(container)
+	var shell: Dictionary = PK.make_shell(self, PANEL_SIZE, "山门", "门派 · 贡献 · 功法")
+	container = shell["panel"] as PanelContainer
+	var body: VBoxContainer = shell["body"] as VBoxContainer
 
-	var outer_box := VBoxContainer.new()
-	outer_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	container.add_child(outer_box)
+	var empty_scroll: ScrollContainer = PK.scroll()
+	empty_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(empty_scroll)
+	_empty_root = VBoxContainer.new()
+	_empty_root.add_theme_constant_override("separation", 8)
+	_empty_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_empty_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	empty_scroll.add_child(_empty_root)
 
-	var title := Label.new()
-	title.text = "【门派】"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", UI_ART.COLOR_GOLD)
-	outer_box.add_child(title)
+	_main_root = HBoxContainer.new()
+	_main_root.add_theme_constant_override("separation", 14)
+	_main_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_main_root)
+	_main_root.add_child(_build_sect_card())
+	_main_root.add_child(_build_pages())
 
-	tabs = TabContainer.new()
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer_box.add_child(tabs)
+	_build_empty_page()
 
-	# 信息页
-	var info_tab := VBoxContainer.new()
-	info_tab.name = "门派信息"
-	info_label = RichTextLabel.new()
-	info_label.scroll_active = true
-	info_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info_tab.add_child(info_label)
-	tabs.add_child(info_tab)
+func _build_sect_card() -> Control:
+	var card: PanelContainer = PK.card(PK.PAPER_2)
+	card.custom_minimum_size = Vector2(380, 0)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	card.add_child(box)
 
-	# 贡献页
-	var contrib_tab := VBoxContainer.new()
-	contrib_tab.name = "贡献"
-	contribution_label = Label.new()
-	contribution_label.add_theme_font_size_override("font_size", 18)
-	contrib_tab.add_child(contribution_label)
-	var contrib_btn := Button.new()
-	contrib_btn.text = "查看可兑换物品"
-	contrib_btn.pressed.connect(_show_contribution_items)
-	contrib_tab.add_child(contrib_btn)
-	tabs.add_child(contrib_tab)
+	var head: HBoxContainer = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+	head.add_child(PK.glyph_box("门", PK.GOLD_BRIGHT, 46, 20))
 
-	# 任务页
-	var mission_tab := VBoxContainer.new()
-	mission_tab.name = "门派任务"
-	missions_label = RichTextLabel.new()
-	missions_label.scroll_active = true
-	missions_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mission_tab.add_child(missions_label)
-	var accept_btn := Button.new()
-	accept_btn.text = "接取任务"
-	accept_btn.pressed.connect(_accept_mission)
-	mission_tab.add_child(accept_btn)
-	tabs.add_child(mission_tab)
+	var head_text: VBoxContainer = VBoxContainer.new()
+	head_text.add_theme_constant_override("separation", 3)
+	head_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(head_text)
+	_sect_name = PK.label("—", 21, PK.GOLD_BRIGHT)
+	head_text.add_child(_sect_name)
+	_sect_meta = PK.dim_label("", 12)
+	head_text.add_child(_sect_meta)
 
-	# 功法页
-	var skill_tab := VBoxContainer.new()
-	skill_tab.name = "功法"
-	skills_label = RichTextLabel.new()
-	skills_label.scroll_active = true
-	skills_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	skill_tab.add_child(skills_label)
-	var learn_btn := Button.new()
-	learn_btn.text = "兑换功法"
-	learn_btn.pressed.connect(_unlock_skill)
-	skill_tab.add_child(learn_btn)
-	tabs.add_child(skill_tab)
+	var chips: HBoxContainer = HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 8)
+	box.add_child(chips)
+	_sect_level = PK.chip("门派等级 1", PK.GOLD, 12)
+	chips.add_child(_sect_level)
+	_sect_contrib = PK.chip("贡献 0", PK.WARN, 12)
+	chips.add_child(_sect_contrib)
+	chips.add_child(PK.spacer(true))
 
-func _refresh() -> void:
-	var ss := get_node_or_null("/root/SectSystem")
+	box.add_child(PK.divider())
+	_sect_desc = PK.label("", 13, PK.TEXT_DIM)
+	_sect_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_sect_desc)
+
+	box.add_child(PK.section_header("已解锁功法", ""))
+	_skill_chips = HFlowContainer.new()
+	_skill_chips.add_theme_constant_override("h_separation", 6)
+	_skill_chips.add_theme_constant_override("v_separation", 6)
+	box.add_child(_skill_chips)
+	box.add_child(PK.spacer(true))
+	return card
+
+func _build_pages() -> Control:
+	var card: PanelContainer = PK.card(PK.PAPER_DIM)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	card.add_child(box)
+
+	tabs = HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	box.add_child(tabs)
+	_add_tab("门派任务", TAB_MISSION)
+	_add_tab("功法", TAB_SKILL)
+	_add_tab("贡献兑换", TAB_SHOP)
+
+	_page_stack = Control.new()
+	_page_stack.custom_minimum_size = Vector2(0, 320)
+	_page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(_page_stack)
+
+	_mission_container = _add_page(TAB_MISSION)
+	_skill_container = _add_page(TAB_SKILL)
+	_shop_container = _add_page(TAB_SHOP)
+
+	var actions: HBoxContainer = HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	box.add_child(actions)
+	_accept_btn = Button.new()
+	_accept_btn.text = "接下第一桩任务"
+	_accept_btn.custom_minimum_size = Vector2(0, 40)
+	_accept_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI_ART.apply_button(_accept_btn)
+	_accept_btn.pressed.connect(_accept_mission)
+	actions.add_child(_accept_btn)
+
+	_learn_btn = Button.new()
+	_learn_btn.text = "兑换第一门功法"
+	_learn_btn.custom_minimum_size = Vector2(0, 40)
+	_learn_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI_ART.apply_button(_learn_btn)
+	_learn_btn.pressed.connect(_unlock_skill)
+	actions.add_child(_learn_btn)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "出山"
+	close_btn.custom_minimum_size = Vector2(120, 40)
+	UI_ART.apply_button(close_btn)
+	close_btn.pressed.connect(close_panel)
+	actions.add_child(close_btn)
+
+	_tab_buttons[TAB_MISSION].button_pressed = true
+	_switch_page(TAB_MISSION)
+	return card
+
+func _add_tab(text_value: String, index: int) -> void:
+	var button: Button = PK.tab_button(text_value, Vector2(126, 34))
+	button.button_group = _group
+	button.button_pressed = false
+	button.pressed.connect(func() -> void: _switch_page(index))
+	tabs.add_child(button)
+	_tab_buttons.append(button)
+
+func _add_page(index: int) -> VBoxContainer:
+	var scroll: ScrollContainer = PK.scroll()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_page_stack.add_child(scroll)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	_pages.append(scroll)
+	index = index
+	return box
+
+func _switch_page(index: int) -> void:
+	_page = index
+	for i in _pages.size():
+		(_pages[i] as Control).visible = i == index
+	for i in _tab_buttons.size():
+		_tab_buttons[i].button_pressed = i == index
+	_accept_btn.visible = index == TAB_MISSION
+	_learn_btn.visible = index == TAB_SKILL
+
+func _build_empty_page() -> void:
+	var ss: Node = _sect_system()
+	_empty_root.add_child(PK.empty_state("门", "尚无门墙，江湖独行", "按 U 键可查看各派门规与入门条件"))
+	var list: VBoxContainer = VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	_empty_root.add_child(list)
 	if ss == null:
 		return
-	if not ss.has_sect():
-		info_label.text = "你尚未加入任何门派。\n\n[color=aqua]按 U 键查看可加入门派[/color]"
-		info_label.text += "\n\n[b]可加入门派：[/b]\n"
-		var all_sects: Dictionary = ss.get_all_sects()
-		for sid in all_sects.keys():
-			var sdata: Dictionary = all_sects[sid]
-			info_label.text += "\n[color=yellow]%s[/color] — %s" % [str(sdata.get("name", "")), str(sdata.get("description", ""))]
-		info_label.text += "\n\n加入条件：修为/任务/名声达标后即可加入"
-		contribution_label.text = "未加入门派"
-		missions_label.text = "未加入门派"
-		skills_label.text = "未加入门派"
+	var all_sects: Dictionary = ss.get_all_sects()
+	list.add_child(PK.section_header("可投之门", "%d 处" % all_sects.size()))
+	for sid in all_sects.keys():
+		var sdata: Dictionary = all_sects[sid] as Dictionary
+		var row: PanelContainer = PK.accent_card(PK.PAPER_2, PK.GOLD_SOFT)
+		var box: VBoxContainer = VBoxContainer.new()
+		box.add_theme_constant_override("separation", 3)
+		row.add_child(box)
+		box.add_child(PK.label(str(sdata.get("name", sid)), 16, PK.TEXT))
+		var desc: Label = PK.label(str(sdata.get("description", "")), 12, PK.TEXT_DIM)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(desc)
+		list.add_child(row)
+
+func _refresh() -> void:
+	var ss: Node = _sect_system()
+	if ss == null:
 		return
-	
-	var sect: Dictionary = ss.current_sect_data
-	var name_str := str(sect.get("name", ""))
-	info_label.text = "[b]%s[/b]\n\n%s\n\n" % [name_str, str(sect.get("description", ""))]
-	info_label.text += "等级：%d\n" % ss.level
-	info_label.text += "已解锁功法���"
-	var unlocked: Array = ss.unlocked_skills
-	if unlocked.is_empty():
-		info_label.text += " 无\n"
+	var joined: bool = bool(ss.has_sect())
+	_main_root.visible = joined
+	_empty_root.visible = not joined
+	if not joined:
+		for child in _empty_root.get_children():
+			child.queue_free()
+		_build_empty_page()
+		return
+
+	var sect: Dictionary = ss.get("current_sect_data") as Dictionary
+	if sect == null:
+		sect = {}
+	_sect_name.text = str(sect.get("name", "门派"))
+	_sect_desc.text = str(sect.get("description", ""))
+	var level: int = int(ss.get("level"))
+	var contribution: int = int(ss.get("contribution"))
+	_sect_meta.text = "第 %d 代门人 · 山门内外皆有照应" % (level + 1)
+	_set_chip_text(_sect_level, "门派等级 %d" % level, PK.GOLD)
+	_set_chip_text(_sect_contrib, "贡献 %d" % contribution, PK.WARN)
+
+	for child in _skill_chips.get_children():
+		child.queue_free()
+	var unlocked: Array = ss.get("unlocked_skills") as Array
+	if unlocked == null or unlocked.is_empty():
+		_skill_chips.add_child(PK.dim_label("尚未习得本门功法", 12))
 	else:
 		for us in unlocked:
-			var sname := GameData.get_skill_name(str(us))
-			info_label.text += " %s" % sname
-		info_label.text += "\n"
-	
-	contribution_label.text = "当前贡献：%d  门派等级：%d" % [ss.contribution, ss.level]
-	
-	# 任务
-	var active: Array = ss.active_missions
+			var sname: String = GameData.get_skill_name(str(us))
+			_skill_chips.add_child(PK.chip(sname, PK.GOLD_SOFT, 11))
+
+	_refresh_missions(ss)
+	_refresh_skills(ss)
+	_refresh_shop(ss)
+
+func _refresh_missions(ss: Node) -> void:
+	for child in _mission_container.get_children():
+		child.queue_free()
+
+	var active: Array = ss.get("active_missions") as Array
+	if active == null:
+		active = []
+	_mission_container.add_child(PK.section_header("进行中", "%d 桩" % active.size()))
 	if active.is_empty():
-		missions_label.text = "暂无进行中的门派任务\n\n"
+		_mission_container.add_child(PK.dim_label("手上没有门派差事。", 12))
 	else:
-		missions_label.text = "[b]进行中：[/b]\n"
-		for am in active:
-			var p := int(am.get("progress", 0))
-			var c := int(am.get("count", 1))
-			missions_label.text += "· %s (%d/%d)\n" % [str(am.get("title", "")), p, c]
-	missions_label.text += "\n"
-	var avail: Array = ss.get_missions()
+		for am_variant in active:
+			var am: Dictionary = am_variant as Dictionary
+			_mission_container.add_child(_make_mission_row(str(am.get("title", "")), int(am.get("progress", 0)), int(am.get("count", 1)), true))
+
+	var avail: Array = ss.get_missions() if ss.has_method("get_missions") else []
+	_mission_container.add_child(PK.section_header("可接取", "%d 桩" % avail.size()))
 	if avail.is_empty():
-		missions_label.text += "无可接取任务"
+		_mission_container.add_child(PK.dim_label("门中暂无新的差事，改日再来。", 12))
 	else:
-		missions_label.text += "[b]可接取：[/b]\n"
-		for am in avail:
-			missions_label.text += "· %s（贡献+%d）\n" % [str(am.get("title", "")), int(am.get("reward_contribution", 0))]
-	
-	# 功法
-	var avail_skills: Array = ss.get_available_skills()
+		for am_variant in avail:
+			var am: Dictionary = am_variant as Dictionary
+			var reward: int = int(am.get("reward_contribution", 0))
+			_mission_container.add_child(_make_mission_row(str(am.get("title", "")), 0, 0, false, reward))
+
+func _make_mission_row(title: String, progress: int, count: int, active: bool, reward: int = 0) -> Control:
+	var row: PanelContainer = PanelContainer.new()
+	row.custom_minimum_size = Vector2(0, 50)
+	row.add_theme_stylebox_override("panel", PK.row_style(PK.PAPER_3, PK.SIDE if active else Color(0, 0, 0, 0)))
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_right", 10)
+	row.add_child(margin)
+	var line: HBoxContainer = HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	margin.add_child(line)
+	line.add_child(PK.glyph_box("差" if active else "帖", PK.SIDE if active else PK.GOLD_SOFT, 30, 13))
+	var texts: VBoxContainer = VBoxContainer.new()
+	texts.add_theme_constant_override("separation", 3)
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(texts)
+	texts.add_child(PK.label(title, 14, PK.TEXT))
+	if active:
+		var sub_line: HBoxContainer = HBoxContainer.new()
+		sub_line.add_theme_constant_override("separation", 8)
+		texts.add_child(sub_line)
+		var sub: Label = PK.label("已经手 %d / %d" % [progress, count], 12, PK.TEXT_DIM)
+		sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub_line.add_child(sub)
+		sub_line.add_child(PK.progress_bar(progress, maxi(count, 1), PK.SIDE, 110, 5))
+	else:
+		texts.add_child(PK.label("完成后贡献 +%d" % reward, 12, PK.TEXT_FAINT))
+	return row
+
+func _refresh_skills(ss: Node) -> void:
+	for child in _skill_container.get_children():
+		child.queue_free()
+	var avail_skills: Array = ss.get_available_skills() if ss.has_method("get_available_skills") else []
+	var contribution: int = int(ss.get("contribution"))
+	_skill_container.add_child(PK.section_header("可兑换功法", "%d 门" % avail_skills.size()))
 	if avail_skills.is_empty():
-		skills_label.text = "已解锁所有功法"
-	else:
-		skills_label.text = "[b]可兑换功法：[/b]\n"
-		for as_info in avail_skills:
-			var sid := str(as_info.get("skill_id", ""))
-			var sname := GameData.get_skill_name(sid)
-			var needed := int(as_info.get("needed_contribution", 0))
-			skills_label.text += "· %s （需要%d贡献）\n" % [sname, needed]
+		_skill_container.add_child(PK.dim_label("本门功法已尽数习得。", 12))
+		return
+	for info_variant in avail_skills:
+		var info: Dictionary = info_variant as Dictionary
+		var sid: String = str(info.get("skill_id", ""))
+		var sname: String = GameData.get_skill_name(sid)
+		if sname.is_empty():
+			sname = sid
+		var needed: int = int(info.get("needed_contribution", 0))
+		var row: PanelContainer = PanelContainer.new()
+		row.custom_minimum_size = Vector2(0, 50)
+		row.add_theme_stylebox_override("panel", PK.row_style(PK.PAPER_3, Color(0, 0, 0, 0)))
+		var margin: MarginContainer = MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 10)
+		margin.add_theme_constant_override("margin_right", 10)
+		row.add_child(margin)
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		margin.add_child(line)
+		line.add_child(PK.glyph_box("功", PK.MP, 30, 13))
+		var texts: VBoxContainer = VBoxContainer.new()
+		texts.add_theme_constant_override("separation", 3)
+		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(texts)
+		texts.add_child(PK.label(sname, 14, PK.TEXT))
+		texts.add_child(PK.label("需贡献 %d" % needed, 12, PK.TEXT_FAINT))
+		var enough: bool = contribution >= needed
+		line.add_child(PK.chip("可兑换" if enough else "贡献不足", PK.OK if enough else PK.TEXT_FAINT, 11))
+		_skill_container.add_child(row)
+
+func _refresh_shop(ss: Node) -> void:
+	for child in _shop_container.get_children():
+		child.queue_free()
+	var items: Dictionary = ss.get_contribution_items() if ss.has_method("get_contribution_items") else {}
+	var contribution: int = int(ss.get("contribution"))
+	_shop_container.add_child(PK.section_header("贡献兑换", "现有 %d" % contribution))
+	if items == null or items.is_empty():
+		_shop_container.add_child(PK.dim_label("门中库房暂未开列。", 12))
+		return
+	for item_id in items.keys():
+		var cost: int = int(items[item_id])
+		var item_data: Dictionary = GameData.get_item(str(item_id)) as Dictionary
+		var item_name: String = str(item_data.get("name", item_id))
+		var row: PanelContainer = PanelContainer.new()
+		row.custom_minimum_size = Vector2(0, 50)
+		row.add_theme_stylebox_override("panel", PK.row_style(PK.PAPER_3, Color(0, 0, 0, 0)))
+		var margin: MarginContainer = MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 10)
+		margin.add_theme_constant_override("margin_right", 10)
+		row.add_child(margin)
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		margin.add_child(line)
+		line.add_child(PK.item_icon_box(str(item_id), item_data, 34))
+		var name_label: Label = PK.label(item_name, 14, PK.TEXT)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(name_label)
+		var enough: bool = contribution >= cost
+		line.add_child(PK.label("%d 贡献" % cost, 13, PK.OK if enough else PK.BAD))
+		_shop_container.add_child(row)
+
+func _set_chip_text(chip: Control, text_value: String, color: Color) -> void:
+	if chip == null:
+		return
+	for child in chip.get_children():
+		if child is Label:
+			(child as Label).text = text_value
+			(child as Label).add_theme_color_override("font_color", color)
 
 func _on_sect_changed(_sect_id: String, _name: String) -> void:
 	_refresh()
@@ -180,37 +411,31 @@ func _on_contribution_changed(_c: int) -> void:
 	_refresh()
 
 func _accept_mission() -> void:
-	var ss := get_node_or_null("/root/SectSystem")
+	var ss: Node = _sect_system()
 	if ss == null:
 		return
 	var avail: Array = ss.get_missions()
 	if avail.is_empty():
 		EventBus.emit_toast("没有可接取的任务")
 		return
-	var mid := str(avail[0].get("id", ""))
+	var mid: String = str((avail[0] as Dictionary).get("id", ""))
 	ss.accept_mission(mid)
+	_refresh()
 
 func _unlock_skill() -> void:
-	var ss := get_node_or_null("/root/SectSystem")
+	var ss: Node = _sect_system()
 	if ss == null:
 		return
 	var avail: Array = ss.get_available_skills()
 	if avail.is_empty():
 		EventBus.emit_toast("没有可兑换的功法")
 		return
-	var sid := str(avail[0].get("skill_id", ""))
+	var sid: String = str((avail[0] as Dictionary).get("skill_id", ""))
 	ss.unlock_skill(sid)
 	_refresh()
 
 func _show_contribution_items() -> void:
-	var ss := get_node_or_null("/root/SectSystem")
+	var ss: Node = _sect_system()
 	if ss == null or not ss.has_sect():
 		return
-	var items: Dictionary = ss.get_contribution_items()
-	var text := "可兑换物品：\n"
-	for item_id in items.keys():
-		var cost := int(items[item_id])
-		var item_data := GameData.get_item(str(item_id))
-		var item_name := str(item_data.get("name", item_id))
-		text += "· %s — %d贡献\n" % [item_name, cost]
-	EventBus.emit_toast(text)
+	_switch_page(TAB_SHOP)

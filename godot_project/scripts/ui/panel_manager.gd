@@ -21,6 +21,9 @@ var _stack: Array[Dictionary] = []
 ## 已注册面板：name -> Node
 var _panels: Dictionary = {}
 
+## 全屏压暗层：功能面板下面是街头场景，不加遮罩会显得面板「浮」在画面上
+var _dim: ColorRect = null
+
 ## 面板默认动画类型注册表
 var _panel_anim_types: Dictionary = {}
 
@@ -71,6 +74,11 @@ func open_panel(panel_name: String, data: Dictionary = {}) -> void:
 
 	var is_modal: bool = bool(data.get("modal", false))
 	
+	# 功能面板互斥：打开背包时若「任务」还开着，两个面板会叠在一起互相盖住，
+	# 视觉上就是「穿模」。所以打开任一功能面板前先关掉其它功能面板。
+	if EXCLUSIVE_PANELS.has(panel_name):
+		close_exclusive_except(panel_name)
+
 	# 如果已打开同一面板，先关闭旧的
 	if _is_on_stack(panel):
 		_remove_from_stack(panel)
@@ -85,7 +93,72 @@ func open_panel(panel_name: String, data: Dictionary = {}) -> void:
 
 	# 推入栈
 	_stack.append({"panel": panel, "modal": is_modal})
+	if EXCLUSIVE_PANELS.has(panel_name):
+		_show_dim(panel)
 	panel_opened.emit(panel_name)
+
+## 功能面板（同类全屏面板，互斥显示）
+const EXCLUSIVE_PANELS := [
+	"inventory", "quest", "shop", "cultivation", "forge",
+	"world_map", "discovery", "sect", "achievement", "pet",
+]
+
+## 关闭除 keep_name 之外的所有功能面板
+func close_exclusive_except(keep_name: String) -> void:
+	var closed_names: Array[String] = []
+	for entry in _stack.duplicate():
+		var entry_panel: Node = entry.get("panel") as Node
+		var entry_name := _panel_name_of(entry_panel)
+		if entry_name == keep_name or not EXCLUSIVE_PANELS.has(entry_name):
+			continue
+		_remove_from_stack(entry_panel)
+		if entry_panel != null:
+			PANEL_ANIM_SCRIPT.close_panel(entry_panel as Control, _panel_anim_types.get(entry_name, PANEL_ANIM_SCRIPT.EaseType.SCALE_FADE))
+		closed_names.append(entry_name)
+	for closed in closed_names:
+		panel_closed.emit(closed)
+
+
+## 根据节点反查面板名
+func _panel_name_of(panel: Node) -> String:
+	for key in _panels:
+		if _panels[key] == panel:
+			return str(key)
+	return ""
+
+
+## 显示/更新全屏压暗层（始终紧贴最上层功能面板之下）
+func _show_dim(panel: Node) -> void:
+	if panel == null or not is_instance_valid(panel):
+		return
+	var parent: Node = panel.get_parent()
+	if parent == null:
+		return
+	if _dim == null or not is_instance_valid(_dim):
+		_dim = ColorRect.new()
+		_dim.color = Color(0.02, 0.02, 0.03, 0.62)
+		_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+		_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		parent.add_child(_dim)
+	_dim.visible = true
+	# 用 z_index 而不是 move_child 排序：打开动画/后置把面板提到前台时，
+	# move_child 的索引会反过来（实测 dim=16 / panel=17）→ 压暗层盖在面板上，
+	# 整块面板被压成 62% 灰（玩家看到的「发灰/穿模」）。
+	_dim.z_index = -1
+	if panel is CanvasItem:
+		(panel as CanvasItem).z_index = 0
+	parent.move_child(_dim, maxi(0, panel.get_index()))
+
+## 没有任何功能面板打开时隐藏遮罩
+func _sync_dim() -> void:
+	if _dim == null or not is_instance_valid(_dim):
+		return
+	for entry in _stack:
+		var p: Node = entry.get("panel") as Node
+		if _panel_name_of(p) in EXCLUSIVE_PANELS:
+			return
+	_dim.visible = false
+
 
 ## 关闭顶层面板（堆栈返回）
 func close_top_panel() -> void:
@@ -99,6 +172,7 @@ func close_top_panel() -> void:
 	var panel_name: String = _find_panel_name(panel)
 	if not panel_name.is_empty():
 		panel_closed.emit(panel_name)
+	_sync_dim()
 
 ## 关闭所有打开的面板（替换 _close_gameplay_panels）
 func close_all() -> void:
@@ -116,6 +190,7 @@ func close_all() -> void:
 	# （HUD 可见度、音乐切换等）永远收不到「面板已关闭」而卡在隐藏态。
 	for name in closed_names:
 		panel_closed.emit(name)
+	_sync_dim()
 	all_panels_closed.emit()
 
 ## 检查面板是否打开

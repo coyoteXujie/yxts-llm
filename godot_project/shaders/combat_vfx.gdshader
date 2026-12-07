@@ -602,11 +602,6 @@ vec4 draw_blade_slash(vec2 uv, vec2 start, vec2 end) {
 void fragment() {
 	vec4 col = vec4(0.0);
 	
-	if (effect_type == 0) {
-		COLOR = vec4(0.0);
-		return;
-	}
-	
 	if (effect_type == 1) {
 		col = draw_blade_slash(UV, start_pos, end_pos);
 	} else if (effect_type == 2) {

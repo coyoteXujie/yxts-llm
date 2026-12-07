@@ -14,7 +14,7 @@ const STAGE_PRESENCE_SCALE := StageVisualProfile.STAGE_ACTOR_SCALE
 const STAGE_ACTOR_SCALE_BIAS := StageVisualProfile.PLAYER_STAGE_SCALE_BIAS
 const LOCAL_STAGE_PRESENCE_SCALE := STAGE_PRESENCE_SCALE
 const STEP_DUST_RADIUS := Vector2(10.0, 3.2)
-const PLAYER_CONTACT_GLOW_ALPHA := 0.13
+const PLAYER_CONTACT_GLOW_ALPHA := 0.22
 const PLAYER_FACTION_MOTES := 10
 const PLAYER_STAGE_RIM_ALPHA := 0.20
 const PLAYER_WEAPON_SILHOUETTE_ALPHA := 0.34
@@ -66,6 +66,11 @@ const PLAYER_TURN_REDRAW_INTERVAL := 1.0 / 45.0
 const PLAYER_STAGE_TURN_TEXTURE_SWAP_PROGRESS := 0.64
 const STAGE_DEPTH_SCALE_MIN := 0.78
 const STAGE_DEPTH_SCALE_MAX := 1.22
+# 镜头构图：把视线中心略微上抬，让角色落在画面下三分之一，前景地面获得更多画面占比
+const CAMERA_FRAMING_OFFSET_Y := -110.0
+# 立绘自身已经是完整的人物描绘，再叠加「火柴人」式的姿态骨架线只会让角色看起来像草图，
+# 因此立绘模式下默认关闭所有叠在人物身上的线条装饰层，只保留轮廓、边缘光、地面接触与动态点缀。
+const PLAYER_LINE_ART_OVERLAY_ENABLED := false
 const PLAYER_SPRITE_OVERRIDES := {
 	"male_none": "res://assets/characters/player/player_male_none_stage_v2.png"
 }
@@ -94,6 +99,7 @@ var blocked_contact_strength := 0.0
 var last_axis_fallback := Vector2.ZERO
 var idle_redraw_accumulator := 0.0
 var active_redraw_accumulator := PLAYER_MOVING_REDRAW_INTERVAL
+var _camera_framing_applied := false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -104,6 +110,30 @@ func _ready() -> void:
 	_refresh_sprite_texture()
 	_refresh_stage_depth_scale()
 	set_process(true)
+	var dev_spawn := OS.get_environment("YCTS_SPAWN")
+	if not dev_spawn.is_empty():
+		var parts := dev_spawn.split(",")
+		if parts.size() == 2:
+			_apply_dev_spawn(Vector2(float(parts[0]), float(parts[1])))
+	_apply_camera_framing.call_deferred()
+
+## 开发期专用：截图巡览时把主角挪到指定坐标（正常游戏不会触发）
+func _apply_dev_spawn(target: Vector2) -> void:
+	position = target
+	await get_tree().create_timer(2.0).timeout
+	position = target
+
+func _apply_camera_framing() -> void:
+	if _camera_framing_applied:
+		return
+	for child in get_children():
+		var cam := child as Camera2D
+		if cam != null:
+			cam.offset = Vector2(0.0, CAMERA_FRAMING_OFFSET_Y)
+			_camera_framing_applied = true
+			if OS.has_environment("YCTS_NPC_DEBUG"):
+				print("[CAM] offset set, limits=", cam.limit_left, ",", cam.limit_top, ",", cam.limit_right, ",", cam.limit_bottom, " zoom=", cam.zoom)
+			return
 
 func _process(delta: float) -> void:
 	_refresh_stage_depth_scale()
@@ -195,8 +225,8 @@ func _draw() -> void:
 	_draw_player_contact_glow(trim, depth_scale, moving, lane_visual_offset)
 	_draw_blocked_contact_feedback(trim, depth_scale, lane_visual_offset, blocked_visual_offset)
 	_draw_player_idle_motes(trim, depth_scale)
-	_draw_actor_shadow(Vector2(4 * depth_scale + blocked_visual_offset.x * 0.32, 32 * depth_scale + lane_visual_offset * 0.82 + blocked_visual_offset.y * 0.36), Vector2(42, 13) * depth_scale, 1.0)
-	if stage_actor:
+	_draw_actor_shadow(Vector2(2.0 * depth_scale + lean * 0.30 + blocked_visual_offset.x * 0.32, 34.0 * depth_scale + bob * 0.22 + lane_visual_offset * 0.58 + blocked_visual_offset.y * 0.36), Vector2(38, 11) * depth_scale, 1.0)
+	if stage_actor and PLAYER_LINE_ART_OVERLAY_ENABLED:
 		_draw_stage_player_ground_lock(trim, depth_scale, moving, lane_visual_offset)
 	if sprite_texture != null:
 		var texture_size := sprite_texture.get_size()
@@ -216,8 +246,8 @@ func _draw() -> void:
 			draw_size.x *= get_stage_pose_width_scale(moving)
 			top_left.x += (original_width - draw_size.x) * 0.5 + get_stage_pose_x_offset(original_width, facing_side)
 		var outline_rect := Rect2(top_left - Vector2(2.5, 1.5), draw_size + Vector2(5.0, 5.0))
-		_draw_oriented_sprite_texture(sprite_texture, outline_rect, facing_side, Color(0.02, 0.018, 0.014, 0.58))
-		if stage_actor:
+		_draw_oriented_sprite_texture(sprite_texture, outline_rect, facing_side, Color(0.07, 0.055, 0.042, 0.42))
+		if stage_actor and PLAYER_LINE_ART_OVERLAY_ENABLED:
 			_draw_stage_player_directional_pose_layers(top_left, draw_size, trim, moving, facing_side, false)
 			_draw_stage_player_run_ribbons(top_left, draw_size, trim, moving, facing_side)
 			_draw_stage_motion_afterimage(top_left, draw_size, trim, moving, facing_side)
@@ -229,7 +259,7 @@ func _draw() -> void:
 			_draw_stage_player_faction_sigil(top_left, draw_size, trim, moving, facing_side)
 			_draw_stage_player_breath_aura(top_left, draw_size, trim, moving, facing_side)
 		_draw_oriented_sprite_texture(sprite_texture, Rect2(top_left, draw_size), facing_side)
-		if stage_actor:
+		if stage_actor and PLAYER_LINE_ART_OVERLAY_ENABLED:
 			_draw_stage_player_directional_pose_layers(top_left, draw_size, trim, moving, facing_side, true)
 			_draw_stage_player_pose_rig(top_left, draw_size, trim, moving, facing_side, true)
 			_draw_stage_player_step_arcs(top_left, draw_size, trim, moving, facing_side)
@@ -244,9 +274,6 @@ func _draw() -> void:
 			_draw_stage_player_turn_accent(top_left, draw_size, trim, facing_side)
 		_draw_sprite_rim_light(top_left, draw_size, trim, stage_actor, facing_side)
 		_draw_sprite_motion_accents(lean, foot_y, draw_size, trim, moving, stage_actor)
-		var dir := facing.normalized()
-		var direction_origin := Vector2(blocked_visual_offset.x, 4 * depth_scale + bob + blocked_visual_offset.y)
-		draw_line(direction_origin, direction_origin + dir * 18.0 * depth_scale, Color(1.0, 1.0, 1.0, 0.18), 1.8)
 		return
 	draw_set_transform(Vector2(blocked_visual_offset.x, bob + blocked_visual_offset.y + lane_visual_offset * 0.50), 0.0, Vector2.ONE * DRAW_SCALE * depth_scale)
 
@@ -561,14 +588,34 @@ func _draw_shadow(center: Vector2, radius: Vector2, color: Color) -> void:
 		colors.append(color)
 	draw_polygon(points, colors)
 
+func _draw_soft_ground_ellipse(center: Vector2, radius: Vector2, base_color: Color, rings: int) -> void:
+	# CPU 端没有 shader 可用的径向渐变，用「由外向内叠画多层椭圆」近似软阴影，
+	# 层数够多时边界会自然过渡，不会出现硬边圆盘。
+	if rings < 1:
+		rings = 1
+	for i in range(rings):
+		var t := float(i) / float(rings)
+		var shrink := 1.0 - t * 0.66
+		var alpha := base_color.a * (0.28 + t * 0.34)
+		_draw_shadow(center + Vector2(0.0, radius.y * 0.05 * float(i)), radius * shrink, Color(base_color.r, base_color.g, base_color.b, alpha))
+
 func _draw_actor_shadow(center: Vector2, radius: Vector2, strength: float) -> void:
 	var hour := float(GameState.hour)
 	var noon_factor := clampf(1.0 - absf(hour - 12.0) / 8.0, 0.0, 1.0)
-	var stretch := 1.0 + (1.0 - noon_factor) * 0.42
-	var offset := Vector2(6.0 + (12.0 - hour) * 0.45, 2.0)
-	_draw_shadow(center + offset, Vector2(radius.x * stretch, radius.y * 1.10), Color(0.0, 0.0, 0.0, 0.08 * strength))
-	_draw_shadow(center + Vector2(2, 1), radius, Color(0.0, 0.0, 0.0, 0.20 * strength))
-	_draw_shadow(center, radius * Vector2(0.58, 0.50), Color(0.0, 0.0, 0.0, 0.16 * strength))
+	# 正午阴影最短、清晨黄昏拉长，但拉伸收到 0.30，避免阴影被拉离脚底造成浮空感
+	var stretch := 1.0 + (1.0 - noon_factor) * 0.30
+	var sun_dir := Vector2(clampf((12.0 - hour) * 0.40, -0.45, 0.45), 0.0)
+	var moving := velocity.length() > 1.0
+	var motion_stretch := 1.0 + absf(sin(walk_phase)) * 0.20 if moving else 1.0
+	# 1) 大范围环境遮蔽：让角色把地面「压」下去，而不是贴在空中
+	_draw_soft_ground_ellipse(center + Vector2(1.0, 1.0), Vector2(radius.x * 1.30 * stretch, radius.y * 1.45), Color(0.045, 0.050, 0.075, 0.26 * strength), 4)
+	# 2) 投射阴影：按太阳方向轻微偏移（太阳落山时偏向一侧）
+	_draw_soft_ground_ellipse(center + sun_dir * radius.x * 0.32 + Vector2(0.0, 1.0), Vector2(radius.x * 0.95 * stretch * motion_stretch, radius.y * 1.00), Color(0.035, 0.040, 0.062, 0.30 * strength), 3)
+	# 3) 紧贴脚底的接触阴影，是「不浮空」的关键，必须最实最深
+	_draw_soft_ground_ellipse(center + Vector2(0.0, 0.6), Vector2(radius.x * 0.55, radius.y * 0.66), Color(0.025, 0.030, 0.050, 0.40 * strength), 2)
+	# 4) 脚底正中一撮最深的落地压痕（左右两脚各一点）
+	_draw_shadow(center + Vector2(-radius.x * 0.22, 1.0), radius * Vector2(0.20, 0.26), Color(0.020, 0.024, 0.040, 0.34 * strength))
+	_draw_shadow(center + Vector2(radius.x * 0.22, 1.6), radius * Vector2(0.20, 0.26), Color(0.020, 0.024, 0.040, 0.30 * strength))
 
 func _draw_step_dust(moving: bool, depth_scale: float) -> void:
 	if not moving:
@@ -1034,6 +1081,8 @@ func _draw_stage_player_stance_lines(top_left: Vector2, draw_size: Vector2, acce
 	draw_line(hip, back_knee, Color(0.08, 0.07, 0.055, alpha * 0.46), clampf(draw_size.x * 0.010, 0.9, 1.6))
 
 func _draw_sprite_motion_accents(lean: float, foot_y: float, draw_size: Vector2, trim: Color, moving: bool, stage_actor: bool = false) -> void:
+	if stage_actor and not PLAYER_LINE_ART_OVERLAY_ENABLED:
+		return
 	var waist_y := foot_y - draw_size.y * 0.46
 	var flutter := sin(walk_phase * (1.3 if moving else 0.75))
 	var accent_alpha := (0.34 if moving else 0.22) if stage_actor else (0.28 if moving else 0.18)
@@ -1059,10 +1108,10 @@ func _draw_stage_actor_sash(top_left: Vector2, draw_size: Vector2, accent: Color
 
 func _draw_player_contact_glow(accent: Color, depth_scale: float, moving: bool, lane_offset_y: float = 0.0) -> void:
 	var pulse := 0.5 + sin(walk_phase * (1.7 if moving else 0.9)) * 0.5
-	var center := Vector2(3.0 * depth_scale, 32.0 * depth_scale + lane_offset_y * 0.82)
+	var center := Vector2(2.0 * depth_scale, 34.0 * depth_scale + lane_offset_y * 0.58)
 	var blocked_boost := _blocked_contact_visual_strength() * 0.45
-	_draw_shadow(center, Vector2(38.0, 9.5) * depth_scale, Color(accent.r, accent.g, accent.b, (PLAYER_CONTACT_GLOW_ALPHA + blocked_boost * 0.10) * (0.55 + pulse * 0.25)))
-	_draw_shadow(center + Vector2(0.0, 2.0 * depth_scale), Vector2(23.0, 4.8) * depth_scale, Color(1.0, 0.86, 0.50, PLAYER_CONTACT_GLOW_ALPHA * 0.55))
+	_draw_shadow(center, Vector2(34.0, 8.0) * depth_scale, Color(accent.r, accent.g, accent.b, (PLAYER_CONTACT_GLOW_ALPHA + blocked_boost * 0.10) * (0.55 + pulse * 0.25)))
+	_draw_shadow(center + Vector2(0.0, 2.0 * depth_scale), Vector2(21.0, 4.2) * depth_scale, Color(1.0, 0.86, 0.50, PLAYER_CONTACT_GLOW_ALPHA * 0.55))
 
 func _draw_blocked_contact_feedback(accent: Color, depth_scale: float, lane_offset_y: float = 0.0, visual_offset: Vector2 = Vector2.ZERO) -> void:
 	var strength := _blocked_contact_visual_strength()

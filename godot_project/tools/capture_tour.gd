@@ -158,13 +158,29 @@ func _exec(step: String) -> void:
 		while walk != null:
 			if walk is CanvasItem:
 				(walk as CanvasItem).visible = true
+				(walk as CanvasItem).modulate = Color(1, 1, 1, 1)
+				(walk as CanvasItem).self_modulate = Color(1, 1, 1, 1)
 			elif walk is CanvasLayer:
 				(walk as CanvasLayer).visible = true
 			walk = walk.get_parent()
 		if title_node != null:
+			var chain_off := true
+			var chain_node: Node = title_node if not chain_off else null
+			while chain_node != null:
+				var line := "[CHAIN] %s %s" % [chain_node.name, chain_node.get_class()]
+				if chain_node is CanvasLayer:
+					line += " cl_visible=" + str((chain_node as CanvasLayer).visible) + " layer=" + str((chain_node as CanvasLayer).layer)
+				elif chain_node is Control:
+					var c := chain_node as Control
+					line += " vis=" + str(c.visible) + " a=" + str(c.modulate.a) + " sz=" + str(c.size) + " gpos=" + str(c.global_position) + " clip=" + str(c.clip_contents)
+				print(line)
+				chain_node = chain_node.get_parent()
 			title_node.call("show_title", "平安镇", "城镇  ·  安宁")
 			await _wait(0.7)
-			print("[TITLE] vis_tree=", (title_node as CanvasItem).is_visible_in_tree(), " mod=", (title_node as Control).modulate, " card=", title_node.get("_card_alpha"), " stroke=", title_node.get("_stroke_progress"), " lbl=", str(title_node.get("_title_label")), " lblpos=", str((title_node.get("_title_label") as Control).global_position), " lblsize=", str((title_node.get("_title_label") as Control).size))
+			for cn in ([] if chain_off else title_node.get_children()):
+				var c2 := cn as Control
+				var l2 := cn as Label
+				print("[KID] ", cn.name, " ", cn.get_class(), " vis=", (str(c2.visible) if c2 != null else "?"), " a=", (str(c2.modulate.a) if c2 != null else "?"), " sz=", (str(c2.size) if c2 != null else "?"), " txt=", (l2.text if l2 != null else "-"), " fnt=", (str(l2.get_theme_font("font")) if l2 != null else "-"))
 			await _shot("title_in")
 			await _wait(1.4)
 			await _shot("title_hold")
@@ -276,6 +292,12 @@ func _exec(step: String) -> void:
 			print("[STATE] bumped npc z to 6000")
 		await _wait(0.4)
 		await _shot("npcbump")
+	elif step == "dimstat":
+		var pm = get_node_or_null("/root/PanelManager")
+		var d = pm.get("_dim")
+		print("[DIM] node=", d, " valid=", d != null and is_instance_valid(d))
+		if d != null and is_instance_valid(d):
+			print("[DIM] visible=", d.visible, " size=", d.size, " pos=", d.position, " idx=", d.get_index(), " parent=", d.get_parent())
 	elif step == "state":
 		print("[STATE] mode=%d open_panel=%s has_open=%s panels=%s" % [GameState.mode, str(PanelManager.get_open_panel_name() if PanelManager.has_method("get_open_panel_name") else "?"), str(PanelManager.has_open_panel()), str(PanelManager.has_open_panel())])
 		var mmain: Node = _main()
@@ -301,6 +323,18 @@ func _exec(step: String) -> void:
 		var hud: Node = PanelManager.get_panel("hud")
 		if hud != null:
 			print("[STATE] hud alpha=", (hud as Control).modulate.a, " visible=", (hud as Node2D).visible if hud is Node2D else (hud as CanvasItem).visible)
+	elif step == "postfxoff":
+		var pf: Node = get_node_or_null("/root/PostFXManager")
+		if pf != null:
+			var lay: Node = pf.get("_postfx_layer")
+			if lay != null and lay is CanvasItem:
+				(lay as CanvasItem).visible = false
+			var we: Node = pf.get("world_env")
+			if we != null and we is Node:
+				(we as Node).queue_free()
+			print("[POSTFX] off")
+		else:
+			print("[POSTFX] missing")
 	elif step.begins_with("dumpnode:"):
 		_dump_node(step.substr(9))
 	elif step.begins_with("dump:"):

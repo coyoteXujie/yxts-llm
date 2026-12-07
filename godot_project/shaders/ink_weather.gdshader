@@ -1,5 +1,24 @@
 shader_type canvas_item;
 
+// 全局调色（postfx）：这一层在 CanvasLayer 2，位于世界/氛围之上、HUD(layer 3) 之下，
+// 因此可以在这里做「整幅画」的降饱和 / 提对比 / 冷暗部，而不影响 UI。
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform float grade_strength : hint_range(0.0, 1.0) = 1.0;
+uniform float grade_saturation : hint_range(0.0, 1.5) = 0.78;
+uniform float grade_contrast : hint_range(0.5, 2.0) = 1.12;
+uniform vec3 grade_shadow_tint : source_color = vec3(0.86, 0.94, 1.10);
+
+vec3 apply_grade(vec3 c) {
+    float lum = dot(c, vec3(0.299, 0.587, 0.114));
+    vec3 graded = mix(vec3(lum), c, grade_saturation);
+    graded = (graded - 0.5) * grade_contrast + 0.5;
+    float shadow = smoothstep(0.46, 0.04, lum);
+    graded *= mix(vec3(1.0), grade_shadow_tint, shadow * 0.85);
+    float high = smoothstep(0.60, 1.0, lum);
+    graded += vec3(0.016, 0.010, -0.004) * high;
+    return clamp(graded, vec3(0.0), vec3(1.0));
+}
+
 // ─── 水墨风格天气/氛围粒子层 ───
 // GPU 全屏氛围效果：雨、雪、雾、沙尘、花瓣、余烬
 // 替代 CPU _draw() 循环
@@ -172,6 +191,48 @@ void fragment() {
             color.a += show * petal * 0.10;
         }
     }
+
+    // ─── 晴（原先是空分支，晴天整层完全透明 = 没有任何空气感）───
+    else {
+        // 1) 大尺度云影缓慢移过整幅画面，给静态街景加入「时间在流」的呼吸感
+        float cloud = noise(uv * vec2(1.7, 1.15) + vec2(t * 0.010, t * 0.004));
+        cloud = smoothstep(0.36, 0.82, cloud);
+        float cloud2 = noise(uv * vec2(3.1, 2.2) - vec2(t * 0.016, -t * 0.006));
+        cloud2 = smoothstep(0.30, 0.88, cloud2);
+        color.rgb += vec3(1.0, 0.92, 0.74) * cloud * 0.050;
+        color.rgb += vec3(0.92, 0.95, 1.0) * cloud2 * 0.022;
+        color.a += cloud * 0.020 + cloud2 * 0.010;
+
+        // 2) 空气中的微尘：三层不同尺度的粒子，慢速上浮 + 横向摆动
+        for (int i = 0; i < 3; i++) {
+            float fi = float(i);
+            float layer_scale = 14.0 + fi * 11.0;
+            vec2 dust_uv = uv * vec2(layer_scale, layer_scale * 0.82);
+            dust_uv += vec2(t * (0.22 + fi * 0.16) * wind.x, -t * (0.30 + fi * 0.22));
+            dust_uv += fi * 0.37;
+
+            vec2 did = floor(dust_uv);
+            vec2 dfr = fract(dust_uv);
+
+            float r = hash(did);
+            float show = smoothstep(1.0 - (0.16 * particle_density), 1.0, r);
+
+            vec2 drift = vec2(sin(t * 0.6 + hash(did + 5.0) * 6.28) * 0.18, 0.0);
+            float dist = length(dfr - 0.5 + drift);
+            float dot_mask = smoothstep(0.34, 0.0, dist);
+
+            // 越亮的粒子越大越白，像被阳光照到的浮尘
+            float sparkle = 0.5 + 0.5 * sin(t * (1.1 + fi * 0.5) + hash(did + 9.0) * 6.28);
+            color.rgb += vec3(1.0, 0.94, 0.76) * show * dot_mask * (0.10 + sparkle * 0.16);
+            color.a += show * dot_mask * 0.045;
+        }
+
+        // 3) 日侧柔光：光源方向的一团暖色，让画面有明确的光向
+        vec2 sun_center = vec2(0.78, 0.12);
+        float sun = exp(-length((uv - sun_center) * vec2(1.35, 1.0)) * 2.9);
+        color.rgb += vec3(1.0, 0.88, 0.62) * sun * 0.075;
+        color.a += sun * 0.030;
+    }
     
     // ─── 门派气场 ───
     if (sect_aura > 0.0) {
@@ -198,5 +259,9 @@ void fragment() {
     
     // 输出
     color.a = clamp(color.a, 0.0, 1.0);
-    COLOR = color;
+    // 天气粒子先叠到画面上，再整幅调色，避免粒子被两次调色
+    vec3 scene_rgb = texture(screen_tex, SCREEN_UV).rgb;
+    vec3 with_particles = scene_rgb + color.rgb * color.a;
+    vec3 graded = mix(scene_rgb, apply_grade(clamp(with_particles, vec3(0.0), vec3(1.0))), grade_strength);
+    COLOR = vec4(graded, 1.0);
 }

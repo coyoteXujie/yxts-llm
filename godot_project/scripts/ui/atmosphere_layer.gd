@@ -78,8 +78,13 @@ func _draw() -> void:
 		return
 	_draw_region_tint(canvas)
 	_draw_time_tint(canvas)
+	_draw_sky_grade(canvas)
 	_draw_weather(canvas)
+	if _is_daylight() and not _is_overcast():
+		_draw_light_shafts(canvas)
 	_draw_region_motif(canvas)
+	_draw_ambient_motes(canvas)
+	_draw_ground_air(canvas)
 	_draw_depth_haze(canvas)
 	_draw_vignette(canvas)
 
@@ -87,19 +92,20 @@ func _draw_region_tint(canvas: Rect2) -> void:
 	if region.is_empty():
 		return
 	var terrain := str(region.get("terrain", ""))
-	var tint := Color(0.15, 0.13, 0.09, 0.035)
+	# alpha 预算：区域色只做「色彩倾向」，上限 0.040，禁止压暗整屏。
+	var tint := Color(0.42, 0.46, 0.50, 0.026)
 	if terrain.find("water") >= 0 or terrain.find("river") >= 0 or terrain.find("lake") >= 0 or terrain.find("canal") >= 0:
-		tint = Color(0.10, 0.22, 0.28, 0.060)
+		tint = Color(0.30, 0.56, 0.66, 0.034)
 	elif terrain.find("mountain") >= 0 or terrain.find("cliff") >= 0 or terrain.find("pass") >= 0:
-		tint = Color(0.18, 0.18, 0.16, 0.060)
+		tint = Color(0.44, 0.50, 0.52, 0.030)
 	elif terrain.find("forest") >= 0 or terrain.find("bamboo") >= 0 or terrain.find("garden") >= 0:
-		tint = Color(0.08, 0.22, 0.12, 0.055)
+		tint = Color(0.34, 0.56, 0.40, 0.032)
 	elif terrain.find("desert") >= 0 or terrain.find("plateau") >= 0:
-		tint = Color(0.30, 0.20, 0.09, 0.060)
+		tint = Color(0.74, 0.62, 0.40, 0.030)
 	elif terrain.find("snow") >= 0:
-		tint = Color(0.18, 0.26, 0.34, 0.070)
+		tint = Color(0.56, 0.66, 0.78, 0.036)
 	elif str(region.get("type", "")) == "city":
-		tint = Color(0.26, 0.18, 0.08, 0.045)
+		tint = Color(0.60, 0.50, 0.38, 0.026)
 	draw_rect(canvas, tint, true)
 
 	var danger := int(region.get("danger", 0))
@@ -170,14 +176,167 @@ func _is_mountain_terrain(terrain: String) -> bool:
 	)
 
 func _draw_time_tint(canvas: Rect2) -> void:
+	# alpha 预算：白天几乎不着色（<=0.05），只有夜间才允许压暗（夜景需要）。
 	if hour < 5.0 or hour >= 21.0:
-		draw_rect(canvas, Color(0.02, 0.04, 0.10, 0.30), true)
+		_draw_gradient_bar(canvas, 0.0, canvas.size.y, Color(0.06, 0.10, 0.22, 0.24), Color(0.03, 0.05, 0.12, 0.14), 2)
 	elif hour < 7.0:
-		draw_rect(canvas, Color(0.42, 0.24, 0.12, 0.13), true)
+		draw_rect(canvas, Color(0.62, 0.44, 0.28, 0.050), true)
 	elif hour >= 18.0:
-		draw_rect(canvas, Color(0.36, 0.16, 0.08, 0.16), true)
+		draw_rect(canvas, Color(0.66, 0.42, 0.24, 0.055), true)
 	elif hour >= 12.0 and hour < 15.0:
-		draw_rect(canvas, Color(1.0, 0.88, 0.58, 0.035), true)
+		draw_rect(canvas, Color(1.0, 0.92, 0.66, 0.022), true)
+
+func _is_daylight() -> bool:
+	return hour >= 5.8 and hour < 18.4
+
+func _is_overcast() -> bool:
+	return weather in ["细雨", "阴雨", "暴雨", "雷暴", "飞雪", "大雪", "薄雾", "大雾", "多云"]
+
+func _draw_gradient_bar(canvas: Rect2, y0: float, y1: float, color_top: Color, color_bottom: Color, steps: int = 16) -> void:
+	# 使用 draw_polygon 顶点色渐变覆盖全区域，避免多条 draw_rect 之间产生 alpha 重叠接缝。
+	# 网格线根因：之前用 step_h + 1.0 的 draw_rect，相邻段 1px 重叠造成 alpha 倍增 → 全场等距横线。
+	if steps < 1:
+		steps = 1
+	var height := y1 - y0
+	if height <= 0.0:
+		return
+	# 用 4 个顶点（矩形）+ 顶点色渐变，一次完成过渡，无接缝
+	var points := PackedVector2Array([
+		Vector2(canvas.position.x, y0),
+		Vector2(canvas.position.x + canvas.size.x, y0),
+		Vector2(canvas.position.x + canvas.size.x, y1),
+		Vector2(canvas.position.x, y1)
+	])
+	var colors := PackedColorArray([
+		color_top,
+		color_top,
+		color_bottom,
+		color_bottom
+	])
+	draw_polygon(points, colors)
+
+func _draw_sky_grade(canvas: Rect2) -> void:
+	# 天空/远景色调：只作用于画面顶部 25%，并在 25%~32% 之间渐隐到 0。
+	# 禁止整屏铺色——整屏铺色就是把画面压成一片棕褐色的元凶。
+	var top_color := Color(0.92, 0.82, 0.64, 0.075)
+	var bottom_color := Color(0.30, 0.38, 0.48, 0.030)
+	if hour < 6.5:
+		top_color = Color(0.62, 0.46, 0.62, 0.070)
+		bottom_color = Color(0.16, 0.22, 0.38, 0.090)
+	elif hour < 10.0:
+		top_color = Color(1.0, 0.90, 0.70, 0.090)
+		bottom_color = Color(0.34, 0.42, 0.50, 0.026)
+	elif hour < 15.5:
+		top_color = Color(1.0, 0.95, 0.80, 0.070)
+		bottom_color = Color(0.34, 0.42, 0.52, 0.022)
+	elif hour < 18.6:
+		top_color = Color(1.0, 0.78, 0.52, 0.110)
+		bottom_color = Color(0.30, 0.32, 0.42, 0.034)
+	else:
+		top_color = Color(0.24, 0.30, 0.56, 0.120)
+		bottom_color = Color(0.10, 0.14, 0.26, 0.045)
+	# 顶部 25% 铺色 + 25%→32% 渐隐到 0
+	_draw_gradient_bar(canvas, 0.0, canvas.size.y * 0.25, top_color, bottom_color, 2)
+	_draw_gradient_bar(canvas, canvas.size.y * 0.25, canvas.size.y * 0.32, bottom_color, Color(bottom_color.r, bottom_color.g, bottom_color.b, 0.0), 2)
+	# 先前提黑位（整屏 +0.082 暖白）已移除：它把整幅画糊成一张旧照片。
+
+func _draw_light_shafts(canvas: Rect2) -> void:
+	# 斜射光柱：晴天/黄昏时从左上斜插进街面，配合灰尘粒子做出「有空气」的感觉。
+	# 光柱两侧外缘 alpha 0，避免多边形硬边在地面上切出可见直线。
+	var warmth := 0.5 + sin(phase * 0.21) * 0.06
+	var base_alpha := (0.026 if hour < 17.0 else 0.040) * warmth
+	var drift := sin(phase * 0.14) * 40.0
+	for i in range(4):
+		var start_x := canvas.size.x * (0.06 + float(i) * 0.24) + drift * (0.4 + float(i) * 0.16)
+		var width := canvas.size.x * (0.055 + float(i % 2) * 0.030)
+		var skew := canvas.size.x * (0.26 + float(i) * 0.05)
+		var top_alpha := base_alpha * (0.55 + float(i % 2) * 0.25)
+		# 8 顶点：左右两侧外扩，外缘 alpha=0 让边界消除
+		var band_out := width * 0.35
+		var skew_out := skew * 0.30
+		var bottom_y := canvas.size.y * 0.92
+		var points := PackedVector2Array([
+			Vector2(start_x - band_out, -20.0),                    # 左上外
+			Vector2(start_x, -20.0),                               # 左上
+			Vector2(start_x + width, -20.0),                       # 右上
+			Vector2(start_x + width + band_out, -20.0),            # 右上外
+			Vector2(start_x + width + band_out + skew + skew_out, bottom_y),  # 右下外
+			Vector2(start_x + width + skew, bottom_y),             # 右下
+			Vector2(start_x + skew * 0.92, bottom_y),              # 左下
+			Vector2(start_x + skew * 0.92 - skew_out * 0.7, bottom_y),  # 左下外
+		])
+		var colors := PackedColorArray([
+			Color(1.0, 0.92, 0.68, 0.0),          # 左上外
+			Color(1.0, 0.92, 0.68, top_alpha),    # 左上
+			Color(1.0, 0.92, 0.68, top_alpha * 0.85),  # 右上
+			Color(1.0, 0.92, 0.68, 0.0),          # 右上外
+			Color(1.0, 0.88, 0.60, 0.0),          # 右下外
+			Color(1.0, 0.88, 0.60, 0.004),        # 右下
+			Color(1.0, 0.88, 0.60, 0.006),        # 左下
+			Color(1.0, 0.88, 0.60, 0.0),          # 左下外
+		])
+		draw_polygon(points, colors)
+
+func _draw_ambient_motes(canvas: Rect2) -> void:
+	# 空气里的浮尘 / 光点：数量和对比度都做足，远景才有「活物在呼吸」的观感。
+	var night := hour < 6.4 or hour >= 19.2
+	var mote_color := Color(0.66, 0.80, 1.0) if night else Color(1.0, 0.90, 0.66)
+	var count := 64
+	var span_x := canvas.size.x + 80.0
+	var span_y := canvas.size.y + 80.0
+	for i in range(count):
+		var seed_f := float(i)
+		var speed := 5.0 + fmod(seed_f * 3.7, 11.0)
+		var x := fposmod(seed_f * 197.0 + phase * speed + sin(phase * 0.42 + seed_f) * 26.0, span_x) - 40.0
+		var rise := 4.0 + fmod(seed_f * 5.3, 9.0)
+		var y := fposmod(seed_f * 131.0 - phase * rise + sin(phase * 0.55 + seed_f * 1.7) * 18.0, span_y) - 40.0
+		var depth := fmod(seed_f * 7.1, 10.0) / 10.0
+		var radius := 0.7 + depth * 1.9
+		var twinkle := 0.55 + sin(phase * (1.1 + depth) + seed_f * 2.3) * 0.45
+		var alpha := (0.045 + depth * 0.125) * (0.55 + twinkle * 0.55)
+		if night:
+			alpha *= 0.75
+		draw_circle(Vector2(x, y), radius, Color(mote_color.r, mote_color.g, mote_color.b, alpha))
+		if depth > 0.86 and twinkle > 0.82:
+			draw_circle(Vector2(x, y), radius * 2.6, Color(mote_color.r, mote_color.g, mote_color.b, alpha * 0.22))
+
+func _draw_ground_air(canvas: Rect2) -> void:
+	# 贴近地面的一层空气：用一个平滑的「底部渐浓」渐变打底，再叠 3 团极淡的滚动尘埃。
+	# 关键是不能用硬边横条，否则画面上会出现一条条浅色条纹（比空地板更难看）。
+	var theme := _region_theme()
+	# 颜色一律走冷灰青（不再用暖棕，暖棕叠加会把地面糊成一片褐色）
+	var band := Color(0.55, 0.60, 0.62)
+	if theme == "water" or theme == "water_city" or theme == "water_sect":
+		band = Color(0.52, 0.66, 0.70)
+	elif theme == "forest" or theme == "flower" or theme == "flower_sect":
+		band = Color(0.54, 0.64, 0.54)
+	elif theme == "snow" or theme == "snow_sect":
+		band = Color(0.62, 0.70, 0.78)
+	elif theme == "desert":
+		band = Color(0.70, 0.64, 0.52)
+	var strength := 1.0
+	if weather in ["薄雾", "大雾"]:
+		strength = 1.85
+	elif weather in ["细雨", "阴雨", "暴雨", "雷暴"]:
+		strength = 1.40
+	elif hour < 6.4 or hour >= 19.2:
+		strength = 1.30
+	# alpha 预算：只影响下半部（y>0.52），底部峰值 <=0.10
+	var top_alpha := 0.0
+	var bottom_alpha := (0.072 if _is_daylight() else 0.090) * strength
+	bottom_alpha = minf(bottom_alpha, 0.10)
+	_draw_gradient_bar(canvas, canvas.size.y * 0.52, canvas.size.y, Color(band.r, band.g, band.b, top_alpha), Color(band.r, band.g, band.b, bottom_alpha), 2)
+	# 滚动尘埃团：大而极淡，缓慢横移，让地面有「被风扫过」的层次
+	for i in range(3):
+		var t := float(i) / 3.0
+		var cx := fposmod(float(i) * 421.0 + phase * (6.0 + t * 4.0), canvas.size.x + 520.0) - 260.0
+		var cy := canvas.size.y * (0.80 + t * 0.13) + sin(phase * 0.37 + float(i)) * 6.0
+		var radius := 190.0 + t * 120.0
+		draw_circle(Vector2(cx, cy), radius, Color(band.r, band.g, band.b, 0.010 * strength))
+		draw_circle(Vector2(cx + radius * 0.55, cy + radius * 0.10), radius * 0.62, Color(band.r, band.g, band.b, 0.008 * strength))
+	# 地面反光：底部极淡的冷色高光（暖色会重新把地面拉回褐色）
+	if _is_daylight():
+		_draw_gradient_bar(canvas, canvas.size.y * 0.84, canvas.size.y, Color(0.86, 0.90, 0.92, 0.0), Color(0.86, 0.90, 0.92, 0.016), 2)
 
 func _draw_weather(canvas: Rect2) -> void:
 	match weather:
@@ -263,8 +422,8 @@ func _draw_lantern_glows(canvas: Rect2, strength: float) -> void:
 		var x := fposmod(float(i * 173) + sin(phase * 0.45 + float(i)) * 18.0, canvas.size.x + 96.0) - 48.0
 		var y := 66.0 + fposmod(float(i * 91), max(canvas.size.y - 132.0, 96.0))
 		var pulse := 0.5 + sin(phase * 2.2 + float(i) * 0.8) * 0.5
-		draw_circle(Vector2(x, y), 18.0 + pulse * 5.0, Color(1.0, 0.56, 0.20, 0.040 * strength))
-		draw_circle(Vector2(x, y), 4.0, Color(1.0, 0.76, 0.32, 0.110 * strength))
+		draw_circle(Vector2(x, y), 18.0 + pulse * 5.0, Color(1.0, 0.62, 0.30, 0.026 * strength))
+		draw_circle(Vector2(x, y), 4.0, Color(1.0, 0.80, 0.40, 0.070 * strength))
 		draw_line(Vector2(x, y - 12.0), Vector2(x, y - 22.0), Color(0.45, 0.24, 0.10, 0.18 * strength), 1.0)
 
 func _draw_town_market_motes(canvas: Rect2) -> void:
@@ -325,11 +484,11 @@ func _draw_mound_wisps(canvas: Rect2) -> void:
 		draw_circle(Vector2(x + 28.0, y - 18.0), 8.0, Color(0.30, 0.34, 0.32, 0.045))
 
 func _draw_snow_glimmer(canvas: Rect2, strength: float) -> void:
-	draw_rect(canvas, Color(0.10, 0.16, 0.22, 0.050 * strength), true)
-	for i in range(44):
+	draw_rect(canvas, Color(0.62, 0.70, 0.78, 0.030 * strength), true)
+	for i in range(16):
 		var x := fposmod(float(i * 131) + sin(phase * 0.7 + float(i)) * 20.0, canvas.size.x + 50.0) - 25.0
 		var y := fposmod(float(i * 59) + phase * (7.0 + float(i % 4)), canvas.size.y + 50.0) - 25.0
-		var alpha := (0.13 + sin(phase * 2.0 + float(i)) * 0.04) * strength
+		var alpha := (0.040 + sin(phase * 2.0 + float(i)) * 0.010) * strength
 		draw_line(Vector2(x - 4.0, y), Vector2(x + 4.0, y), Color(0.92, 0.98, 1.0, alpha), 1.0)
 		draw_line(Vector2(x, y - 4.0), Vector2(x, y + 4.0), Color(0.92, 0.98, 1.0, alpha), 1.0)
 
@@ -362,12 +521,14 @@ func _draw_shadow_wisps(canvas: Rect2) -> void:
 		draw_line(Vector2(x + 12.0, y + 9.0), Vector2(x + 94.0, y - 12.0), Color(0.28, 0.18, 0.36, 0.085), 1.1)
 
 func _draw_plain_motes(canvas: Rect2) -> void:
-	if hour < 7.0 or hour >= 18.0:
+	# 旷野/平地的风纹：几条极淡的弧线扫过地面，暗示有风在走。
+	if not _is_daylight():
 		return
-	for i in range(24):
-		var x := fposmod(float(i * 157) + phase * 6.0, canvas.size.x + 40.0) - 20.0
-		var y := fposmod(float(i * 83) + sin(phase * 0.5 + float(i)) * 14.0, canvas.size.y + 40.0) - 20.0
-		draw_circle(Vector2(x, y), 1.4, Color(1.0, 0.86, 0.46, 0.11))
+	for i in range(6):
+		var t := fposmod(float(i) * 0.19 + phase * 0.022, 1.0)
+		var y := canvas.size.y * (0.55 + t * 0.42)
+		var x := fposmod(float(i) * 231.0 + phase * 26.0, canvas.size.x + 260.0) - 130.0
+		draw_line(Vector2(x, y), Vector2(x + 150.0, y - 9.0), Color(0.94, 0.86, 0.66, 0.045), 1.4)
 
 func _draw_danger_edges(canvas: Rect2, danger: float) -> void:
 	var alpha: float = min(0.10, 0.022 * danger)
@@ -408,29 +569,85 @@ func _draw_cloud_shadows(canvas: Rect2) -> void:
 		draw_circle(Vector2(x + 70.0, y + 20.0), 110.0, Color(0.03, 0.04, 0.04, 0.038))
 
 func _draw_sun_wash(canvas: Rect2) -> void:
-	if hour >= 7.0 and hour < 17.5:
-		var center := Vector2(canvas.size.x * 0.78, canvas.size.y * 0.12)
-		for i in range(5):
-			draw_circle(center, 90.0 + float(i) * 50.0, Color(1.0, 0.86, 0.46, 0.018 - float(i) * 0.002))
+	# 晴天 / 黄昏的太阳光斑：由内向外多层递减，边缘柔和、中心可见但不刺眼。
+	if hour < 6.0 or hour >= 19.4:
+		return
+	var dusk := clampf(absf(hour - 12.0) / 7.0, 0.0, 1.0)
+	var center := Vector2(canvas.size.x * (0.78 - dusk * 0.18), canvas.size.y * (0.12 + dusk * 0.16))
+	var tint := Color(1.0, 0.86, 0.52).lerp(Color(1.0, 0.66, 0.38), dusk)
+	for i in range(7):
+		var fade := 1.0 - float(i) / 7.0
+		draw_circle(center, 70.0 + float(i) * 46.0, Color(tint.r, tint.g, tint.b, 0.052 * fade * fade))
+	if dusk > 0.45:
+		draw_rect(canvas, Color(tint.r, tint.g * 0.84, tint.b * 0.7, 0.030 * dusk), true)
 
 func _draw_vignette(canvas: Rect2) -> void:
-	# GPU 后处理 shader 已经提供渗墨暗角，这里降低强度以避免双重叠加
-	var edge_alpha := 0.06
-	if hour < 6.0 or hour >= 20.0:
-		edge_alpha = 0.12
-	draw_rect(Rect2(Vector2.ZERO, Vector2(canvas.size.x, 42)), Color(0, 0, 0, edge_alpha), true)
-	draw_rect(Rect2(Vector2(0, canvas.size.y - 48), Vector2(canvas.size.x, 48)), Color(0, 0, 0, edge_alpha), true)
-	draw_rect(Rect2(Vector2.ZERO, Vector2(48, canvas.size.y)), Color(0, 0, 0, edge_alpha * 0.82), true)
-	draw_rect(Rect2(Vector2(canvas.size.x - 48, 0), Vector2(48, canvas.size.y)), Color(0, 0, 0, edge_alpha * 0.82), true)
+	# 四边渐隐暗角：必须用渐变而不是硬矩形，否则画面上会出现「黑边色块」。
+	# 左右侧同样改用顶点色多边形，避免竖条 1px 重叠 → 垂直网格线。
+	var night := hour < 6.0 or hour >= 20.0
+	var edge_alpha := 0.135 if night else 0.082
+	_draw_gradient_bar(canvas, 0.0, canvas.size.y * 0.26, Color(0.0, 0.0, 0.0, edge_alpha), Color(0.0, 0.0, 0.0, 0.0), 20)
+	_draw_gradient_bar(canvas, canvas.size.y * 0.72, canvas.size.y, Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, edge_alpha * 1.15), 20)
+	var side_width := canvas.size.x * 0.20
+	_draw_side_vignette(canvas, side_width, edge_alpha * 0.92, true)
+	_draw_side_vignette(canvas, side_width, edge_alpha * 0.92, false)
+	# 底部 0~12% 前景暗部：把镜头 offset 腾出来的空地板压住，同时给画面一条「收边」。
+	_draw_bottom_foreground_edge(canvas)
+
+func _draw_bottom_foreground_edge(canvas: Rect2) -> void:
+	# 只作用于最底部 14%，峰值 <=0.16，中间是渐变，不留硬边。
+	var y0 := canvas.size.y * 0.86
+	_draw_gradient_bar(canvas, y0, canvas.size.y, Color(0.03, 0.025, 0.022, 0.0), Color(0.02, 0.016, 0.014, 0.150), 2)
+	# 前景剪影道具：贴着底边的暗部色块，制造「镜头外还有东西」的纵深。
+	var props: Array[Vector3] = [
+		Vector3(canvas.size.x * 0.06, canvas.size.y * 1.02, 74.0),
+		Vector3(canvas.size.x * 0.93, canvas.size.y * 1.05, 96.0)
+	]
+	for prop in props:
+		var cx: float = prop.x
+		var cy: float = prop.y
+		var r: float = prop.z
+		for i in range(3):
+			var shrink := 1.0 - float(i) * 0.26
+			draw_circle(Vector2(cx, cy), r * shrink, Color(0.035, 0.028, 0.024, 0.10 - float(i) * 0.026))
+
+func _draw_side_vignette(canvas: Rect2, side_width: float, base_alpha: float, from_left: bool) -> void:
+	# 三列顶点色（边缘深 → 中段淡 → 外侧透明），一次 draw_polygon 完成，无接缝。
+	var x_edge := canvas.position.x if from_left else canvas.position.x + canvas.size.x
+	var dir := 1.0 if from_left else -1.0
+	var x0 := x_edge
+	var x1 := x_edge + dir * side_width * 0.42
+	var x2 := x_edge + dir * side_width
+	var y0 := canvas.position.y
+	var y1 := canvas.position.y + canvas.size.y
+	var cols: Array[Color] = [
+		Color(0.0, 0.0, 0.0, base_alpha),
+		Color(0.0, 0.0, 0.0, base_alpha * 0.34),
+		Color(0.0, 0.0, 0.0, 0.0)
+	]
+	var xs := [x0, x1, x2]
+	for i in range(2):
+		var points := PackedVector2Array([
+			Vector2(xs[i], y0),
+			Vector2(xs[i + 1], y0),
+			Vector2(xs[i + 1], y1),
+			Vector2(xs[i], y1)
+		])
+		var colors := PackedColorArray([cols[i], cols[i + 1], cols[i + 1], cols[i]])
+		draw_polygon(points, colors)
 
 func _draw_depth_haze(canvas: Rect2) -> void:
 	if region.is_empty():
 		return
 	var theme := _region_theme()
-	draw_rect(Rect2(Vector2(0, 0), Vector2(canvas.size.x, canvas.size.y * 0.16)), Color(0.72, 0.76, 0.70, 0.030), true)
-	for i in range(4):
-		var y := canvas.size.y * (0.16 + float(i) * 0.10) + sin(phase * 0.22 + float(i)) * 8.0
-		draw_rect(Rect2(Vector2(-40, y), Vector2(canvas.size.x + 80, 12.0 + float(i % 2) * 5.0)), Color(0.72, 0.76, 0.70, 0.018), true)
+	# 冷灰青雾带，只在上半部，峰值 <=0.045；横带用顶点色渐变，避免硬边直线。
+	_draw_gradient_bar(canvas, 0.0, canvas.size.y * 0.22, Color(0.62, 0.68, 0.70, 0.045), Color(0.62, 0.68, 0.70, 0.0), 2)
+	for i in range(2):
+		var band_y := canvas.size.y * (0.20 + float(i) * 0.13) + sin(phase * 0.22 + float(i)) * 8.0
+		var band_h := 26.0 + float(i % 2) * 14.0
+		_draw_gradient_bar(canvas, band_y - band_h * 0.5, band_y + band_h * 0.5, Color(0.64, 0.70, 0.72, 0.0), Color(0.64, 0.70, 0.72, 0.0), 2)
+		_draw_gradient_bar(canvas, band_y - band_h * 0.5, band_y, Color(0.64, 0.70, 0.72, 0.0), Color(0.64, 0.70, 0.72, 0.016), 2)
+		_draw_gradient_bar(canvas, band_y, band_y + band_h * 0.5, Color(0.64, 0.70, 0.72, 0.016), Color(0.64, 0.70, 0.72, 0.0), 2)
 	match theme:
 		"city", "town", "water_city":
 			_draw_foreground_eaves(canvas)
@@ -506,4 +723,5 @@ func _draw_foreground_sand_veil(canvas: Rect2) -> void:
 	_draw_low_ground_shadow(canvas, 0.045)
 
 func _draw_low_ground_shadow(canvas: Rect2, alpha: float) -> void:
-	draw_rect(Rect2(Vector2(0, canvas.size.y * 0.78), Vector2(canvas.size.x, canvas.size.y * 0.22)), Color(0.0, 0.0, 0.0, alpha), true)
+	# 前景地面压暗：从 y=72% 到屏幕底部渐变加深，让画面有「近景更暗」的纵深
+	_draw_gradient_bar(canvas, canvas.size.y * 0.74, canvas.size.y, Color(0.0, 0.0, 0.0, alpha * 0.35), Color(0.02, 0.015, 0.02, alpha * 2.1), 14)

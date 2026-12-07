@@ -2,6 +2,7 @@ extends Control
 class_name ShopPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")
+const PK := preload("res://scripts/ui/panel_kit.gd")
 
 const MODE_BUY := "buy"
 const MODE_SELL := "sell"
@@ -27,11 +28,15 @@ const ITEM_TYPE_ORDER := {
 }
 
 var npc_data: Dictionary = {}
+var shell_panel: PanelContainer
 var title_label: Label
 var money_label: Label
 var market_tip_label: Label
-var item_list: ItemList
+var _list_box: VBoxContainer
+var _row_cards: Array = []
 var item_preview: TextureRect
+var _preview_name: Label
+var _preview_meta: Label
 var details: Label
 var buy_mode_button: Button
 var sell_mode_button: Button
@@ -66,6 +71,10 @@ func _ready() -> void:
 	if not EventBus.inventory_changed.is_connected(_on_inventory_changed):
 		EventBus.inventory_changed.connect(_on_inventory_changed)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree() and visible:
+		_refresh()
+
 func show_shop(data: Dictionary) -> void:
 	npc_data = data
 	shop_mode = MODE_BUY
@@ -85,123 +94,140 @@ func close_panel() -> void:
 	GameState.set_mode(GameState.Mode.EXPLORE)
 
 func _build() -> void:
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
-	panel.anchor_left = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -246
-	panel.offset_top = -292
-	panel.offset_right = 246
-	panel.offset_bottom = 292
-	panel.add_theme_stylebox_override("panel", _panel_style())
-	add_child(panel)
+	var shell := PK.make_shell(self, Vector2(1080, 690), _shop_title(), "买卖 · 回购 · 修缮")
+	shell_panel = shell["panel"]
+	var header: HBoxContainer = shell["header"]
+	title_label = header.get_child(0) as Label
+	var body: VBoxContainer = shell["body"]
 
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	panel.add_child(box)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	body.add_child(top)
 
-	title_label = Label.new()
-	title_label.text = "商店"
-	UI_ART.apply_title(title_label)
-	box.add_child(title_label)
+	money_label = PK.label("", 15, PK.GOLD_BRIGHT)
+	top.add_child(money_label)
+	top.add_child(PK.spacer())
 
-	money_label = Label.new()
-	money_label.add_theme_font_size_override("font_size", 15)
-	money_label.add_theme_color_override("font_color", Color(0.72, 0.68, 0.56))
-	box.add_child(money_label)
-
-	market_tip_label = Label.new()
-	market_tip_label.custom_minimum_size = Vector2(430, 34)
+	market_tip_label = PK.label("", 13, PK.TEXT_DIM)
 	market_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI_ART.apply_body_label(market_tip_label, 14)
-	box.add_child(market_tip_label)
+	body.add_child(market_tip_label)
 
 	var mode_row := HBoxContainer.new()
-	mode_row.add_theme_constant_override("separation", 8)
-	box.add_child(mode_row)
+	mode_row.add_theme_constant_override("separation", 6)
+	body.add_child(mode_row)
 
-	buy_mode_button = Button.new()
-	buy_mode_button.text = "买入"
-	UI_ART.apply_button(buy_mode_button)
+	buy_mode_button = PK.tab_button("买入", Vector2(98, 32))
 	buy_mode_button.pressed.connect(func() -> void: _set_shop_mode(MODE_BUY))
 	mode_row.add_child(buy_mode_button)
 
-	sell_mode_button = Button.new()
-	sell_mode_button.text = "出售"
-	UI_ART.apply_button(sell_mode_button)
+	sell_mode_button = PK.tab_button("出售", Vector2(98, 32))
 	sell_mode_button.pressed.connect(func() -> void: _set_shop_mode(MODE_SELL))
 	mode_row.add_child(sell_mode_button)
 
-	buyback_mode_button = Button.new()
-	buyback_mode_button.text = "回购"
-	UI_ART.apply_button(buyback_mode_button)
+	buyback_mode_button = PK.tab_button("回购", Vector2(98, 32))
 	buyback_mode_button.pressed.connect(func() -> void: _set_shop_mode(MODE_BUYBACK))
 	mode_row.add_child(buyback_mode_button)
 
-	repair_mode_button = Button.new()
-	repair_mode_button.text = "修理"
-	UI_ART.apply_button(repair_mode_button)
+	repair_mode_button = PK.tab_button("修理", Vector2(98, 32))
 	repair_mode_button.pressed.connect(func() -> void: _set_shop_mode(MODE_REPAIR))
 	mode_row.add_child(repair_mode_button)
 
-	item_list = ItemList.new()
-	item_list.custom_minimum_size = Vector2(430, 220)
-	item_list.fixed_icon_size = Vector2i(36, 36)
-	item_list.icon_mode = ItemList.ICON_MODE_LEFT
-	item_list.item_selected.connect(_select_item)
-	box.add_child(item_list)
+	mode_row.add_child(PK.spacer())
 
-	var detail_row := HBoxContainer.new()
-	detail_row.custom_minimum_size = Vector2(430, 124)
-	detail_row.add_theme_constant_override("separation", 12)
-	box.add_child(detail_row)
+	var middle := HBoxContainer.new()
+	middle.add_theme_constant_override("separation", 14)
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(middle)
+
+	# ── 左：货架 ───────────────────────────────────────
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 6)
+	middle.add_child(left)
+	left.add_child(PK.section_header("货架", "点选一件货品"))
+
+	var scroll := PK.scroll()
+	left.add_child(scroll)
+	_list_box = VBoxContainer.new()
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_box.add_theme_constant_override("separation", 5)
+	scroll.add_child(_list_box)
+
+	# ── 右：详情与结算 ─────────────────────────────────
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(338, 0)
+	right.add_theme_constant_override("separation", 8)
+	middle.add_child(right)
+
+	var preview_card := PK.card(PK.PAPER_2)
+	preview_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(preview_card)
+	var preview_v := VBoxContainer.new()
+	preview_v.add_theme_constant_override("separation", 8)
+	preview_card.add_child(preview_v)
+
+	var preview_top := HBoxContainer.new()
+	preview_top.add_theme_constant_override("separation", 10)
+	preview_v.add_child(preview_top)
 
 	var preview_frame := PanelContainer.new()
-	preview_frame.custom_minimum_size = Vector2(88, 88)
-	preview_frame.add_theme_stylebox_override("panel", _slot_style())
-	detail_row.add_child(preview_frame)
-
+	preview_frame.custom_minimum_size = Vector2(84, 84)
+	preview_frame.add_theme_stylebox_override("panel", PK.slot_style(PK.PAPER_3, Color(0.560, 0.470, 0.310, 0.40), 1))
+	preview_top.add_child(preview_frame)
 	item_preview = TextureRect.new()
-	item_preview.custom_minimum_size = Vector2(72, 72)
+	item_preview.custom_minimum_size = Vector2(78, 78)
 	item_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	item_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview_frame.add_child(item_preview)
 
-	details = Label.new()
-	details.custom_minimum_size = Vector2(328, 118)
+	var preview_text := VBoxContainer.new()
+	preview_text.add_theme_constant_override("separation", 3)
+	preview_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	preview_top.add_child(preview_text)
+	_preview_name = PK.label("未选货品", 16, PK.TEXT)
+	_preview_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	preview_text.add_child(_preview_name)
+	_preview_meta = PK.label("左侧挑一件看看", 12, PK.TEXT_DIM)
+	_preview_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	preview_text.add_child(_preview_meta)
+
+	preview_v.add_child(PK.divider())
+
+	details = PK.label("选择物品查看详情。", 13, PK.TEXT_DIM)
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI_ART.apply_body_label(details)
-	detail_row.add_child(details)
+	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_v.add_child(details)
+
+	# 数量与结算卡
+	var settle := PK.card(PK.PAPER_DIM)
+	right.add_child(settle)
+	var settle_v := VBoxContainer.new()
+	settle_v.add_theme_constant_override("separation", 8)
+	settle.add_child(settle_v)
 
 	var quantity_row := HBoxContainer.new()
-	quantity_row.add_theme_constant_override("separation", 8)
-	box.add_child(quantity_row)
-
-	var quantity_title := Label.new()
-	quantity_title.text = "数量"
-	quantity_title.add_theme_font_size_override("font_size", 15)
-	quantity_title.add_theme_color_override("font_color", Color(0.82, 0.76, 0.62))
-	quantity_row.add_child(quantity_title)
+	quantity_row.add_theme_constant_override("separation", 6)
+	settle_v.add_child(quantity_row)
+	quantity_row.add_child(PK.label("数量", 13, PK.TEXT_DIM))
 
 	quantity_minus_button = Button.new()
-	quantity_minus_button.text = "-"
+	quantity_minus_button.text = "－"
 	quantity_minus_button.tooltip_text = "减少交易数量"
+	quantity_minus_button.custom_minimum_size = Vector2(34, 28)
 	UI_ART.apply_button(quantity_minus_button)
 	quantity_minus_button.pressed.connect(func() -> void: _set_quantity(quantity - 1))
 	quantity_row.add_child(quantity_minus_button)
 
-	quantity_label = Label.new()
-	quantity_label.custom_minimum_size = Vector2(42, 26)
+	quantity_label = PK.label("1", 16, PK.GOLD_BRIGHT)
+	quantity_label.custom_minimum_size = Vector2(40, 0)
 	quantity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	quantity_label.add_theme_font_size_override("font_size", 16)
-	quantity_label.add_theme_color_override("font_color", Color(0.96, 0.82, 0.46))
 	quantity_row.add_child(quantity_label)
 
 	quantity_plus_button = Button.new()
-	quantity_plus_button.text = "+"
+	quantity_plus_button.text = "＋"
 	quantity_plus_button.tooltip_text = "增加交易数量"
+	quantity_plus_button.custom_minimum_size = Vector2(34, 28)
 	UI_ART.apply_button(quantity_plus_button)
 	quantity_plus_button.pressed.connect(func() -> void: _set_quantity(quantity + 1))
 	quantity_row.add_child(quantity_plus_button)
@@ -209,24 +235,24 @@ func _build() -> void:
 	quantity_max_button = Button.new()
 	quantity_max_button.text = "最大"
 	quantity_max_button.tooltip_text = "设为当前可交易最大数量"
+	quantity_max_button.custom_minimum_size = Vector2(52, 28)
 	UI_ART.apply_button(quantity_max_button)
 	quantity_max_button.pressed.connect(func() -> void: _set_quantity(_max_quantity_for_selected()))
 	quantity_row.add_child(quantity_max_button)
 
-	total_label = Label.new()
-	total_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	total_label = PK.label("请选择物品", 14, PK.GOLD)
 	total_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	total_label.add_theme_font_size_override("font_size", 15)
-	total_label.add_theme_color_override("font_color", Color(0.82, 0.78, 0.64))
-	quantity_row.add_child(total_label)
+	total_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	settle_v.add_child(total_label)
 
 	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("separation", 8)
-	box.add_child(actions)
+	actions.add_theme_constant_override("separation", 6)
+	settle_v.add_child(actions)
 
 	primary_button = Button.new()
 	primary_button.text = "购买"
+	primary_button.custom_minimum_size = Vector2(0, 36)
+	primary_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UI_ART.apply_button(primary_button)
 	primary_button.pressed.connect(_confirm_selected)
 	actions.add_child(primary_button)
@@ -234,17 +260,127 @@ func _build() -> void:
 	repair_all_button = Button.new()
 	repair_all_button.text = "全部修理"
 	repair_all_button.tooltip_text = "修理背包中所有受损装备"
+	repair_all_button.custom_minimum_size = Vector2(96, 36)
 	UI_ART.apply_button(repair_all_button)
 	repair_all_button.pressed.connect(_execute_repair_all)
 	actions.add_child(repair_all_button)
 
 	var close_button := Button.new()
 	close_button.text = "离开"
+	close_button.custom_minimum_size = Vector2(78, 36)
+	close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	UI_ART.apply_button(close_button)
 	close_button.pressed.connect(close_panel)
-	actions.add_child(close_button)
+	settle_v.add_child(close_button)
 
 	_build_confirmation_overlay()
+
+# ── 货架行 ──────────────────────────────────────────────
+func _clear_rows() -> void:
+	for child in _list_box.get_children():
+		_list_box.remove_child(child)
+		child.queue_free()
+	_row_cards.clear()
+
+func _add_trade_row(item_id: String) -> void:
+	var index := item_ids.size() - 1
+	var item := GameData.get_item(item_id)
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(0, 60)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_theme_stylebox_override("panel", _row_style(false))
+	card.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_select_item(index)
+	)
+	card.mouse_entered.connect(func() -> void:
+		if index != selected_item_index:
+			card.add_theme_stylebox_override("panel", _row_style(false, true))
+	)
+	card.mouse_exited.connect(func() -> void:
+		if index != selected_item_index:
+			card.add_theme_stylebox_override("panel", _row_style(false))
+	)
+	_list_box.add_child(card)
+	_row_cards.append(card)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+
+	row.add_child(PK.item_icon_box(item_id, item, 40))
+
+	var text_box := VBoxContainer.new()
+	text_box.add_theme_constant_override("separation", 0)
+	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(text_box)
+
+	var rarity := str(item.get("rarity", ""))
+	var name_color := PK.TEXT
+	if not rarity.is_empty():
+		name_color = PK.quality_color(rarity)
+	text_box.add_child(PK.label(str(item.get("name", item_id)), 15, name_color))
+
+	var meta := _row_meta(item_id, item)
+	text_box.add_child(PK.label(str(meta.get("sub", "")), 11, PK.TEXT_DIM))
+
+	var value_box := VBoxContainer.new()
+	value_box.add_theme_constant_override("separation", 0)
+	value_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(value_box)
+	var value_label := PK.label(str(meta.get("value", "")), 14, PK.GOLD_BRIGHT)
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_box.add_child(value_label)
+	var hint_label := PK.label(str(meta.get("hint", "")), 11, PK.TEXT_FAINT)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_box.add_child(hint_label)
+
+func _row_style(selected: bool, hover: bool = false) -> StyleBoxFlat:
+	if selected:
+		return PK.flat(PK.ROW_SELECTED, PK.GOLD, 6, 2, Vector4(8, 5, 8, 5))
+	if hover:
+		return PK.flat(PK.ROW_HOVER, Color(0.560, 0.470, 0.310, 0.60), 6, 1, Vector4(8, 5, 8, 5))
+	return PK.flat(PK.PAPER_2, Color(0.560, 0.470, 0.310, 0.22), 6, 1, Vector4(8, 5, 8, 5))
+
+func _update_row_styles() -> void:
+	for i in range(_row_cards.size()):
+		var card = _row_cards[i]
+		if card == null or not is_instance_valid(card):
+			continue
+		card.add_theme_stylebox_override("panel", _row_style(i == selected_item_index))
+
+func _row_meta(item_id: String, item: Dictionary) -> Dictionary:
+	var type_name := _type_name(str(item.get("type", "")))
+	var rarity := str(item.get("rarity", ""))
+	if not rarity.is_empty():
+		type_name = "%s · %s" % [type_name, PK.quality_name(rarity)]
+	if shop_mode == MODE_SELL:
+		var count := int(GameState.inventory.get(item_id, 0))
+		var blocked := " · 已装备" if _is_item_equipped(item_id) else ""
+		return {"sub": "%s · 持有 %d%s" % [type_name, count, blocked], "value": "卖 %d 两" % _sell_price(item_id), "hint": "售价"}
+	if shop_mode == MODE_BUYBACK:
+		var stock := int(buyback_stock.get(item_id, 0))
+		return {"sub": "%s · 回购 %d 件" % [type_name, stock], "value": "%d 两" % _buyback_price(item_id), "hint": "回购价"}
+	if shop_mode == MODE_REPAIR:
+		return {
+			"sub": "%s · 耐久 %d/%d" % [type_name, GameState.get_equipment_durability(item_id), GameState.EQUIPMENT_DURABILITY_MAX],
+			"value": "修 %d 两" % _repair_price(item_id),
+			"hint": GameState.get_equipment_condition_label(item_id)
+		}
+	var price := _buy_price(item_id)
+	var base_price := _base_item_price(item_id)
+	var hint := "市价"
+	if base_price > 0 and price < base_price:
+		hint = "让利 %d 两" % (base_price - price)
+	elif base_price > 0 and price > base_price:
+		hint = "溢价 %d 两" % (price - base_price)
+	return {"sub": type_name, "value": "%d 两" % price, "hint": hint}
+
+func _show_empty_list(glyph_text: String, text_value: String, hint: String) -> void:
+	var empty := PK.empty_state(glyph_text, text_value, hint)
+	empty.custom_minimum_size = Vector2(0, 300)
+	_list_box.add_child(empty)
 
 func _build_confirmation_overlay() -> void:
 	var overlay := ColorRect.new()
@@ -302,9 +438,9 @@ func _build_confirmation_overlay() -> void:
 	actions.add_child(confirm_accept_button)
 
 func _refresh() -> void:
-	if item_list == null:
+	if _list_box == null:
 		return
-	item_list.clear()
+	_clear_rows()
 	item_ids.clear()
 	selected_item_id = ""
 	selected_item_index = -1
@@ -326,8 +462,13 @@ func _refresh() -> void:
 		_refresh_buy_items()
 	if shop_mode == MODE_BUYBACK and item_ids.is_empty():
 		details.text = "暂无可回购物品。"
+		_show_empty_list("匣", "回购置物还空着", "把不用的东西卖给他，日后还能原价买回")
 	elif shop_mode == MODE_REPAIR and item_ids.is_empty():
 		details.text = "没有需要修理的装备。"
+		_show_empty_list("钉", "行头都还完好", "等你把兵刃磨钝了，再来找铁匠")
+	elif item_ids.is_empty():
+		details.text = "空空如也。"
+		_show_empty_list("架", "货架空着", "换个人问问，或去别处转转")
 	else:
 		details.text = "选择物品查看详情。"
 	if item_preview != null:
@@ -341,7 +482,7 @@ func _refresh_buy_items() -> void:
 		var price := _buy_price(item_id)
 		var base_price := _base_item_price(item_id)
 		item_ids.append(item_id)
-		item_list.add_item("%s  %s" % [str(item.get("name", item_id)), _buy_price_label(price, base_price)], _load_item_icon(item_id))
+		_add_trade_row(item_id)
 
 func _refresh_sell_items() -> void:
 	for item_id in _sorted_trade_item_ids(GameState.inventory.keys(), MODE_SELL):
@@ -350,7 +491,7 @@ func _refresh_sell_items() -> void:
 			continue
 		var item := GameData.get_item(item_id)
 		item_ids.append(item_id)
-		item_list.add_item(_sell_item_label(item_id, item, count), _load_item_icon(item_id))
+		_add_trade_row(item_id)
 
 func _refresh_buyback_items() -> void:
 	for item_id in _sorted_trade_item_ids(buyback_stock.keys(), MODE_BUYBACK):
@@ -359,7 +500,7 @@ func _refresh_buyback_items() -> void:
 			continue
 		var item := GameData.get_item(item_id)
 		item_ids.append(item_id)
-		item_list.add_item(_buyback_item_label(item_id, item, count), _load_item_icon(item_id))
+		_add_trade_row(item_id)
 
 func _refresh_repair_items() -> void:
 	for item_id in _sorted_trade_item_ids(GameState.inventory.keys(), MODE_REPAIR):
@@ -370,7 +511,7 @@ func _refresh_repair_items() -> void:
 			continue
 		var item := GameData.get_item(item_id)
 		item_ids.append(item_id)
-		item_list.add_item(_repair_item_label(item_id, item, repair_cost), _load_item_icon(item_id))
+		_add_trade_row(item_id)
 
 func _select_item(index: int) -> void:
 	if index < 0 or index >= item_ids.size():
@@ -390,36 +531,35 @@ func _select_item(index: int) -> void:
 		details.text = _buy_item_detail(item_id, item)
 	if item_preview != null:
 		item_preview.texture = _load_item_icon(item_id)
+	_update_preview_header(item_id, item)
+	_update_row_styles()
 	_update_transaction_controls()
 
 func _confirm_selected() -> void:
 	_open_transaction_confirmation()
 
 func _buy_selected() -> void:
-	var selected := item_list.get_selected_items()
-	if selected.is_empty():
+	var index := selected_item_index
+	if index < 0:
 		return
-	var index := int(selected[0])
 	if index >= 0 and index < item_ids.size():
 		var item_id := item_ids[index]
 		var buy_count := clampi(quantity, 1, maxi(1, _max_quantity_for(item_id)))
 		_execute_buy(item_id, buy_count)
 
 func _sell_selected() -> void:
-	var selected := item_list.get_selected_items()
-	if selected.is_empty():
+	var index := selected_item_index
+	if index < 0:
 		return
-	var index := int(selected[0])
 	if index >= 0 and index < item_ids.size():
 		var item_id := item_ids[index]
 		var sell_count := clampi(quantity, 1, maxi(1, _max_quantity_for(item_id)))
 		_execute_sell(item_id, sell_count)
 
 func _buyback_selected() -> void:
-	var selected := item_list.get_selected_items()
-	if selected.is_empty():
+	var index := selected_item_index
+	if index < 0:
 		return
-	var index := int(selected[0])
 	if index >= 0 and index < item_ids.size():
 		var item_id := item_ids[index]
 		var buyback_count := clampi(quantity, 1, maxi(1, _max_quantity_for(item_id)))
@@ -454,16 +594,20 @@ func _update_market_tip_label() -> void:
 	market_tip_label.visible = not tip.is_empty()
 
 func _update_mode_buttons() -> void:
-	if buy_mode_button != null:
-		buy_mode_button.disabled = shop_mode == MODE_BUY
-	if sell_mode_button != null:
-		sell_mode_button.disabled = shop_mode == MODE_SELL
-	if buyback_mode_button != null:
-		buyback_mode_button.disabled = shop_mode == MODE_BUYBACK
+	var tab_pairs := [
+		[buy_mode_button, MODE_BUY],
+		[sell_mode_button, MODE_SELL],
+		[buyback_mode_button, MODE_BUYBACK]
+	]
+	for pair in tab_pairs:
+		var button := pair[0] as Button
+		if button != null:
+			button.button_pressed = shop_mode == str(pair[1])
 	if repair_mode_button != null:
 		var can_repair := _can_repair_shop()
 		repair_mode_button.visible = can_repair
-		repair_mode_button.disabled = not can_repair or shop_mode == MODE_REPAIR
+		repair_mode_button.button_pressed = shop_mode == MODE_REPAIR
+		repair_mode_button.disabled = false
 	_update_transaction_controls()
 
 func _set_quantity(next_quantity: int) -> void:
@@ -587,10 +731,9 @@ func _execute_repair_all() -> void:
 		_refresh()
 
 func _open_transaction_confirmation() -> void:
-	var selected := item_list.get_selected_items()
-	if selected.is_empty():
+	var index := selected_item_index
+	if index < 0:
 		return
-	var index := int(selected[0])
 	if index < 0 or index >= item_ids.size():
 		return
 	var item_id := item_ids[index]
@@ -1075,6 +1218,14 @@ func _repair_item_detail(item_id: String, item: Dictionary) -> String:
 
 func _is_item_equipped(item_id: String) -> bool:
 	return GameState.equipment.values().has(item_id)
+
+func _update_preview_header(item_id: String, item: Dictionary) -> void:
+	if _preview_name != null:
+		_preview_name.text = str(item.get("name", item_id))
+		var rarity := str(item.get("rarity", ""))
+		_preview_name.add_theme_color_override("font_color", PK.quality_color(rarity) if not rarity.is_empty() else PK.TEXT)
+	if _preview_meta != null:
+		_preview_meta.text = str(_row_meta(item_id, item).get("sub", ""))
 
 func _type_name(item_type: String) -> String:
 	match item_type:

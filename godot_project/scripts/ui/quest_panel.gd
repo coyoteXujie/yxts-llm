@@ -2,15 +2,17 @@ extends Control
 class_name QuestPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")
+const PK := preload("res://scripts/ui/panel_kit.gd")
 
-var tabs: TabContainer
-var summary_label: Label
-var quest_text: RichTextLabel
-var rumor_text: RichTextLabel
-var relation_text: RichTextLabel
 var quest_focus_button: Button
 var clue_focus_button: Button
 var clear_target_button: Button
+
+var _tab_buttons: Array[Button] = []
+var _list_box: VBoxContainer
+var _guide_title: Label
+var _guide_body: Label
+var _current_tab: int = 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -25,6 +27,7 @@ func _ready() -> void:
 	)
 
 func show_panel() -> void:
+	PK.bring_to_front(self)
 	_refresh()
 	show()
 	GameState.set_mode(GameState.Mode.JOURNAL)
@@ -33,251 +36,451 @@ func close_panel() -> void:
 	hide()
 	GameState.set_mode(GameState.Mode.EXPLORE)
 
+# ════════════════════════════════════════════════════════
+# 构建
+# ════════════════════════════════════════════════════════
 func _build() -> void:
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
-	panel.anchor_left = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -380
-	panel.offset_top = -258
-	panel.offset_right = 380
-	panel.offset_bottom = 258
-	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(18, 14, 18, 14)))
-	add_child(panel)
+	var shell := PK.make_shell(self, Vector2(1120, 660), "江湖手札", "任务 · 风声 · 人物")
+	var body: VBoxContainer = shell["body"]
 
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	panel.add_child(box)
+	# ── 当前指引摘要 ───────────────────────────────────
+	var summary_card := PK.accent_card(PK.PAPER_2, PK.GOLD)
+	body.add_child(summary_card)
+	var summary_box := VBoxContainer.new()
+	summary_box.add_theme_constant_override("separation", 5)
+	summary_card.add_child(summary_box)
 
-	var title := Label.new()
-	title.text = "任务日志"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.38))
-	UI_ART.apply_label_shadow(title)
-	box.add_child(title)
+	var summary_top := HBoxContainer.new()
+	summary_top.add_theme_constant_override("separation", 8)
+	summary_box.add_child(summary_top)
+	summary_top.add_child(PK.label("当前", 13, PK.GOLD))
+	summary_top.add_child(PK.label("%s" % "—", 16, PK.TEXT))
 
-	summary_label = Label.new()
-	summary_label.custom_minimum_size = Vector2(700, 48)
-	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summary_label.add_theme_font_size_override("font_size", 15)
-	summary_label.add_theme_color_override("font_color", Color(0.90, 0.82, 0.64))
-	UI_ART.apply_label_shadow(summary_label, 0.62)
-	box.add_child(summary_label)
+	_guide_title = summary_top.get_child(1) as Label
+	summary_top.add_child(PK.spacer())
+	_region_chip_row = HBoxContainer.new()
+	_region_chip_row.add_theme_constant_override("separation", 6)
+	summary_top.add_child(_region_chip_row)
 
-	tabs = TabContainer.new()
-	tabs.custom_minimum_size = Vector2(700, 342)
-	box.add_child(tabs)
+	_guide_body = PK.label("", 13, PK.TEXT_DIM)
+	_guide_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary_box.add_child(_guide_body)
 
-	quest_text = _make_text_tab("任务")
-	tabs.add_child(quest_text)
-	rumor_text = _make_text_tab("江湖")
-	tabs.add_child(rumor_text)
-	relation_text = _make_text_tab("人物")
-	tabs.add_child(relation_text)
+	# ── 主区：左列表 + 右指引 ───────────────────────────
+	var middle := HBoxContainer.new()
+	middle.add_theme_constant_override("separation", 14)
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(middle)
 
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("separation", 10)
-	box.add_child(actions)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 8)
+	middle.add_child(left)
+
+	var tab_bar := HBoxContainer.new()
+	tab_bar.add_theme_constant_override("separation", 6)
+	left.add_child(tab_bar)
+
+	var group := ButtonGroup.new()
+	var tab_names := ["任务", "江湖", "人物"]
+	for i in tab_names.size():
+		var button := PK.tab_button(tab_names[i], Vector2(104, 32))
+		button.button_group = group
+		button.button_pressed = i == 0
+		var tab_index := i
+		button.pressed.connect(func() -> void: _switch_tab(tab_index))
+		tab_bar.add_child(button)
+		_tab_buttons.append(button)
+	tab_bar.add_child(PK.spacer())
+
+	_scroll_left = PK.scroll()
+	left.add_child(_scroll_left)
+
+	_list_box = VBoxContainer.new()
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_box.add_theme_constant_override("separation", 8)
+	_scroll_left.add_child(_list_box)
+
+	# 右侧指引栏
+	var right := PanelContainer.new()
+	right.custom_minimum_size = Vector2(320, 0)
+	right.add_theme_stylebox_override("panel", PK.card_style(PK.PAPER_DIM))
+	middle.add_child(right)
+
+	var right_box := VBoxContainer.new()
+	right_box.add_theme_constant_override("separation", 8)
+	right.add_child(right_box)
+	right_box.add_child(PK.section_header("江湖指引"))
+	_hint_label = PK.label("", 13, PK.TEXT_DIM)
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(_hint_label)
+	right_box.add_child(PK.divider())
 
 	quest_focus_button = Button.new()
 	quest_focus_button.text = "标记任务目标"
-	quest_focus_button.custom_minimum_size = Vector2(168, 38)
 	UI_ART.apply_button(quest_focus_button)
+	quest_focus_button.custom_minimum_size = Vector2(0, 36)
 	quest_focus_button.pressed.connect(_mark_active_quest_target)
-	actions.add_child(quest_focus_button)
+	right_box.add_child(quest_focus_button)
 
 	clue_focus_button = Button.new()
 	clue_focus_button.text = "标记线索目的地"
-	clue_focus_button.custom_minimum_size = Vector2(168, 38)
 	UI_ART.apply_button(clue_focus_button)
+	clue_focus_button.custom_minimum_size = Vector2(0, 36)
 	clue_focus_button.pressed.connect(_mark_latest_adventure_clue_target)
-	actions.add_child(clue_focus_button)
+	right_box.add_child(clue_focus_button)
 
 	clear_target_button = Button.new()
 	clear_target_button.text = "清除目的地"
-	clear_target_button.custom_minimum_size = Vector2(142, 38)
 	UI_ART.apply_button(clear_target_button)
+	clear_target_button.custom_minimum_size = Vector2(0, 36)
 	clear_target_button.pressed.connect(_clear_map_target)
-	actions.add_child(clear_target_button)
+	right_box.add_child(clear_target_button)
+
+	right_box.add_child(PK.spacer())
 
 	var close_button := Button.new()
-	close_button.text = "关闭"
-	close_button.custom_minimum_size = Vector2(120, 38)
+	close_button.text = "合上手札"
 	UI_ART.apply_button(close_button)
+	close_button.custom_minimum_size = Vector2(0, 38)
 	close_button.pressed.connect(close_panel)
-	actions.add_child(close_button)
+	right_box.add_child(close_button)
 
-func _make_text_tab(tab_name: String) -> RichTextLabel:
-	var text := RichTextLabel.new()
-	text.name = tab_name
-	text.custom_minimum_size = Vector2(700, 360)
-	text.fit_content = false
-	text.bbcode_enabled = false
-	text.add_theme_font_size_override("normal_font_size", 17)
-	return text
+func _switch_tab(index: int) -> void:
+	_current_tab = index
+	if index < _tab_buttons.size():
+		_tab_buttons[index].button_pressed = true
+	_rebuild_list()
 
+var _scroll_left: ScrollContainer
+var _region_chip_row: HBoxContainer
+var _hint_label: Label
+
+# ════════════════════════════════════════════════════════
+# 刷新
+# ════════════════════════════════════════════════════════
 func _refresh() -> void:
-	if quest_text == null:
+	if _list_box == null:
 		return
-	if summary_label != null:
-		summary_label.text = _quest_summary_text()
-	quest_text.text = "\n".join(GameState.get_quest_status_lines())
-	rumor_text.text = "\n".join(_world_event_lines())
-	relation_text.text = "\n".join(_relation_lines())
+	_refresh_summary()
 	_refresh_quest_focus_button()
 	_refresh_clue_focus_button()
 	_refresh_clear_target_button()
+	_rebuild_list()
 
-func _quest_summary_text() -> String:
+func _refresh_summary() -> void:
 	var tracker := GameState.get_active_quest_tracker()
 	var hint := GameState.get_active_story_quest_hint()
-	var region_name := GameState.current_region_name
 	if tracker.is_empty():
 		tracker = "自由探索江湖"
 	if hint.is_empty():
-		hint = "下一步：打开地图寻找任务标记，或与附近 NPC 交谈。"
+		hint = "下一步：打开舆图寻找任务标记，或与附近 NPC 交谈。"
+	_guide_title.text = tracker
+	_hint_label.text = hint
+	_guide_body.text = "所在地：%s   ·   %s" % [GameState.current_region_name, _target_summary_text()]
+
+	for c in _region_chip_row.get_children():
+		_region_chip_row.remove_child(c)
+		c.queue_free()
+	_region_chip_row.add_child(PK.chip(GameState.current_region_name, PK.OK, 12))
+	var target_id := GameState.map_target_region_id
+	if target_id.is_empty():
+		_region_chip_row.add_child(PK.chip("目的地未标记", PK.TEXT_DIM, 12))
+	else:
+		var region := GameData.get_region(target_id)
+		var region_name := str(region.get("name", target_id)) if not region.is_empty() else target_id
+		_region_chip_row.add_child(PK.chip("目的地：%s" % region_name, PK.GOLD, 12))
+
+func _target_summary_text() -> String:
 	var target_summary := GameState.get_map_target_summary()
-	var target_text := "地图目的地：未标记" if target_summary.is_empty() else target_summary
-	return "当前：%s\n%s  ·  所在地：%s\n%s" % [tracker, hint, region_name, target_text]
+	if target_summary.is_empty():
+		return "地图目的地：未标记"
+	return target_summary
 
 func _on_world_events_changed(_events: Array) -> void:
 	if visible:
 		_refresh()
 
-func _world_event_lines() -> Array[String]:
-	var lines: Array[String] = []
+func _clear_list() -> void:
+	for c in _list_box.get_children():
+		_list_box.remove_child(c)
+		c.queue_free()
+
+func _rebuild_list() -> void:
+	if _list_box == null:
+		return
+	_clear_list()
+	match _current_tab:
+		0:
+			_build_quest_tab()
+		1:
+			_build_rumor_tab()
+		_:
+			_build_relation_tab()
+
+# ── 任务页 ──────────────────────────────────────────────
+func _build_quest_tab() -> void:
+	var active_ids: Array = GameState.active_quests.keys()
+	if active_ids.is_empty():
+		_list_box.add_child(PK.empty_box("卷", "手札上还是空白", "与镇上的人交谈，或在江湖中走走，故事自会出现"))
+		return
+
+	var main_count := 0
+	for raw_id in active_ids:
+		var quest_id := str(raw_id)
+		var quest := GameData.get_quest(quest_id)
+		if quest.is_empty():
+			continue
+		var is_main := quest_id.begins_with("q_main")
+		if is_main:
+			main_count += 1
+		_list_box.add_child(_quest_card(quest_id, quest, is_main))
+
+	if not GameState.completed_quests.is_empty():
+		_list_box.add_child(PK.section_header("已了结", "%d 桩" % GameState.completed_quests.size()))
+		for raw_id in GameState.completed_quests:
+			var quest_id := str(raw_id)
+			var quest := GameData.get_quest(quest_id)
+			if quest.is_empty():
+				continue
+			var card := PanelContainer.new()
+			card.add_theme_stylebox_override("panel", PK.card_style(PK.PAPER_DIM))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			card.add_child(row)
+			row.add_child(PK.label("✓", 14, PK.OK))
+			row.add_child(PK.label(str(quest.get("title", quest_id)), 14, PK.TEXT_DIM))
+			row.add_child(PK.spacer())
+			row.add_child(PK.label("已完成", 12, PK.TEXT_FAINT))
+			_list_box.add_child(card)
+
+func _quest_card(quest_id: String, quest: Dictionary, is_main: bool) -> PanelContainer:
+	var accent := PK.STORY if is_main else PK.SIDE
+	var card := PK.accent_card(PK.PAPER_2, accent)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	card.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	box.add_child(head)
+	head.add_child(PK.chip("主线" if is_main else "江湖", accent, 11))
+	var title := PK.label(str(quest.get("title", quest_id)), 17, PK.TEXT)
+	head.add_child(title)
+	head.add_child(PK.spacer())
+	head.add_child(PK.label("进行中", 12, PK.GOLD))
+
+	var description := str(quest.get("description", ""))
+	if not description.is_empty():
+		var desc_label := PK.label(description, 13, PK.TEXT_DIM)
+		desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(desc_label)
+
+	# 目标进度
+	var objectives: Array = quest.get("objectives", [])
+	for objective in objectives:
+		var objective_data: Dictionary = objective
+		var label_text := str(objective_data.get("label", objective_data.get("type", "目标")))
+		var required := int(objective_data.get("count", 1))
+		var progress_value := _objective_progress(quest_id, objective_data)
+		var done := progress_value >= required
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		box.add_child(row)
+		row.add_child(PK.label("✔" if done else "○", 13, PK.OK if done else PK.TEXT_FAINT))
+		row.add_child(PK.label(label_text, 13, PK.TEXT if done else PK.TEXT_DIM))
+		row.add_child(PK.spacer())
+		row.add_child(PK.progress_bar(progress_value, required, PK.OK if done else accent, 88, 5))
+		row.add_child(PK.label("完成" if done else "%d/%d" % [progress_value, required], 12, PK.OK if done else PK.TEXT_FAINT))
+
+	# 奖励
+	var rewards := GameState.get_quest_reward_lines(quest_id)
+	if not rewards.is_empty():
+		var reward_label := PK.label("酬谢：" + " · ".join(rewards), 12, Color(0.760, 0.660, 0.440, 0.9))
+		reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(reward_label)
+
+	return card
+
+func _objective_progress(quest_id: String, objective: Dictionary) -> int:
+	var state: Dictionary = GameState.active_quests.get(quest_id, {})
+	var progress: Dictionary = state.get("progress", {})
+	var key := ""
+	var obj_type := str(objective.get("type", ""))
+	var target := str(objective.get("target", ""))
+	key = "%s:%s" % [obj_type, target]
+	if progress.has(key):
+		return int(progress[key])
+	# 退化匹配：任意键包含 target
+	for raw_key in progress.keys():
+		if str(raw_key).contains(target) and not target.is_empty():
+			return int(progress[raw_key])
+	return 0
+
+# ── 江湖页 ──────────────────────────────────────────────
+func _build_rumor_tab() -> void:
+	var has_content := false
 	var clues := GameState.get_adventure_clues(8)
 	if not clues.is_empty():
-		lines.append("【奇遇线索】")
+		has_content = true
+		_list_box.add_child(PK.section_header("奇遇线索", "%d 条" % clues.size()))
 		for clue in clues:
 			var clue_entry: Dictionary = clue
-			var clue_region := str(clue_entry.get("region_name", ""))
-			var clue_region_prefix := "%s · " % clue_region if not clue_region.is_empty() else ""
-			var target_region := str(clue_entry.get("target_region_name", ""))
-			var target_suffix := "（指向：%s）" % target_region if not target_region.is_empty() else ""
-			var resolved_suffix := "（已追到）" if bool(clue_entry.get("resolved", false)) else ""
-			lines.append("第%d日  %s%s%s%s" % [int(clue_entry.get("day", GameState.day)), clue_region_prefix, str(clue_entry.get("title", "未名线索")), target_suffix, resolved_suffix])
-			var clue_description := str(clue_entry.get("description", ""))
-			if not clue_description.is_empty():
-				lines.append("  %s" % clue_description)
-			var delivery_hint := _clue_delivery_hint(clue_entry)
-			if not delivery_hint.is_empty():
-				lines.append("  %s" % delivery_hint)
-		lines.append("")
+			_list_box.add_child(_clue_card(clue_entry))
+
 	var trade_records := GameState.get_trade_records(5)
 	if not trade_records.is_empty():
-		lines.append("【跑商履历】")
-		lines.append("商誉：%s（%d）" % [GameState.get_trade_reputation_title(), GameState.trade_reputation])
-		for trade_record in trade_records:
-			var record: Dictionary = trade_record
-			var source_name := str(record.get("source_region_name", "来路"))
-			var target_name := str(record.get("target_region_name", "目的地"))
-			var item_name := str(record.get("item_name", "货物"))
-			var risk_label := str(record.get("risk_label", ""))
-			var risk_suffix := "  %s" % risk_label if not risk_label.is_empty() else ""
-			lines.append("第%d日  %s -> %s  %s x%d  利%d两  商誉+%d%s" % [
-				int(record.get("day", GameState.day)),
-				source_name,
-				target_name,
-				item_name,
-				int(record.get("count", 1)),
-				int(record.get("profit", 0)),
-				int(record.get("reputation_gain", 0)),
-				risk_suffix
-			])
-		lines.append("")
-	lines.append("【江湖风声】")
+		has_content = true
+		_list_box.add_child(PK.section_header("跑商履历", "商誉 %s（%d）" % [GameState.get_trade_reputation_title(), GameState.trade_reputation]))
+		for raw in trade_records:
+			var record: Dictionary = raw
+			var card := PK.accent_card(PK.PAPER_2, PK.WARN)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			card.add_child(row)
+			row.add_child(PK.label("第%d日" % int(record.get("day", GameState.day)), 12, PK.TEXT_FAINT))
+			row.add_child(PK.label("%s → %s" % [str(record.get("source_region_name", "来路")), str(record.get("target_region_name", "目的地"))], 14, PK.TEXT))
+			row.add_child(PK.label("%s x%d" % [str(record.get("item_name", "货物")), int(record.get("count", 1))], 13, PK.TEXT_DIM))
+			row.add_child(PK.spacer())
+			row.add_child(PK.chip("利 %d 两" % int(record.get("profit", 0)), PK.OK, 11))
+			_list_box.add_child(card)
+
 	var events := GameState.get_recent_world_events(24)
-	if events.is_empty():
-		lines.append("暂无新的江湖传闻。")
-		return lines
+	if not events.is_empty():
+		has_content = true
+		var story_events: Array[Dictionary] = []
+		var quest_events: Array[Dictionary] = []
+		var other_events: Array[Dictionary] = []
+		for raw_event in events:
+			var event: Dictionary = raw_event
+			var kind := str(event.get("kind", ""))
+			if kind == "story" or kind == "story_choice":
+				story_events.append(event)
+			elif kind == "quest":
+				quest_events.append(event)
+			else:
+				other_events.append(event)
+		_list_box.add_child(PK.section_header("江湖风声"))
+		if not story_events.is_empty():
+			_list_box.add_child(PK.label("── 主线风声 ──", 12, Color(0.700, 0.600, 0.420, 0.9)))
+			for event in story_events:
+				_list_box.add_child(_event_card(event, PK.STORY))
+		if not quest_events.is_empty():
+			_list_box.add_child(PK.label("── 江湖轶事 ──", 12, Color(0.700, 0.600, 0.420, 0.9)))
+			for event in quest_events:
+				_list_box.add_child(_event_card(event, PK.SIDE))
+		if not other_events.is_empty():
+			_list_box.add_child(PK.label("── 四方见闻 ──", 12, Color(0.700, 0.600, 0.420, 0.9)))
+			for event in other_events:
+				_list_box.add_child(_event_card(event, PK.TEXT_FAINT))
 
-	# Group events by kind for better readability
-	var story_events: Array[Dictionary] = []
-	var quest_events: Array[Dictionary] = []
-	var other_events: Array[Dictionary] = []
-	for event in events:
-		var kind := str(event.get("kind", ""))
-		if kind == "story" or kind == "story_choice":
-			story_events.append(event)
-		elif kind == "quest":
-			quest_events.append(event)
-		else:
-			other_events.append(event)
+	if not has_content:
+		_list_box.add_child(PK.empty_box("风", "江湖还很安静", "走远些，风声与传闻自会进到你的手札里"))
 
-	var has_story := not story_events.is_empty()
-	var has_quest := not quest_events.is_empty()
-	var has_other := not other_events.is_empty()
+func _clue_card(clue: Dictionary) -> PanelContainer:
+	var resolved := bool(clue.get("resolved", false))
+	var accent := PK.TEXT_FAINT if resolved else PK.DAILY
+	var card := PK.accent_card(PK.PAPER_2, accent)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	card.add_child(box)
 
-	# Story events first (main thread)
-	if has_story:
-		if has_quest or has_other:
-			lines.append("── 主线风声 ──")
-		for event in story_events:
-			lines.append(_format_world_event(event, true))
-		if has_quest or has_other:
-			lines.append("")
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	box.add_child(head)
+	head.add_child(PK.label("第%d日" % int(clue.get("day", GameState.day)), 12, PK.TEXT_FAINT))
+	var region_name := str(clue.get("region_name", ""))
+	if not region_name.is_empty():
+		head.add_child(PK.chip(region_name, PK.GOLD, 11))
+	head.add_child(PK.label(str(clue.get("title", "未名线索")), 15, PK.TEXT))
+	head.add_child(PK.spacer())
+	if resolved:
+		head.add_child(PK.chip("已追到", PK.OK, 11))
+	var target_region := str(clue.get("target_region_name", ""))
+	if not target_region.is_empty() and not resolved:
+		head.add_child(PK.chip("指向 %s" % target_region, PK.DAILY, 11))
 
-	# Quest events
-	if has_quest:
-		if has_story or has_other:
-			lines.append("── 江湖轶事 ──")
-		for event in quest_events:
-			lines.append(_format_world_event(event, false))
-		if has_story or has_other:
-			lines.append("")
+	var description := str(clue.get("description", ""))
+	if not description.is_empty():
+		var desc := PK.label(description, 13, PK.TEXT_DIM)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(desc)
+	var delivery := _clue_delivery_hint(clue)
+	if not delivery.is_empty():
+		var hint := PK.label(delivery, 12, PK.WARN)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(hint)
+	return card
 
-	# Other events (travel, market, seasonal, discovery)
-	if has_other:
-		if has_story or has_quest:
-			lines.append("── 四方见闻 ──")
-		for event in other_events:
-			lines.append(_format_world_event(event, false))
+func _event_card(event: Dictionary, accent: Color) -> PanelContainer:
+	var card := PK.accent_card(PK.PAPER_2, accent)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	card.add_child(box)
 
-	return lines
-
-func _format_world_event(event: Dictionary, is_story: bool) -> String:
-	var title := str(event.get("title", "传闻"))
-	var description := str(event.get("description", ""))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	box.add_child(head)
+	head.add_child(PK.label("第%d日" % int(event.get("day", GameState.day)), 12, PK.TEXT_FAINT))
 	var region := str(event.get("region_name", ""))
-	var region_prefix := "%s · " % region if not region.is_empty() else ""
-	var day_str := "第%d日" % int(event.get("day", GameState.day))
-	var line := "%s  %s%s" % [day_str, region_prefix, title]
+	if not region.is_empty():
+		head.add_child(PK.chip(region, PK.GOLD, 11))
+	head.add_child(PK.label(str(event.get("title", "传闻")), 15, PK.TEXT))
 
-	# Add more literary descriptions for key story events
-	if is_story and not description.is_empty():
-		line += "\n  %s" % _story_event_literary_touch(title, description)
-	elif not description.is_empty():
-		line += "\n  %s" % description
-	return line
+	var description := str(event.get("description", ""))
+	if not description.is_empty():
+		var is_story := accent == PK.STORY
+		var text := _story_event_literary_touch(str(event.get("title", "传闻")), description) if is_story else description
+		var desc := PK.label(text, 13, PK.TEXT_DIM)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(desc)
+	return card
 
-func _story_event_literary_touch(title: String, description: String) -> String:
-	var enriched := {
-		"平安镇初闻": "你在平安镇醒来，客栈檐角的铜铃在风里轻响。\n江湖风声还只是几句闲话，但暗处的影子已经动了。",
-		"江湖初成": "神秘人败退时留下了一句话——「洛阳的旧火，烧了十五年还没灭。」\n洛阳旧案和暗影司的名字，第一次连在了一起。",
-		"洛阳旧火重燃": "苏家旧宅遗址的焦木下，\n有人发现了一块刻着残月的玉佩。\n武林盟的旧卷不再安静，有人连夜翻开了泛黄的纸页。",
-		"暗影书信现世": "两封密信被截获，信上的暗号与七派门规如出一辙。\n山门之间的信任，第一次有了裂纹。\n是谁在替暗影司传信？",
-		"七派风声渐紧": "太极、雪山、逍遥都听见了暗处的脚步声。\n夜路开始不太平，有人在暗处说：\n「七派里，有暗影司的眼睛。」",
-		"暗影眼线暴露": "黑衣大盗败退时，腰间掉下半截密令。\n暗影司藏在路上的眼睛，少了一只。",
-		"断令归卷": "断令的花纹与武林盟旧卷的落款严丝合缝。\n七派夜议，终于有了拿得出手的证据。\n有人开始紧张了。",
-		"武林夜议成局": description,
-		"血月残印现世": "血月使者败退，暗影司的旧账里第一次露出一个名字——\n「无面主事」。没有人见过他的脸，\n但他留下的每一道残印，都指向同一条路。",
-		"无面账册归卷": "无面君失手，苏家账册落入你手。\n账册最后一页画着一幅地形图——\n暗影司总坛的方位，终于浮出水面。",
-		"影司总坛暂破": "暗影司影主败退，总坛暗道被七派合力封堵。\n江湖各派，终于有了短暂的喘息。\n但余烬未灭，暗处的火种还在燃烧。",
-		"总坛余烬未灭": "苏梦瑶、陈天行与花间暗线开始清点暗影司残部。\n苏家旧账，终于能翻到最后几页了。",
-		"旧案终册落印": "武林盟与七派共同落印，苏家旧案暂得收束。\n卷宗封面上多了一行小字：\n「此案见证者——%s。江湖有眼，公道在人心。」" % GameState.player.get("name", "无名少侠"),
-		"江湖留灯": "你选择封存旧案。\n苏梦瑶在苏家旧宅的废墟上，点了一盏灯。\n她说：有些伤疤不必揭开，但要让后人记得这里曾经亮过。",
-		"残影清剿": "你选择追剿到底。\n陈天行放下说书人的醒木，拿起了剑。\n他说：故事还没讲完——暗处的影子，一个都不能留。",
-		"清算有度": "七派共同封存旧案，只清点首恶和铁证。\n几处被胁迫的暗线得以改过，\n江湖在这一夜，少了一场血雨腥风。",
-		"追剿残影": "武林盟连夜清查暗影司残部，\n几条蛰伏多年的旧怨被翻到明面。\n有人在暗处说：旧案虽了，但新的账册，才刚刚翻开。"
-	}
-	if enriched.has(title):
-		return enriched[title]
-	return description
+# ── 人物页 ──────────────────────────────────────────────
+func _build_relation_tab() -> void:
+	var names: Array = GameState.CORE_RUMOR_NPCS
+	var any := false
+	for raw_name in names:
+		var npc_name := str(raw_name)
+		var npc := GameData.get_npc_by_name(npc_name)
+		if npc.is_empty():
+			continue
+		any = true
+		var memory := GameState.get_npc_memory(npc_name)
+		var relation := GameState.get_npc_relation_label(npc_name)
+		var favor := int(memory.get("favor", 0))
+		var faction := GameData.get_faction_name(str(npc.get("faction", "none")))
 
+		var accent := PK.OK if favor > 0 else (PK.BAD if favor < 0 else PK.TEXT_FAINT)
+		var card := PK.accent_card(PK.PAPER_2, accent)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		card.add_child(box)
+
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 8)
+		box.add_child(head)
+		head.add_child(PK.glyph_box("侠", PK.GOLD, 30, 14))
+		head.add_child(PK.label(npc_name, 16, PK.TEXT))
+		head.add_child(PK.label(faction, 12, PK.TEXT_FAINT))
+		head.add_child(PK.spacer())
+		head.add_child(PK.chip(relation, accent, 11))
+		head.add_child(PK.label("%+d" % favor if favor != 0 else "0", 13, accent))
+
+		var memories: Array = memory.get("memories", [])
+		if memories.is_empty():
+			box.add_child(PK.label("暂无特别记忆。", 12, PK.TEXT_FAINT))
+		else:
+			var start: int = max(0, memories.size() - 2)
+			for index in range(start, memories.size()):
+				box.add_child(PK.label("· %s" % str(memories[index]), 12, PK.TEXT_DIM))
+
+	if not any:
+		_list_box.add_child(PK.empty_box("人", "尚未结识江湖人", "多与人攀谈，人情往来会在此留下痕迹"))
+
+# ════════════════════════════════════════════════════════
+# 数据辅助（沿用原逻辑）
+# ════════════════════════════════════════════════════════
 func _clue_delivery_hint(clue: Dictionary) -> String:
 	if str(clue.get("source", "")) != "market":
 		return ""
@@ -315,6 +518,31 @@ func _market_delivery_count_for_item(item_id: String) -> int:
 		return 2
 	return 1
 
+func _story_event_literary_touch(title: String, description: String) -> String:
+	var enriched := {
+		"平安镇初闻": "你在平安镇醒来，客栈檐角的铜铃在风里轻响。\n江湖风声还只是几句闲话，但暗处的影子已经动了。",
+		"江湖初成": "神秘人败退时留下了一句话——「洛阳的旧火，烧了十五年还没灭。」\n洛阳旧案和暗影司的名字，第一次连在了一起。",
+		"洛阳旧火重燃": "苏家旧宅遗址的焦木下，\n有人发现了一块刻着残月的玉佩。\n武林盟的旧卷不再安静，有人连夜翻开了泛黄的纸页。",
+		"暗影书信现世": "两封密信被截获，信上的暗号与七派门规如出一辙。\n山门之间的信任，第一次有了裂纹。\n是谁在替暗影司传信？",
+		"七派风声渐紧": "太极、雪山、逍遥都听见了暗处的脚步声。\n夜路开始不太平，有人在暗处说：\n「七派里，有暗影司的眼睛。」",
+		"暗影眼线暴露": "黑衣大盗败退时，腰间掉下半截密令。\n暗影司藏在路上的眼睛，少了一只。",
+		"断令归卷": "断令的花纹与武林盟旧卷的落款严丝合缝。\n七派夜议，终于有了拿得出手的证据。\n有人开始紧张了。",
+		"武林夜议成局": description,
+		"血月残印现世": "血月使者败退，暗影司的旧账里第一次露出一个名字——\n「无面主事」。没有人见过他的脸，\n但他留下的每一道残印，都指向同一条路。",
+		"无面账册归卷": "无面君失手，苏家账册落入你手。\n账册最后一页画着一幅地形图——\n暗影司总坛的方位，终于浮出水面。",
+		"影司总坛暂破": "暗影司影主败退，总坛暗道被七派合力封堵。\n江湖各派，终于有了短暂的喘息。\n但余烬未灭，暗处的火种还在燃烧。",
+		"总坛余烬未灭": "苏梦瑶、陈天行与花间暗线开始清点暗影司残部。\n苏家旧账，终于能翻到最后几页了。",
+		"旧案终册落印": "武林盟与七派共同落印，苏家旧案暂得收束。\n卷宗封面上多了一行小字：\n「此案见证者——%s。江湖有眼，公道在人心。」" % GameState.player.get("name", "无名少侠"),
+		"江湖留灯": "你选择封存旧案。\n苏梦瑶在苏家旧宅的废墟上，点了一盏灯。\n她说：有些伤疤不必揭开，但要让后人记得这里曾经亮过。",
+		"残影清剿": "你选择追剿到底。\n陈天行放下说书人的醒木，拿起了剑。\n他说：故事还没讲完——暗处的影子，一个都不能留。",
+		"清算有度": "七派共同封存旧案，只清点首恶和铁证。\n几处被胁迫的暗线得以改过，\n江湖在这一夜，少了一场血雨腥风。",
+		"追剿残影": "武林盟连夜清查暗影司残部，\n几条蛰伏多年的旧怨被翻到明面。\n有人在暗处说：旧案虽了，但新的账册，才刚刚翻开。"
+	}
+	if enriched.has(title):
+		return enriched[title]
+	return description
+
+# ── 地图目标按钮逻辑（保持原样） ─────────────────────────
 func _latest_adventure_clue_with_target() -> Dictionary:
 	var clues := GameState.get_adventure_clues(0)
 	for index in range(clues.size() - 1, -1, -1):
@@ -382,8 +610,7 @@ func _mark_active_quest_target() -> void:
 	var region_name := str(region.get("name", region_id))
 	GameState.set_map_target_region(region_id)
 	EventBus.emit_toast("已标记任务目标：%s" % region_name)
-	_refresh_quest_focus_button()
-	_refresh_clear_target_button()
+	_refresh()
 
 func _mark_latest_adventure_clue_target() -> void:
 	var clue := _latest_adventure_clue_with_target()
@@ -397,8 +624,7 @@ func _mark_latest_adventure_clue_target() -> void:
 		target_region_name = str(GameData.get_region(target_region_id).get("name", target_region_id))
 	GameState.set_map_target_region(target_region_id)
 	EventBus.emit_toast("已标记奇遇目的地：%s" % target_region_name)
-	_refresh_clue_focus_button()
-	_refresh_clear_target_button()
+	_refresh()
 
 func _clear_map_target() -> void:
 	if GameState.map_target_region_id.is_empty():
@@ -407,32 +633,4 @@ func _clear_map_target() -> void:
 		return
 	GameState.set_map_target_region("")
 	EventBus.emit_toast("已清除地图目的地")
-	_refresh_clear_target_button()
-
-func _relation_lines() -> Array[String]:
-	var lines: Array[String] = []
-	lines.append("【人物关系】")
-	var names: Array = GameState.CORE_RUMOR_NPCS
-	for npc_name_value in names:
-		var npc_name := str(npc_name_value)
-		var npc := GameData.get_npc_by_name(npc_name)
-		if npc.is_empty():
-			continue
-		var memory := GameState.get_npc_memory(npc_name)
-		var relation := GameState.get_npc_relation_label(npc_name)
-		var favor := int(memory.get("favor", 0))
-		var favor_text := "%d" % favor
-		if favor >= 0:
-			favor_text = "+%d" % favor
-		var faction := GameData.get_faction_name(str(npc.get("faction", "none")))
-		lines.append("%s  ·  %s  ·  %s %s" % [npc_name, faction, relation, favor_text])
-		var memories: Array = memory.get("memories", [])
-		if memories.is_empty():
-			lines.append("  暂无特别记忆。")
-		else:
-			var start: int = max(0, memories.size() - 2)
-			for index in range(start, memories.size()):
-				lines.append("  %s" % str(memories[index]))
-	return lines
-
-
+	_refresh()

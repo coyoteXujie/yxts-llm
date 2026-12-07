@@ -2270,11 +2270,14 @@ func _street_center_tile() -> Vector2i:
 ## 若把 NPC 撒在整张世界坐标上，就会出现「人浮在半空」。
 ## 因此所有人沿入口所在的那条街，按若干深度车道 + 横向街位落点，
 ## y 偏移控制在 ±4 格内（约 ±190px），保证脚底踩在同一片地面上。
+## 侧视舞台只有「一条」画出来的地面线：所有人站在同一个 y 上，
+## 只沿横向铺开，才不会有人站到屋檐/招牌/半空里。
+## x 间距保持 ≥2 格（96px），避免两个立绘叠在一起像「穿模」。
 const STREET_SLOTS := [
-	Vector2i(-3, 0), Vector2i(2, 2), Vector2i(-8, 1), Vector2i(7, 0),
-	Vector2i(-11, 2), Vector2i(11, 1), Vector2i(-5, 2), Vector2i(5, 1),
-	Vector2i(0, 0), Vector2i(-13, 1), Vector2i(13, 0), Vector2i(-1, 2),
-	Vector2i(9, 2), Vector2i(-9, 0), Vector2i(4, 1), Vector2i(-6, 2)
+	Vector2i(-4, 0), Vector2i(4, 0), Vector2i(-8, 0), Vector2i(8, 0),
+	Vector2i(-12, 0), Vector2i(12, 0), Vector2i(-16, 0), Vector2i(16, 0),
+	Vector2i(-20, 0), Vector2i(20, 0), Vector2i(-24, 0), Vector2i(24, 0),
+	Vector2i(-28, 0), Vector2i(28, 0), Vector2i(-32, 0), Vector2i(32, 0)
 ]
 
 func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:
@@ -2282,14 +2285,16 @@ func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:
 	var slot: Vector2i = STREET_SLOTS[index % STREET_SLOTS.size()]
 	var tile := center + slot + Vector2i(0, extra_y)
 	tile.x = clampi(tile.x, 2, map_width - 3)
+	# 画出来的街道只有一条窄地面带：y 偏离入口超过 2 格就会站到屋檐/招牌上。
+	tile.y = clampi(tile.y, center.y - 2, center.y + 2)
 	tile.y = clampi(tile.y, 2, map_height - 3)
 	return tile
 
 func _merchant_anchor(index: int) -> Vector2i:
-	return _band_anchor(index, 2)
+	return _band_anchor(index, 0)
 
 func _quiet_anchor(index: int) -> Vector2i:
-	return _band_anchor(index + 5, -2)
+	return _band_anchor(index + 5, 0)
 
 func _edge_anchor(index: int) -> Vector2i:
 	return _band_anchor(index + 9, 1)
@@ -2301,7 +2306,7 @@ func _civic_anchor(index: int) -> Vector2i:
 	return _band_anchor(index + 3, 1)
 
 func _civilian_anchor(index: int) -> Vector2i:
-	return _band_anchor(index + 7, 3)
+	return _band_anchor(index + 7, 0)
 
 func _claim_local_npc_tile(preferred: Vector2i, npc_id: int, index: int) -> Vector2i:
 	# 螺旋搜索半径最多 4 格：超过这个距离的替代点会把人甩出「画好的那条街」，
@@ -2310,7 +2315,7 @@ func _claim_local_npc_tile(preferred: Vector2i, npc_id: int, index: int) -> Vect
 		for radius in range(0, 5):
 			var candidates := _ring_candidates(preferred, radius, npc_id + index * 23)
 			for tile in candidates:
-				if absi(tile.y - preferred.y) > 3:
+				if absi(tile.y - preferred.y) > 0:
 					continue
 				if is_tile_walkable(tile) and _is_local_npc_tile_clear(tile, min_spacing) and not _is_near_entry_tile(tile):
 					occupied_npc_tiles.append(tile)
@@ -2723,7 +2728,10 @@ func _draw_side_view_stage() -> void:
 		_draw_side_view_midground(size, palette)
 		_draw_stage_profile_landmarks(size, palette, get_stage_scene_profile())
 	_draw_side_view_painted_midground_layer(size, palette)
-	if not painted_stage_stack:
+	# 有整张手绘街景时不要再叠程序化立面/脚手架：那些「立柱+横栏+斜撑」
+	# 会盖在画好的屋檐上，整屏出现密密的交叉线（玩家眼里的「画质粗糙」）。
+	# 程序化道具只在没有手绘底图时兜底使用。
+	if not painted_stage_stack and not _has_local_scene_background_texture():
 		_draw_side_view_street_facades(size, palette)
 		_draw_side_view_upper_platforms(size, palette)
 		_draw_side_view_setpiece_row(size, palette)

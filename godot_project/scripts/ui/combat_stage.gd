@@ -6,11 +6,14 @@ const STAGE_BACKDROP_RENDERER := preload("res://scripts/shared/stage_backdrop_re
 const COMBAT_BACKGROUND_SHADER := preload("res://shaders/combat_background.gdshader")
 const COMBAT_VFX_SHADER := preload("res://shaders/combat_vfx.gdshader")
 const COMBAT_ACTOR_SHADER := preload("res://shaders/combat_actor.gdshader")
+const COMBAT_ACTOR_VIEW_SCRIPT := preload("res://scripts/ui/combat_actor_view.gd")
+const COMBAT_FLOAT_TEXT_SCRIPT := preload("res://scripts/ui/combat_float_text.gd")
 
 const PLAYER_STAGE_HEIGHT := 146.0
 const ENEMY_STAGE_HEIGHT := 154.0
 const COMBAT_STAGE_REFERENCE_HEIGHT := 334.0
-const COMBAT_STAGE_ACTOR_MAX_SCALE := 1.68
+# 角色原图只有 96~168px，放大超过 1.3 倍就会明显发虚（「画质粗糙」的直接来源之一）
+const COMBAT_STAGE_ACTOR_MAX_SCALE := 1.30
 const COMBAT_STAGE_MOTION_MAX_SCALE := 1.45
 const COMBAT_STAGE_FOUNDATION_ENABLED := true
 const COMBAT_STAGE_BACKGROUND_TEXTURE_ALPHA := 0.58
@@ -24,7 +27,8 @@ const COMBAT_ACTOR_REQUIRED_ACTIONS := ["idle", "attack", "hurt", "down"]
 const ACTOR_AFTERIMAGE_ALPHA := 0.22
 const CONTACT_GLOW_ALPHA := 0.18
 const DAMAGE_NUMBER_RISE := 28.0
-const COMBAT_EVENT_DURATION := 0.48
+const COMBAT_EVENT_DURATION := 0.72
+const FLOAT_TEXT_LIFE := 1.7
 const HIT_SHAKE_PIXELS := 5.5
 const HEAVY_HIT_SHAKE_PIXELS := 8.0
 const HIT_FREEZE_WINDOW := 0.17
@@ -83,22 +87,66 @@ var event_source := ""
 var event_amount := 0
 var effect_style := "impact"
 var event_shake_strength := 0.0
+var _event_queue: Array = []
+var _freeze_started := false
 var pulse := 0.0
+
+# 由 CombatPanel 置为 true：背景交给面板的 combat_stage_backdrop.gdshader
+var panel_backdrop := false
+var _player_view: Control
+var _enemy_view: Control
+var _float_layer: Control
+var _vfx_rect: ColorRect
+var _vfx_material: ShaderMaterial
+var _vfx_last_type := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_build_render_layers()
 	set_process(true)
+
+func _build_render_layers() -> void:
+	_player_view = COMBAT_ACTOR_VIEW_SCRIPT.new()
+	_player_view.name = "PlayerActorView"
+	add_child(_player_view)
+	_enemy_view = COMBAT_ACTOR_VIEW_SCRIPT.new()
+	_enemy_view.name = "EnemyActorView"
+	add_child(_enemy_view)
+
+	_vfx_rect = ColorRect.new()
+	_vfx_rect.name = "CombatVfxLayer"
+	_vfx_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	_vfx_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vfx_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vfx_rect.z_index = 4
+	_vfx_material = ShaderMaterial.new()
+	_vfx_material.shader = COMBAT_VFX_SHADER
+	_vfx_material.set_shader_parameter("effect_type", 0)
+	_vfx_material.set_shader_parameter("effect_alpha", 0.0)
+	_vfx_rect.material = _vfx_material
+	add_child(_vfx_rect)
+
+	_float_layer = COMBAT_FLOAT_TEXT_SCRIPT.new()
+	_float_layer.name = "CombatFloatText"
+	_float_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_float_layer)
 
 func _process(delta: float) -> void:
 	pulse += delta
 	if event_timer > 0.0:
 		event_timer = maxf(0.0, event_timer - delta)
+	elif not _event_queue.is_empty():
+		_play_next_event()
+	if OS.has_environment("YCTS_FREEZE_EVENT") and event_timer > 0.0:
+		event_timer = maxf(event_timer, 0.34)
+	_update_vfx()
 	queue_redraw()
 
 func setup(enemy_data: Dictionary) -> void:
 	enemy = enemy_data.duplicate(true)
 	snapshot = {}
+	_event_queue.clear()
 	last_event_id = 0
 	event_timer = 0.0
 	event_kind = ""
@@ -108,16 +156,23 @@ func setup(enemy_data: Dictionary) -> void:
 	effect_style = "impact"
 	event_shake_strength = 0.0
 	_refresh_assets()
+	if _player_view != null:
+		_player_view.call("set_texture", player_texture)
+	if _enemy_view != null:
+		_enemy_view.call("set_texture", enemy_texture)
+	if _float_layer != null:
+		_float_layer.call("clear_all")
 	queue_redraw()
 
 func update_snapshot(new_snapshot: Dictionary) -> void:
 	snapshot = new_snapshot.duplicate(true)
-	_consume_latest_event()
+	_enqueue_new_events()
 	queue_redraw()
 
 func clear() -> void:
 	enemy = {}
 	snapshot = {}
+	_event_queue.clear()
 	event_timer = 0.0
 	event_kind = ""
 	event_target = ""
@@ -125,6 +180,8 @@ func clear() -> void:
 	event_amount = 0
 	effect_style = "impact"
 	event_shake_strength = 0.0
+	if _float_layer != null:
+		_float_layer.call("clear_all")
 	queue_redraw()
 
 func _refresh_assets() -> void:
@@ -207,15 +264,33 @@ func _load_actor_frame_textures(action_frames: Dictionary) -> Dictionary:
 		textures[str(action_name)] = loaded
 	return textures
 
-func _consume_latest_event() -> void:
+func _enqueue_new_events() -> void:
 	var events: Array = snapshot.get("events", [])
-	if events.is_empty():
+	for entry in events:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var event_id := int(entry.get("id", 0))
+		if event_id <= last_event_id:
+			continue
+		last_event_id = event_id
+		_event_queue.append(entry)
+	# 一次调用可能产生「我方命中 + 敌方反击」两条，最多留 2 条顺序播放
+	while _event_queue.size() > 2:
+		_event_queue.remove_at(0)
+	if OS.has_environment("YCTS_FREEZE_EVENT") and not _freeze_started and not _event_queue.is_empty():
+		# 调试：只保留第一条事件，方便截图定格命中瞬间
+		_freeze_started = true
+		_event_queue = [_event_queue[0]]
+	if event_timer <= 0.0:
+		_play_next_event()
+	if OS.has_environment("YCTS_FREEZE_EVENT"):
+		_event_queue.clear()
+
+func _play_next_event() -> void:
+	if _event_queue.is_empty():
 		return
-	var latest: Dictionary = events[events.size() - 1]
-	var event_id := int(latest.get("id", 0))
-	if event_id <= last_event_id:
-		return
-	last_event_id = event_id
+	var latest: Dictionary = _event_queue[0]
+	_event_queue.remove_at(0)
 	event_kind = str(latest.get("kind", "damage"))
 	event_target = str(latest.get("target", "enemy"))
 	event_source = str(latest.get("source", ""))
@@ -223,6 +298,114 @@ func _consume_latest_event() -> void:
 	effect_style = _effect_style(event_kind, event_source)
 	event_shake_strength = _event_shake_strength(event_kind, effect_style, event_amount)
 	event_timer = COMBAT_EVENT_DURATION
+	_spawn_event_float()
+	queue_redraw()
+
+func _event_anchor(target: String) -> Vector2:
+	var ground_y := size.y * 0.64
+	if target == "player":
+		return Vector2(size.x * 0.28, ground_y - 52.0)
+	return Vector2(size.x * 0.72, ground_y - 62.0)
+
+func _spawn_event_float() -> void:
+	if _float_layer == null:
+		return
+	var anchor := _event_anchor(event_target) - Vector2(0.0, 18.0)
+	var color := _event_color(event_kind, event_target)
+	var text := ""
+	var font_size := 28
+	var life := FLOAT_TEXT_LIFE
+	match event_kind:
+		"miss":
+			text = "闪避"
+			color = Color(0.80, 0.86, 0.90)
+			font_size = 22
+		"guard":
+			text = "格挡"
+			color = Color(0.96, 0.80, 0.42)
+			font_size = 23
+		"heal", "mp":
+			text = "+%d" % maxi(0, event_amount)
+			font_size = 27
+		"phase":
+			text = "破势 %d" % event_amount
+			font_size = 33
+		"stun":
+			text = "眩晕"
+			font_size = 24
+		_:
+			text = "-%d" % maxi(0, event_amount)
+			font_size = 36 if event_amount >= HEAVY_DAMAGE_THRESHOLD else 30
+			if event_amount >= HEAVY_DAMAGE_THRESHOLD:
+				life += 0.25
+	if text.is_empty():
+		return
+	_float_layer.call("spawn", text, anchor, color, font_size, life)
+
+func _vfx_type_for_event() -> int:
+	var elapsed := 1.0 - _event_life_ratio()
+	var hit_hold := _hit_freeze_alpha()
+	if event_kind == "miss":
+		return 12
+	if event_kind == "heal" or event_kind == "mp" or event_kind == "guard":
+		return 13
+	# 命中瞬间：轻击用火星，重击才用墨爆（墨爆覆盖大，必须克制）
+	if hit_hold > 0.42:
+		return 10 if _is_heavy_hit() else 14
+	if elapsed < 0.36:
+		match effect_style:
+			"blade":
+				return 1
+			"sword":
+				return 2
+			"palm":
+				return 3
+			"fire":
+				return 4
+			"poison":
+				return 5
+			"ice":
+				return 6
+			"shadow":
+				return 7
+			_:
+				return 1
+	if elapsed < 0.72:
+		return 14
+	return 11 if _is_heavy_hit() else 9
+
+func _update_vfx() -> void:
+	if _vfx_material == null or _vfx_rect == null:
+		return
+	if size.x < 80.0 or size.y < 80.0:
+		return
+	if event_timer <= 0.0:
+		if _vfx_last_type != 0:
+			_vfx_last_type = 0
+			_vfx_material.set_shader_parameter("effect_type", 0)
+			_vfx_material.set_shader_parameter("effect_alpha", 0.0)
+		return
+	var elapsed := 1.0 - _event_life_ratio()
+	var attack_side := "player" if event_target == "enemy" else "enemy"
+	var start := _event_anchor(attack_side)
+	var finish := _event_anchor(event_target)
+	var fade_in := clampf(elapsed / 0.10, 0.0, 1.0)
+	var fade_out := 1.0 - clampf((elapsed - 0.72) / 0.28, 0.0, 1.0)
+	var alpha := fade_in * fade_out
+	var kind_type := _vfx_type_for_event()
+	_vfx_material.set_shader_parameter("effect_type", kind_type)
+	_vfx_material.set_shader_parameter("start_pos", start / size)
+	_vfx_material.set_shader_parameter("end_pos", finish / size)
+	_vfx_material.set_shader_parameter("tint_color", _event_color(event_kind, event_target))
+	var alpha_scale := 0.85 if _is_heavy_hit() else 0.62
+	_vfx_material.set_shader_parameter("effect_alpha", alpha * alpha_scale)
+	_vfx_material.set_shader_parameter("pulse_time", pulse)
+	_vfx_material.set_shader_parameter("event_life", _event_life_ratio())
+	_vfx_material.set_shader_parameter("hit_freeze", _hit_freeze_alpha())
+	_vfx_material.set_shader_parameter("intensity", _event_intensity())
+	_vfx_material.set_shader_parameter("shake_strength", event_shake_strength)
+	_vfx_material.set_shader_parameter("is_heavy_hit", 1 if _is_heavy_hit() else 0)
+	_vfx_last_type = kind_type
 
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
@@ -230,18 +413,17 @@ func _draw() -> void:
 		return
 	var shake := _stage_shake_offset()
 	draw_set_transform(shake, 0.0, Vector2.ONE)
-	_draw_backplate(rect)
-	_draw_background(rect)
-	if stage_backdrop_texture == null:
-		_draw_parallax_silhouette(rect)
+	if not panel_backdrop:
+		_draw_backplate(rect)
+		_draw_background(rect)
+		if stage_backdrop_texture == null:
+			_draw_parallax_silhouette(rect)
 	_draw_stage_back_life(rect)
 	_draw_painted_midground(rect)
 	_draw_lane(rect)
 	_draw_painted_floor(rect)
 	_draw_stage_mid_props(rect)
 	_draw_combatants(rect)
-	_draw_skill_auras(rect)
-	_draw_status_icons(rect)
 	_draw_foreground(rect)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_impact_overlay(rect)
@@ -275,9 +457,13 @@ func _draw_background(rect: Rect2) -> void:
 		_draw_soft_band(Rect2(Vector2(x, y), Vector2(width, 16 + index * 3)), Color(0.92, 0.88, 0.76, haze_alpha))
 
 func _draw_painted_midground(rect: Rect2) -> void:
+	if panel_backdrop:
+		return
 	_draw_combat_stage_texture_layer(stage_midground_texture, rect, COMBAT_STAGE_MIDGROUND_ALPHA)
 
 func _draw_painted_floor(rect: Rect2) -> void:
+	if panel_backdrop:
+		return
 	_draw_combat_stage_texture_layer(stage_floor_texture, rect, COMBAT_STAGE_FLOOR_ALPHA)
 
 func _draw_combat_stage_texture_layer(texture: Texture2D, rect: Rect2, alpha: float) -> void:
@@ -415,10 +601,15 @@ func _draw_stage_weapon_rack(pos: Vector2, scale: float) -> void:
 
 func _draw_stage_floor_lantern(pos: Vector2, scale: float) -> void:
 	var alpha := 0.24
-	draw_line(pos + Vector2(0.0, 11.0) * scale, pos + Vector2(0.0, -13.0) * scale, Color(0.05, 0.032, 0.018, alpha), 1.4 * scale)
-	draw_circle(pos + Vector2(0.0, -3.0) * scale, 15.0 * scale, Color(1.0, 0.54, 0.16, 0.028))
-	draw_rect(Rect2(pos + Vector2(-5.0, -9.0) * scale, Vector2(10.0, 12.0) * scale), Color(0.82, 0.24, 0.13, alpha * 0.80), true)
-	draw_line(pos + Vector2(-5.0, -2.0) * scale, pos + Vector2(5.0, -2.0) * scale, Color(1.0, 0.82, 0.38, alpha), 1.0 * scale)
+	# 灯杆
+	draw_line(pos + Vector2(0.0, 12.0) * scale, pos + Vector2(0.0, -14.0) * scale, Color(0.05, 0.032, 0.018, alpha), 1.4 * scale)
+	# 暖光晕（避免出现刺眼红点）
+	draw_circle(pos + Vector2(0.0, -6.0) * scale, 26.0 * scale, Color(1.0, 0.62, 0.26, 0.030))
+	draw_circle(pos + Vector2(0.0, -6.0) * scale, 13.0 * scale, Color(1.0, 0.70, 0.34, 0.045))
+	# 灯笼纸罩：暖黄纸面 + 上下墨框
+	draw_rect(Rect2(pos + Vector2(-5.0, -11.0) * scale, Vector2(10.0, 11.0) * scale), Color(0.94, 0.68, 0.34, alpha * 0.62), true)
+	draw_rect(Rect2(pos + Vector2(-5.5, -11.5) * scale, Vector2(11.0, 12.0) * scale), Color(0.10, 0.06, 0.03, alpha * 0.9), false, 1.0 * scale)
+	draw_line(pos + Vector2(-5.0, -6.0) * scale, pos + Vector2(5.0, -6.0) * scale, Color(0.10, 0.06, 0.03, alpha * 0.7), 1.0 * scale)
 
 func _draw_stage_battle_crate(pos: Vector2, scale: float) -> void:
 	var size := Vector2(26.0, 16.0) * scale
@@ -429,6 +620,23 @@ func _draw_stage_battle_crate(pos: Vector2, scale: float) -> void:
 
 func _draw_lane(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
+	if panel_backdrop:
+		# shader 背景已铺好地面，这里只叠加墨迹/脚印/受光
+		var ring_center := Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 28.0)
+		_draw_ellipse(ring_center, Vector2(rect.size.x * 0.44, 44.0), Color(0.0, 0.0, 0.0, 0.13))
+		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.44, 44.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.20), 2.0)
+		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.30, 30.0), Color(0.0, 0.0, 0.0, 0.16), 1.4)
+		for i in range(6):
+			var y := ground_y + 6.0 + float(i) * 17.0
+			var alpha := 0.15 - float(i) * 0.018
+			draw_line(Vector2(rect.position.x + 70.0 + i * 10.0, y),
+				Vector2(rect.position.x + rect.size.x - 90.0 - i * 8.0, y - 5.0),
+				Color(0.015, 0.012, 0.008, alpha), 1.2)
+		for i in range(9):
+			var x := rect.position.x + rect.size.x * (0.06 + float(i) * 0.11)
+			draw_line(Vector2(x, ground_y + 4.0), Vector2(x + (x - rect.position.x - rect.size.x * 0.5) * 0.10, rect.position.y + rect.size.y),
+				Color(0.02, 0.016, 0.011, 0.10), 1.4)
+		return
 	var lane_color := terrain_color.lightened(0.12)
 	var shadow_color := Color(0.0, 0.0, 0.0, 0.22)
 	var lane := PackedVector2Array([
@@ -461,19 +669,44 @@ func _draw_combatants(rect: Rect2) -> void:
 	var enemy_draw_texture := _actor_texture_for_pose("enemy", enemy_texture, enemy_pose)
 	var player_shadow_scale := 1.08 + player_action * 0.08 + float(player_pose.get("low_hp", 0.0)) * 0.04
 	var enemy_shadow_scale := 1.15 + enemy_action * 0.08 + float(enemy_pose.get("low_hp", 0.0)) * 0.04
+	var shake := _stage_shake_offset()
 	_draw_combat_footwork_trails(rect, player_draw_foot, enemy_draw_foot, player_pose, enemy_pose)
-	_draw_actor_shadow(player_draw_foot, player_shadow_scale)
-	_draw_actor_shadow(enemy_draw_foot, enemy_shadow_scale)
-	_draw_actor_contact_light(player_draw_foot, accent_color, 0.90 + player_action * 0.45, 1.0)
-	_draw_actor_contact_light(enemy_draw_foot, Color(0.78, 0.18, 0.12), 0.82 + enemy_action * 0.45, 1.08)
-	_draw_actor_afterimage(player_draw_texture, player_draw_foot + Vector2(float(player_pose.get("afterimage_x", 0.0)), 0.0), player_height, accent_color.lightened(0.22), float(player_pose.get("afterimage", 0.0)))
-	_draw_actor_afterimage(enemy_draw_texture, enemy_draw_foot + Vector2(float(enemy_pose.get("afterimage_x", 0.0)), 0.0), enemy_height, Color(0.95, 0.32, 0.18), float(enemy_pose.get("afterimage", 0.0)))
-	_draw_player_actor(player_pose, player_height, player_draw_texture)
-	_draw_enemy_actor(enemy_pose, enemy_height, enemy_draw_texture)
-	_draw_actor_combat_pose_lines(player_draw_foot, "player", player_pose, accent_color.lightened(0.12))
-	_draw_actor_combat_pose_lines(enemy_draw_foot, "enemy", enemy_pose, Color(0.95, 0.28, 0.18))
-	_draw_status_bars(player_foot, enemy_foot)
+	_draw_actor_shadow(player_draw_foot + shake, player_shadow_scale)
+	_draw_actor_shadow(enemy_draw_foot + shake, enemy_shadow_scale)
+	_draw_actor_contact_light(player_draw_foot + shake, accent_color, 0.90 + player_action * 0.45, 1.0)
+	_draw_actor_contact_light(enemy_draw_foot + shake, Color(0.92, 0.66, 0.36), 0.52 + enemy_action * 0.40, 1.08)
+	_draw_actor_combat_pose_lines(player_draw_foot + shake, "player", player_pose, accent_color.lightened(0.12))
+	_draw_actor_combat_pose_lines(enemy_draw_foot + shake, "enemy", enemy_pose, Color(0.95, 0.28, 0.18))
+	_update_actor_view("player", _player_view, player_pose, player_draw_texture, player_height, player_action, shake)
+	_update_actor_view("enemy", _enemy_view, enemy_pose, enemy_draw_texture, enemy_height, enemy_action, shake)
+	if player_draw_texture == null:
+		_draw_actor_fallback(player_draw_foot, accent_color, "你")
+	if enemy_draw_texture == null:
+		_draw_actor_fallback(enemy_draw_foot, Color(0.62, 0.18, 0.14), str(enemy.get("name", "敌")))
 	_draw_action_effects(rect, player_foot, enemy_foot)
+
+func _actor_base_tint(side: String, pose: Dictionary) -> Color:
+	var tint := Color(1.0, 1.0, 1.0, 1.0)
+	if side == "enemy":
+		tint = Color(1.0, 0.965, 0.925, 1.0)
+	if bool(pose.get("collapsed", false)):
+		tint = tint.darkened(0.30)
+	return tint
+
+func _update_actor_view(side: String, view: Control, pose: Dictionary, texture: Texture2D,
+		target_height: float, action_intensity: float, shake: Vector2) -> void:
+	if view == null:
+		return
+	if texture == null:
+		view.visible = false
+		return
+	view.visible = true
+	var current_texture: Variant = view.get("_texture")
+	if current_texture != texture:
+		view.call("set_texture", texture)
+	var foot: Vector2 = pose.get("foot", Vector2.ZERO) + shake
+	var draw_height := target_height + action_intensity * 8.0 * _stage_motion_scale()
+	view.call("update_pose", foot, draw_height, pose, _actor_base_tint(side, pose), pulse)
 
 func _actor_pose(side: String, base_foot: Vector2) -> Dictionary:
 	var hp_ratio := _actor_hp_ratio(side)
@@ -735,13 +968,8 @@ func _draw_action_effects(rect: Rect2, player_foot: Vector2, enemy_foot: Vector2
 		return
 	if event_kind == "heal" or event_kind == "mp" or event_kind == "guard":
 		_draw_focus_ring(start, color, alpha, effect_style)
-		_draw_damage_number(start, event_amount, event_kind, color, alpha)
 		return
-	_draw_attack_telegraph(start, finish, color, alpha)
 	_draw_attack_ground_streak(start, finish, color, alpha)
-	_draw_event_air_cuts(start, finish, color, alpha)
-	_draw_event_foreground_ripples(rect, start, finish, color, alpha)
-	_draw_impact_speed_lines(rect, start, finish, color, alpha)
 	match effect_style:
 		"blade":
 			_draw_blade_slash(start, finish, color, alpha)
@@ -763,7 +991,6 @@ func _draw_action_effects(rect: Rect2, player_foot: Vector2, enemy_foot: Vector2
 		_draw_combo_burst(finish, color, alpha)
 	_draw_hit_sparks(finish, color, alpha)
 	_draw_ground_cracks(finish + Vector2(0.0, 86.0), color, alpha)
-	_draw_damage_number(finish, event_amount, event_kind, color, alpha)
 	if event_kind == "phase" or event_kind == "stun":
 		_draw_focus_ring(finish, color, alpha, effect_style)
 	var fog_rect := Rect2(rect.position + Vector2(rect.size.x * 0.18, rect.size.y * 0.72), Vector2(rect.size.x * 0.64, 22.0))
@@ -907,28 +1134,71 @@ func _draw_focus_ring(center: Vector2, color: Color, alpha: float, style: String
 			draw_line(a, b, Color(0.96, 0.82, 0.42, 0.38 * alpha), 2.0)
 
 func _draw_impact_arc(start: Vector2, finish: Vector2, color: Color, alpha: float) -> void:
-	var points := PackedVector2Array([
-		start.lerp(finish, 0.22),
-		start.lerp(finish, 0.50) + Vector2(16.0, -30.0),
-		start.lerp(finish, 0.82),
-		start.lerp(finish, 0.52) + Vector2(-8.0, 22.0)
-	])
-	draw_polyline(points, Color(color.r, color.g, color.b, 0.80 * alpha), 5.5, true)
-	draw_polyline(points, Color(1.0, 0.92, 0.70, 0.50 * alpha), 2.0, true)
+	# 普攻：一刀月牙 + 命中爆点（去掉细碎折线，读起来更干净）
+	_draw_blade_slash(start, finish, color, alpha * 0.9)
+	var pulse_scale := 1.0 + 0.18 * sin(pulse * 18.0)
+	_draw_ellipse(finish, Vector2(30.0, 26.0) * pulse_scale, Color(1.0, 0.94, 0.74, 0.20 * alpha))
+	_draw_ellipse_ring(finish, Vector2(26.0, 22.0) * pulse_scale, Color(1.0, 0.96, 0.82, 0.50 * alpha), 2.4)
+	for i in range(6):
+		var ang := TAU * float(i) / 6.0 + pulse * 0.6
+		var inner := 12.0
+		var outer := 30.0 + float(i % 3) * 8.0
+		draw_line(finish + Vector2(cos(ang), sin(ang)) * inner,
+			finish + Vector2(cos(ang), sin(ang)) * outer,
+			Color(1.0, 0.95, 0.78, 0.44 * alpha), 2.0)
 
 func _draw_blade_slash(start: Vector2, finish: Vector2, color: Color, alpha: float) -> void:
+	# 一刀水墨刀光：一条带弧度的墨笔横扫，穿过命中点，两端收尖
 	var dir := (finish - start).normalized()
 	var normal := Vector2(-dir.y, dir.x)
-	var center := start.lerp(finish, 0.62)
-	for i in range(3):
-		var spread := float(i - 1) * 13.0
-		var points := PackedVector2Array([
-			start.lerp(finish, 0.16 + i * 0.05) + normal * (30.0 + spread),
-			center + normal * (4.0 + spread * 0.35) + Vector2(0.0, -30.0 + i * 5.0),
-			finish + normal * (-27.0 + spread * 0.25)
-		])
-		draw_polyline(points, Color(color.r, color.g, color.b, 0.66 * alpha / float(i + 1)), 7.0 - i * 1.5, true)
-	draw_line(start + normal * 20.0, finish - normal * 17.0, Color(1.0, 0.96, 0.78, 0.58 * alpha), 2.2)
+	var a := start.lerp(finish, 0.46) + normal * 44.0 - Vector2(0.0, 26.0)
+	var b := start.lerp(finish, 1.02) - normal * 60.0 - Vector2(0.0, 26.0)
+	var steps := 16
+	var top := PackedVector2Array()
+	var bottom := PackedVector2Array()
+	var fade_in := 1.0
+	for i in range(steps + 1):
+		var t := float(i) / float(steps)
+		var base := a.lerp(b, t)
+		var curve := normal * sin(t * PI) * 26.0
+		var center := base + curve
+		var taper := sin(pow(t, 0.75) * PI)
+		var thickness := 3.0 + taper * 24.0
+		top.append(center + normal * thickness)
+		bottom.append(center - normal * thickness * 0.42)
+	# 主刀光（白芯 → 暖金）
+	var strip := PackedVector2Array()
+	var strip_colors := PackedColorArray()
+	for i in range(steps + 1):
+		strip.append(top[i])
+	for i in range(steps, -1, -1):
+		strip.append(bottom[i])
+	for i in range(steps + 1):
+		var t := float(i) / float(steps)
+		strip_colors.append(Color(1.0, 0.98, 0.90, 0.95 * alpha * sin(pow(t, 0.7) * PI)))
+	for i in range(steps, -1, -1):
+		var t := float(i) / float(steps)
+		strip_colors.append(Color(1.0, 0.74, 0.32, 0.30 * alpha * sin(pow(t, 0.7) * PI)))
+	draw_polygon(strip, strip_colors)
+	# 墨边（下缘一抹浓墨，模拟毛笔压笔）
+	var ink := PackedVector2Array()
+	var ink_colors := PackedColorArray()
+	for i in range(steps + 1):
+		ink.append(bottom[i])
+	for i in range(steps, -1, -1):
+		ink.append(bottom[i] + normal * 5.0)
+	for i in range(steps + 1):
+		ink_colors.append(Color(0.06, 0.04, 0.02, 0.0))
+	for i in range(steps + 1):
+		var t := float(i) / float(steps)
+		ink_colors.append(Color(0.05, 0.03, 0.015, 0.55 * alpha * sin(t * PI)))
+	draw_polygon(ink, ink_colors)
+	# 墨点飞溅
+	for i in range(6):
+		var t := 0.25 + float(i) * 0.12
+		var p := a.lerp(b, t) + normal * sin(t * PI) * 26.0 + normal * (14.0 + float(i % 3) * 9.0)
+		draw_circle(p, 2.6 - float(i % 2) * 0.8, Color(0.06, 0.04, 0.02, 0.38 * alpha))
+		draw_circle(p, 1.1 + float(i % 3) * 0.4, Color(1.0, 0.92, 0.70, 0.40 * alpha))
 
 func _draw_sword_qi(start: Vector2, finish: Vector2, color: Color, alpha: float) -> void:
 	var dir := (finish - start).normalized()
@@ -1153,6 +1423,8 @@ func _status_short_label(status_id: String) -> String:
 		_: return status_id.left(1)
 
 func _draw_foreground(rect: Rect2) -> void:
+	if panel_backdrop:
+		return
 	var bottom_fog := Color(0.90, 0.84, 0.70, 0.13 + sin(pulse * 0.7) * 0.025)
 	_draw_soft_band(Rect2(rect.position + Vector2(0.0, rect.size.y * 0.78), Vector2(rect.size.x, 40.0)), bottom_fog)
 	_draw_stage_foreground_pressure(rect)
@@ -1204,6 +1476,13 @@ func _draw_frame(rect: Rect2) -> void:
 	draw_rect(rect.grow(-3.0), Color(0.0, 0.0, 0.0, 0.28), false, 1.0)
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.08)), Color(0.0, 0.0, 0.0, 0.22), true)
 	draw_rect(Rect2(rect.position + Vector2(0, rect.size.y * 0.86), Vector2(rect.size.x, rect.size.y * 0.14)), Color(0.0, 0.0, 0.0, 0.20), true)
+
+func _draw_ellipse_ring(center: Vector2, radius: Vector2, color: Color, width: float) -> void:
+	var points := PackedVector2Array()
+	for i in range(49):
+		var angle := TAU * float(i) / 48.0
+		points.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+	draw_polyline(points, color, width, true)
 
 func _draw_soft_band(rect: Rect2, color: Color) -> void:
 	var points := PackedVector2Array([
@@ -1271,7 +1550,7 @@ func _event_intensity() -> float:
 	if event_kind != "damage":
 		return 0.0
 	var amount_ratio := float(maxi(0, event_amount)) / float(maxi(1, HEAVY_DAMAGE_THRESHOLD))
-	return clampf(0.62 + amount_ratio * 0.50, 0.62, 1.34)
+	return clampf(0.45 + amount_ratio * 0.42, 0.45, 1.05)
 
 func _is_heavy_hit() -> bool:
 	return event_kind == "phase" or event_kind == "stun" or (event_kind == "damage" and event_amount >= HEAVY_DAMAGE_THRESHOLD)
