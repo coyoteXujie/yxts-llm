@@ -1891,12 +1891,10 @@ func _spawn_npc(npc_data: Dictionary) -> void:
 		npc_data["map_actor_scale"] = get_actor_depth_scale(world_position) * LOCAL_NPC_SCALE
 		npc_data["stage_actor"] = true
 		npc_data["stage_facing_side"] = get_stage_actor_facing_side(world_position)
-		var anchor := get_stage_lane_anchor(world_position)
-		if not anchor.is_empty():
-			npc_data["stage_lane_y"] = float(anchor.get("lane_y", world_position.y))
-			npc_data["stage_lane_offset_y"] = float(anchor.get("offset_y", 0.0))
-			npc_data["stage_lane_strength"] = float(anchor.get("strength", 0.0))
-			npc_data["stage_lane_index"] = int(anchor.get("index", -1))
+		# 车道吸附已停用：_stage_play_lane_centers() 用的是 0.48~0.95 的整幅
+		# 舞台高度比例，其中上方两条车道落在「画好的屋顶」上，NPC 会被吸到
+		# 半空/招牌上。NPC 的 Y 现在由 _band_anchor() 统一约束在街面带上。
+		npc_data["stage_lane_strength"] = 0.0
 	var actor: Node = NPC_SCRIPT.new()
 	add_child(actor)
 	actor.setup(npc_data, tile_size)
@@ -2273,10 +2271,10 @@ func _street_center_tile() -> Vector2i:
 ## 因此所有人沿入口所在的那条街，按若干深度车道 + 横向街位落点，
 ## y 偏移控制在 ±4 格内（约 ±190px），保证脚底踩在同一片地面上。
 const STREET_SLOTS := [
-	Vector2i(-3, 1), Vector2i(2, -2), Vector2i(-8, -1), Vector2i(7, 1),
-	Vector2i(-11, -2), Vector2i(11, -1), Vector2i(-5, 3), Vector2i(5, 3),
-	Vector2i(0, -3), Vector2i(-13, 0), Vector2i(13, 1), Vector2i(-1, 2),
-	Vector2i(9, -3), Vector2i(-9, 3), Vector2i(4, -1), Vector2i(-6, -2)
+	Vector2i(-3, 0), Vector2i(2, 2), Vector2i(-8, 1), Vector2i(7, 0),
+	Vector2i(-11, 2), Vector2i(11, 1), Vector2i(-5, 2), Vector2i(5, 1),
+	Vector2i(0, 0), Vector2i(-13, 1), Vector2i(13, 0), Vector2i(-1, 2),
+	Vector2i(9, 2), Vector2i(-9, 0), Vector2i(4, 1), Vector2i(-6, 2)
 ]
 
 func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:
@@ -2306,10 +2304,14 @@ func _civilian_anchor(index: int) -> Vector2i:
 	return _band_anchor(index + 7, 3)
 
 func _claim_local_npc_tile(preferred: Vector2i, npc_id: int, index: int) -> Vector2i:
+	# 螺旋搜索半径最多 4 格：超过这个距离的替代点会把人甩出「画好的那条街」，
+	# 直接表现为 NPC 站在屋檐/招牌上（浮空）。
 	for min_spacing in LOCAL_NPC_SPACING_STEPS:
-		for radius in range(0, 16):
+		for radius in range(0, 5):
 			var candidates := _ring_candidates(preferred, radius, npc_id + index * 23)
 			for tile in candidates:
+				if absi(tile.y - preferred.y) > 3:
+					continue
 				if is_tile_walkable(tile) and _is_local_npc_tile_clear(tile, min_spacing) and not _is_near_entry_tile(tile):
 					occupied_npc_tiles.append(tile)
 					return tile

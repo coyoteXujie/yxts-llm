@@ -28,16 +28,27 @@ var sprite_rim_base_scale := Vector2.ONE
 var sprite_base_position := Vector2.ZERO
 var sprite_outline_base_position := Vector2.ZERO
 var sprite_rim_base_position := Vector2.ZERO
+## 立绘脚底 / 头顶在工作区中的 y 坐标（由 _refresh_sprite_asset 计算）
+var sprite_foot_offset := 26.0
+var sprite_head_offset := -100.0
 var visual_update_accumulator := 0.0
 
 const USE_FULL_SPRITES_ON_MAP := true
 const MAP_ACTOR_SCALE := 0.92
+## 立绘自带完整画面，任何「火柴人」式的关节线叠在插画上都会糊成一团，
+## 因此默认关闭所有叠在立绘上方的线条装饰，只保留地面接触与氛围元素。
+const STAGE_LINE_ART_OVERLAY_ENABLED := false
+## NPC 与主角使用同一套透视压缩系数，避免同一景深处 NPC 比主角大一圈
+const NPC_STAGE_SCALE := StageVisualProfile.STAGE_ACTOR_SCALE
+const NPC_SPRITE_MIN_SCALE := 1.06
+const NPC_SPRITE_MAX_SCALE := 1.62
+const NPC_MAX_HEIGHT_RATIO := 1.06
 const BASE_SPRITE_HEIGHT := StageVisualProfile.STAGE_SIDE_VIEW_NPC_BASE_HEIGHT
 const BASE_SPRITE_WIDTH := StageVisualProfile.STAGE_SIDE_VIEW_NPC_BASE_WIDTH
-const MASTER_SPRITE_HEIGHT := StageVisualProfile.STAGE_SIDE_VIEW_NPC_MASTER_HEIGHT
-const MASTER_SPRITE_WIDTH := StageVisualProfile.STAGE_SIDE_VIEW_NPC_MASTER_WIDTH
-const ENEMY_SPRITE_HEIGHT := StageVisualProfile.STAGE_SIDE_VIEW_NPC_ENEMY_HEIGHT
-const ENEMY_SPRITE_WIDTH := StageVisualProfile.STAGE_SIDE_VIEW_NPC_ENEMY_WIDTH
+const MASTER_SPRITE_HEIGHT := StageVisualProfile.STAGE_SIDE_VIEW_NPC_BASE_HEIGHT * 1.06
+const MASTER_SPRITE_WIDTH := StageVisualProfile.STAGE_SIDE_VIEW_NPC_BASE_WIDTH * 1.06
+const ENEMY_SPRITE_HEIGHT := StageVisualProfile.STAGE_SIDE_VIEW_NPC_BASE_HEIGHT * 1.04
+const ENEMY_SPRITE_WIDTH := StageVisualProfile.STAGE_SIDE_VIEW_NPC_BASE_WIDTH * 1.04
 const STAGE_PRESENCE_SCALE := StageVisualProfile.NPC_STAGE_ACTOR_SCALE
 const STAGE_BASE_SPRITE_WIDTH := StageVisualProfile.STAGE_SIDE_VIEW_NPC_STAGE_BASE_WIDTH
 const STAGE_MASTER_SPRITE_WIDTH := StageVisualProfile.STAGE_SIDE_VIEW_NPC_STAGE_MASTER_WIDTH
@@ -90,6 +101,8 @@ func setup(new_data: Dictionary, new_tile_size: int) -> void:
 	_refresh_label_visibility()
 	_refresh_sprite_asset()
 	queue_redraw()
+	if OS.has_environment("YCTS_NPC_DEBUG"):
+		print("[NPC] ", str(data.get("name", "?")), " pos=", position, " sprite=", using_sprite_asset, " stage=", _is_stage_actor(), " map_scale=%.3f" % _map_actor_scale())
 
 func _ready() -> void:
 	set_process(true)
@@ -256,8 +269,8 @@ func _visual_offset() -> Vector2:
 func _map_actor_scale() -> float:
 	var value := float(data.get("map_actor_scale", 1.0))
 	if _is_stage_actor():
-		var scale := value * STAGE_PRESENCE_SCALE * _stage_actor_scale_bias()
-		return clampf(scale, STAGE_SPRITE_MIN_SCALE, STAGE_SPRITE_MAX_SCALE)
+		var scale := value * NPC_STAGE_SCALE * _stage_actor_scale_bias()
+		return clampf(scale, NPC_SPRITE_MIN_SCALE, NPC_SPRITE_MAX_SCALE)
 	return clampf(value, 0.55, 1.25)
 
 func _stage_actor_scale_bias() -> float:
@@ -286,6 +299,23 @@ func _stage_facing_side() -> float:
 		return -1.0 if side < 0.0 else 1.0
 	return -1.0 if int(data.get("id", 0)) % 2 == 0 else 1.0
 
+func _sprite_variant_tint() -> Color:
+	# 同名立绘被多个 NPC 复用时，用稳定的冷暖/明度偏移区分开，
+	# 否则一条街上会出现三四个一模一样的「蓝衣剑客」。
+	var key := str(data.get("id", 0)) + "|" + str(data.get("name", ""))
+	var h := 0
+	for i in range(key.length()):
+		h = (h * 131 + key.unicode_at(i)) % 100003
+	var warm := float(h % 97) / 96.0 - 0.5
+	var bright := float((h / 97) % 89) / 88.0 - 0.5
+	var lift := 1.0 + bright * 0.16
+	return Color(
+		clampf(lift * (1.0 + warm * 0.10), 0.78, 1.22),
+		clampf(lift, 0.78, 1.22),
+		clampf(lift * (1.0 - warm * 0.10), 0.78, 1.22),
+		1.0
+	)
+
 func _refresh_sprite_asset() -> void:
 	if not bool(data.get("use_map_sprite", USE_FULL_SPRITES_ON_MAP)):
 		_clear_sprite_asset()
@@ -303,7 +333,7 @@ func _refresh_sprite_asset() -> void:
 		sprite_outline_node.centered = true
 		sprite_outline_node.z_index = 1
 		sprite_outline_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		sprite_outline_node.modulate = Color(0.02, 0.018, 0.014, 0.62)
+		sprite_outline_node.modulate = Color(0.10, 0.075, 0.055, 0.42)
 		add_child(sprite_outline_node)
 	if sprite_node == null:
 		sprite_node = Sprite2D.new()
@@ -369,6 +399,9 @@ func _refresh_sprite_asset() -> void:
 	sprite_outline_node.texture = texture
 	sprite_node.texture = texture
 	sprite_rim_node.texture = texture
+	# 同名立绘被多个 NPC 复用时，用稳定的色相/明度偏移区分开，
+	# 否则一条街上会出现三四个一模一样的「蓝衣剑客」。
+	sprite_node.modulate = _sprite_variant_tint()
 	var texture_size: Vector2 = texture.get_size()
 	var target_height := BASE_SPRITE_HEIGHT
 	var target_width := BASE_SPRITE_WIDTH
@@ -395,8 +428,9 @@ func _refresh_sprite_asset() -> void:
 	target_height *= map_scale
 	target_width *= map_scale
 	var factor: float = min(target_height / max(texture_size.y, 1.0), target_width / max(texture_size.x, 1.0))
-	sprite_outline_base_scale = Vector2.ONE * factor * 1.05
-	sprite_outline_base_position = Vector2(0, -9 * map_scale + 1.4)
+	var drawn_size := texture_size * factor
+	sprite_outline_base_scale = Vector2.ONE * factor * 1.016
+	sprite_outline_base_position = Vector2(0, -9 * map_scale + 0.6)
 	sprite_outline_node.scale = sprite_outline_base_scale
 	sprite_outline_node.position = sprite_outline_base_position
 	sprite_outline_node.visible = true
@@ -405,8 +439,12 @@ func _refresh_sprite_asset() -> void:
 	sprite_node.scale = sprite_base_scale
 	sprite_node.position = sprite_base_position
 	sprite_node.visible = true
-	sprite_rim_base_scale = Vector2.ONE * factor * 1.015
-	sprite_rim_base_position = Vector2(1.4 * map_scale, -10.2 * map_scale)
+	# 立绘脚底在工作区里的绝对 y（供阴影/地面标记对齐，避免人物浮空）
+	sprite_foot_offset = sprite_base_position.y + drawn_size.y * 0.5
+	# 立绘头顶，用于把名字牌稳定压在头顶上方
+	sprite_head_offset = sprite_base_position.y - drawn_size.y * 0.5
+	sprite_rim_base_scale = Vector2.ONE * factor * 1.006
+	sprite_rim_base_position = Vector2(0.8 * map_scale, -9.8 * map_scale)
 	sprite_rim_node.scale = sprite_rim_base_scale
 	sprite_rim_node.position = sprite_rim_base_position
 	sprite_rim_node.modulate = Color(rim_color.r, rim_color.g, rim_color.b, STAGE_RIM_ALPHA)
@@ -414,7 +452,7 @@ func _refresh_sprite_asset() -> void:
 	using_sprite_asset = true
 	if name_label != null:
 		name_label.z_index = 8
-		name_label.position = Vector2(-58, -100 * map_scale)
+		name_label.position = Vector2(-58, sprite_head_offset - 26.0)
 	_update_sprite_motion()
 
 func _stage_sprite_width_allowance(texture_size: Vector2) -> float:
@@ -460,29 +498,31 @@ func _draw() -> void:
 	if using_sprite_asset:
 		var map_scale := _map_actor_scale()
 		var lane_offset := _stage_lane_visual_offset()
-		_draw_ground_marker(accent, lane_offset)
-		_draw_actor_shadow(Vector2(3, 25 * map_scale + lane_offset * 0.82), Vector2(23.0 * map_scale, 6.8 * map_scale), 0.96)
-		_draw_stage_ground_lock(accent, map_scale, lane_offset)
-		_draw_contact_light(accent, map_scale, lane_offset)
-		_draw_stage_foot_anchors(accent, map_scale, lane_offset)
-		_draw_stage_weight_shift(accent, map_scale, lane_offset)
+		var foot_y := sprite_foot_offset + lane_offset * 0.55
+		_draw_ground_marker(accent, foot_y)
+		_draw_actor_shadow(Vector2(2.5 * map_scale, foot_y), Vector2(24.0 * map_scale, 7.0 * map_scale), 1.0)
+		_draw_contact_light(accent, map_scale, foot_y)
 		_draw_aura(appearance, accent)
-		_draw_stage_identity_cues(appearance, accent, map_scale)
-		_draw_stage_activity_cue(accent, map_scale)
-		_draw_stage_idle_gesture_cue(accent, map_scale)
+		if STAGE_LINE_ART_OVERLAY_ENABLED:
+			_draw_stage_ground_lock(accent, map_scale, lane_offset)
+			_draw_stage_foot_anchors(accent, map_scale, lane_offset)
+			_draw_stage_weight_shift(accent, map_scale, lane_offset)
+			_draw_stage_identity_cues(appearance, accent, map_scale)
+			_draw_stage_activity_cue(accent, map_scale)
+			_draw_stage_idle_gesture_cue(accent, map_scale)
 		if highlighted:
-			draw_arc(Vector2.ZERO, 32.0 * map_scale, 0.0, TAU, 48, Color(0.95, 0.74, 0.28, 0.95), 2.4)
-			draw_circle(Vector2(0, 31 * map_scale), 3.0, Color(0.95, 0.74, 0.28, 0.95))
+			draw_arc(Vector2(0, foot_y - 6.0), 32.0 * map_scale, 0.0, TAU, 48, Color(0.95, 0.74, 0.28, 0.95), 2.4)
+			draw_circle(Vector2(0, foot_y), 3.0, Color(0.95, 0.74, 0.28, 0.95))
 		if is_active_quest_target():
-			_draw_quest_indicator(map_scale)
+			_draw_quest_indicator(map_scale, sprite_head_offset - 14.0)
 		return
 
 	var skin := _color(appearance.get("skin", [0.84, 0.68, 0.52]), Color(0.84, 0.68, 0.52))
 	var scale := _build_scale(str(appearance.get("build", "standard"))) * MAP_ACTOR_SCALE * _map_actor_scale()
 
-	_draw_ground_marker(accent)
+	_draw_ground_marker(accent, 26.0 * _map_actor_scale(), -50.0 * _map_actor_scale())
 	_draw_actor_shadow(Vector2(3, 20 * MAP_ACTOR_SCALE), Vector2(17.0 * max(scale.x, 1.0), 5.0 * max(scale.y, 0.9)), 0.82)
-	_draw_contact_light(accent, _map_actor_scale())
+	_draw_contact_light(accent, _map_actor_scale(), 27.0 * _map_actor_scale())
 
 	draw_set_transform(Vector2.ZERO, 0.0, scale)
 	_draw_aura(appearance, accent)
@@ -504,7 +544,7 @@ func _draw() -> void:
 	if is_active_quest_target():
 		_draw_quest_indicator(1.0)
 
-func _draw_ground_marker(accent: Color, lane_offset_y: float = 0.0) -> void:
+func _draw_ground_marker(accent: Color, foot_y: float, head_y: float = 0.0) -> void:
 	var map_scale := _map_actor_scale()
 	var npc_id := int(data.get("id", 0))
 	var pulse := 0.5 + 0.5 * sin(visual_phase + float(npc_id % 17) * 0.37)
@@ -516,16 +556,17 @@ func _draw_ground_marker(accent: Color, lane_offset_y: float = 0.0) -> void:
 		color = Color(accent.r, accent.g, accent.b, 0.27 + pulse * 0.08)
 	elif is_enemy():
 		color = Color(0.76, 0.12, 0.09, 0.27 + pulse * 0.08)
-	_draw_ellipse(Vector2(0, 26 * map_scale + lane_offset_y * 0.70), marker_radius, color)
+	_draw_ellipse(Vector2(0, foot_y), marker_radius, color)
 	if bool(data.get("has_quests", false)):
-		var quest_pos := Vector2(17 * map_scale, -50 * map_scale)
+		# 任务提示点必须压在头顶正上方：立绘模式下用真实头顶点，符号模式下沿用旧偏移。
+		var quest_pos := Vector2(0.0, head_y - 10.0) if head_y < 0.0 else Vector2(17 * map_scale, -50 * map_scale)
 		draw_arc(quest_pos, 6.0 + pulse * 3.5, 0.0, TAU, 24, Color(0.98, 0.78, 0.28, 0.30 + pulse * 0.22), 1.2)
 		draw_circle(quest_pos, 3.6 + pulse * 0.8, Color(0.98, 0.78, 0.28, 0.92))
 
-func _draw_quest_indicator(map_scale: float) -> void:
+func _draw_quest_indicator(map_scale: float, head_y: float = 0.0) -> void:
 	# 任务目标NPC头顶标记：四角星（墨砚形）
 	var pulse := 0.5 + 0.5 * sin(visual_phase * 1.5)
-	var y := -72 * map_scale
+	var y := head_y if head_y < 0.0 else -72.0 * map_scale
 	var size := 6.0 * map_scale * (1.0 + pulse * 0.15)
 	# 外圈光晕
 	draw_circle(Vector2(0, y), size * 1.8, Color(0.95, 0.72, 0.22, 0.18 + pulse * 0.12))
@@ -597,9 +638,9 @@ func _draw_actor_shadow(center: Vector2, radius: Vector2, strength: float) -> vo
 	var noon_factor := clampf(1.0 - absf(hour - 12.0) / 8.0, 0.0, 1.0)
 	var stretch := 1.0 + (1.0 - noon_factor) * 0.38
 	var offset := Vector2(5.0 + (12.0 - hour) * 0.38, 1.8)
-	_draw_ellipse(center + offset, Vector2(radius.x * stretch, radius.y * 1.10), Color(0.0, 0.0, 0.0, 0.070 * strength))
-	_draw_ellipse(center + Vector2(1.5, 0.5), radius, Color(0.0, 0.0, 0.0, 0.18 * strength))
-	_draw_ellipse(center, radius * Vector2(0.58, 0.48), Color(0.0, 0.0, 0.0, 0.13 * strength))
+	_draw_ellipse(center + offset, Vector2(radius.x * stretch, radius.y * 1.10), Color(0.0, 0.0, 0.0, 0.115 * strength))
+	_draw_ellipse(center + Vector2(1.5, 0.5), radius, Color(0.0, 0.0, 0.0, 0.30 * strength))
+	_draw_ellipse(center, radius * Vector2(0.58, 0.48), Color(0.0, 0.0, 0.0, 0.24 * strength))
 
 func _draw_stage_ground_lock(accent: Color, map_scale: float, lane_offset_y: float = 0.0) -> void:
 	if not _is_stage_actor():
@@ -669,7 +710,7 @@ func _draw_stage_weight_shift(accent: Color, map_scale: float, lane_offset_y: fl
 func _update_stage_pose_line(phase: float, wave: float, stage_motion: float, lane_offset_y: float = 0.0) -> void:
 	if stage_pose_line_node == null:
 		return
-	if not using_sprite_asset or not _is_stage_actor():
+	if not using_sprite_asset or not _is_stage_actor() or not STAGE_LINE_ART_OVERLAY_ENABLED:
 		stage_pose_line_node.visible = false
 		_hide_stage_pose_aux_lines()
 		return
@@ -1074,7 +1115,7 @@ func _stage_role_color(accent: Color) -> Color:
 		return Color(1.0, 0.76, 0.24)
 	return accent.lightened(0.12)
 
-func _draw_contact_light(accent: Color, map_scale: float, lane_offset_y: float = 0.0) -> void:
+func _draw_contact_light(accent: Color, map_scale: float, foot_y: float) -> void:
 	var npc_id := int(data.get("id", 0))
 	var pulse := 0.5 + sin(visual_phase * 1.4 + float(npc_id % 23) * 0.27) * 0.5
 	var alpha := CONTACT_GLOW_ALPHA * (0.60 + pulse * 0.24)
@@ -1082,8 +1123,8 @@ func _draw_contact_light(accent: Color, map_scale: float, lane_offset_y: float =
 		accent = Color(0.82, 0.13, 0.08)
 	elif is_master():
 		alpha *= 1.18
-	_draw_ellipse(Vector2(1.5 * map_scale, 27.0 * map_scale + lane_offset_y * 0.82), Vector2(26.0 * map_scale, 6.5 * map_scale), Color(accent.r, accent.g, accent.b, alpha))
-	_draw_ellipse(Vector2(0.0, 28.5 * map_scale + lane_offset_y * 0.82), Vector2(14.0 * map_scale, 3.2 * map_scale), Color(1.0, 0.82, 0.44, alpha * 0.42))
+	_draw_ellipse(Vector2(1.5 * map_scale, foot_y - 1.0 * map_scale), Vector2(26.0 * map_scale, 6.5 * map_scale), Color(accent.r, accent.g, accent.b, alpha))
+	_draw_ellipse(Vector2(0.0, foot_y + 0.6 * map_scale), Vector2(14.0 * map_scale, 3.2 * map_scale), Color(1.0, 0.82, 0.44, alpha * 0.42))
 
 func _draw_legs(outfit: String, secondary: Color, ink: Color) -> void:
 	if outfit == "flowing_hanfu" or outfit == "daoist_robe" or outfit == "fur_robe":

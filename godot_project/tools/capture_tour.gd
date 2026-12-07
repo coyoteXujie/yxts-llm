@@ -36,6 +36,19 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	call_deferred("_run")
 
+func _find_title_panel(node: Node) -> Node:
+	if node == null:
+		return null
+	if node.get_class() == "Control" and node.get_script() != null:
+		var script_path := str(node.get_script().resource_path)
+		if script_path.ends_with("region_title_panel.gd"):
+			return node
+	for child in node.get_children():
+		var found := _find_title_panel(child)
+		if found != null:
+			return found
+	return null
+
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -44,6 +57,17 @@ func _shot(name: String) -> void:
 		var path := "%s/%s.png" % [out_dir, name]
 		img.save_png(path)
 		print("[SHOT] ", path, " ", img.get_width(), "x", img.get_height())
+
+## 截图巡览用：造一个自带货品的掌柜，方便检查商店面板布局
+func _demo_shop_npc() -> Dictionary:
+	return {
+		"name": "掌柜",
+		"shop_name": "杂货铺",
+		"shop_id": "general",
+		"shop_type": "general",
+		"region_id": GameState.current_region_id,
+		"sell_items": ["item_baozi", "item_wine", "item_yao", "item_dan", "item_sword", "item_blade", "item_cloth"]
+	}
 
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
@@ -96,7 +120,10 @@ func _exec(step: String) -> void:
 	elif step.begins_with("panel:"):
 		var pname := step.substr(6)
 		if PanelManager.has_panel(pname):
-			PanelManager.open_panel(pname)
+			var payload := {}
+			if pname == "shop":
+				payload = {"npc": _demo_shop_npc()}
+			PanelManager.open_panel(pname, payload)
 			await _wait(1.0)
 			await _shot(pname)
 		else:
@@ -122,6 +149,63 @@ func _exec(step: String) -> void:
 		await _wait(float(step.substr(5)))
 	elif step.begins_with("shot:"):
 		await _shot(step.substr(5))
+	elif step.begins_with("title"):
+		# 自测：强制触发区域标题浮现（正常由 hud 在切换区域时调用）
+		var title_node: Node = _find_title_panel(_main())
+		print("[TITLE] found=", title_node, " size=", (title_node.size if title_node != null else Vector2.ZERO))
+		# explore 步骤会把 hud 整个关掉，标题面板挂在 hud 下，测试时先把父链重新显示出来
+		var walk: Node = title_node
+		while walk != null:
+			if walk is CanvasItem:
+				(walk as CanvasItem).visible = true
+			elif walk is CanvasLayer:
+				(walk as CanvasLayer).visible = true
+			walk = walk.get_parent()
+		if title_node != null:
+			title_node.call("show_title", "平安镇", "城镇  ·  安宁")
+			await _wait(0.7)
+			print("[TITLE] vis_tree=", (title_node as CanvasItem).is_visible_in_tree(), " mod=", (title_node as Control).modulate, " card=", title_node.get("_card_alpha"), " stroke=", title_node.get("_stroke_progress"), " lbl=", str(title_node.get("_title_label")), " lblpos=", str((title_node.get("_title_label") as Control).global_position), " lblsize=", str((title_node.get("_title_label") as Control).size))
+			await _shot("title_in")
+			await _wait(1.4)
+			await _shot("title_hold")
+	elif step == "combatflow":
+		var mm5: Node = _main()
+		var cs: Node = SystemManager.get_system("combat")
+		var enemy := {"name": "山贼", "level": 1, "hp": 30, "max_hp": 30, "mp": 0, "max_mp": 0,
+			"attack": 4, "defense": 1, "damage": 4, "money": 12, "exp_reward": 25}
+		mm5.call("_start_combat_from_data", enemy)
+		await _wait(1.0)
+		await _shot("combat_start")
+		var rounds := 0
+		while rounds < 20:
+			if GameState.mode != GameState.Mode.COMBAT:
+				print("[FLOW] combat ended after ", rounds, " rounds")
+				break
+			cs.call("player_attack", "normal")
+			rounds += 1
+			var snap: Dictionary = cs.call("snapshot")
+			var en: Dictionary = snap.get("enemy", {})
+			print("[FLOW] r", rounds, " enemy_hp=", en.get("hp"), " log=", str(snap.get("log", [])[-1] if snap.get("log", []).size() > 0 else ""))
+			await _wait(0.35)
+		await _wait(1.2)
+		print("[FLOW] mode=", GameState.mode, " level=", GameState.player.get("level"), " exp=", GameState.player.get("exp"), " money=", GameState.player.get("money"))
+		await _shot("combat_after")
+	elif step == "talk":
+		var mm4: Node = _main()
+		var la4: Node = mm4.get("local_area") if mm4 != null else null
+		var pl4: Node = mm4.get("player_actor") if mm4 != null else null
+		if la4 != null and pl4 != null and la4.has_method("get_nearest_npc"):
+			var nearest: Node = la4.call("get_nearest_npc", (pl4 as Node2D).position, 900.0, false)
+			if nearest != null:
+				var nd: Dictionary = nearest.get("data")
+				print("[TALK] nearest=", str(nd.get("name", "?")))
+				var itr: Node = SystemManager.get_system("interaction")
+				if itr != null:
+					itr.call("_open_dialogue", nd)
+					await _wait(1.0)
+					await _shot("dialogue_talk")
+			else:
+				print("[TALK] no npc found")
 	elif step == "probe":
 		var mm3: Node = _main()
 		var la3: Node = mm3.get("local_area") if mm3 != null else null
@@ -143,6 +227,39 @@ func _exec(step: String) -> void:
 					print("[PROBE] marker at ", str((n as Node2D).position))
 		await _wait(0.5)
 		await _shot("probe")
+	elif step.begins_with("hide_script:"):
+		var want := step.split(":", true, 1)[1]
+		var hidden := 0
+		var stack: Array[Node] = [get_tree().root]
+		while not stack.is_empty():
+			var node: Node = stack.pop_back()
+			stack.append_array(node.get_children())
+			var scr: Script = node.get_script() as Script
+			if scr != null and scr.resource_path.get_file() == want:
+				if node is CanvasItem:
+					(node as CanvasItem).visible = false
+					hidden += 1
+		print("[HIDE_SCRIPT] ", want, " hidden=", hidden)
+		await _wait(0.4)
+		await _shot("hide_" + want.replace(".gd", ""))
+	elif step.begins_with("hide"):
+		var mm6: Node = _main()
+		var la6: Node = mm6.get("local_area") if mm6 != null else null
+		if la6 != null:
+			var idx := 0
+			for child in la6.get_children():
+				var ci := child as CanvasItem
+				if ci == null:
+					continue
+				var script_path := ""
+				var scr: Script = ci.get_script() as Script
+				if scr != null:
+					script_path = scr.resource_path.get_file()
+				print("[HIDE] ", idx, " ", ci.get_class(), " ", script_path, " z=", ci.z_index)
+				ci.visible = false
+				idx += 1
+		await _wait(0.4)
+		await _shot(step)
 	elif step == "zlayer":
 		var mm2: Node = _main()
 		var la2: Node = mm2.get("local_area") if mm2 != null else null
