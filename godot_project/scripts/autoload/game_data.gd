@@ -1297,13 +1297,20 @@ func get_npc_sprite_path(npc_name: String) -> String:
 	var direct_path := str(npc_sprite_assets.get(npc_name, ""))
 	if not direct_path.is_empty():
 		return direct_path
-	return _fallback_npc_asset_path(npc_name, NPC_SPRITE_FALLBACK_BY_PRESET)
+	var fallback := _fallback_npc_asset_path(npc_name, NPC_SPRITE_FALLBACK_BY_PRESET)
+	if not fallback.is_empty():
+		return fallback
+	# 非登记 NPC（野怪/临时敌人）也给出通用立绘，避免出现纯色色块
+	return str(NPC_SPRITE_FALLBACK_BY_PRESET.get("default", ""))
 
 func get_npc_portrait_path(npc_name: String) -> String:
 	var direct_path := str(npc_portrait_assets.get(npc_name, ""))
 	if not direct_path.is_empty():
 		return direct_path
-	return _fallback_npc_asset_path(npc_name, NPC_PORTRAIT_FALLBACK_BY_PRESET)
+	var fallback := _fallback_npc_asset_path(npc_name, NPC_PORTRAIT_FALLBACK_BY_PRESET)
+	if not fallback.is_empty():
+		return fallback
+	return str(NPC_PORTRAIT_FALLBACK_BY_PRESET.get("default", ""))
 
 func _fallback_npc_asset_path(npc_name: String, mapping: Dictionary) -> String:
 	var npc := get_npc_by_name(npc_name)

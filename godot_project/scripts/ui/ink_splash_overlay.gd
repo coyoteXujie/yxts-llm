@@ -15,7 +15,7 @@ func _ready() -> void:
 	_shader_mat.shader = SPLASH_SHADER
 	material = _shader_mat
 	# 全屏
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	color = Color.WHITE  # 初始白色，shader覆盖
 
 func start_splash() -> void:

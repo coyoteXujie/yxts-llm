@@ -2,7 +2,7 @@ extends Node2D
 ## 主控制脚本 — 模块加载器
 ## 职责仅限：游戏对象创建、系统/面板注册、输入路由、生命周期桥接
 
-const HUD_ALPHA_OPEN := 0.30
+const HUD_ALPHA_OPEN := 0.0
 const HUD_ALPHA_CLOSED := 1.0
 
 var _onboarding_shown: Dictionary = {}
@@ -84,6 +84,9 @@ func _ready() -> void:
 
 	SystemManager.init_all()
 
+	# 战斗面板 ↔ 战斗系统 接线（必须在系统注册之后，否则 get_system 返回 null）
+	_wire_combat_panel()
+
 	# 桥接：为 InteractionManager 注入运行时节点引用
 	var interaction: Node = SystemManager.get_system("interaction")
 	if interaction != null and interaction.has_method("setup_references"):
@@ -106,6 +109,8 @@ func _ready() -> void:
 	EventBus.mode_changed.connect(_on_mode_changed_bgm)
 	EventBus.mode_changed.connect(_on_mode_changed_hud)
 	PanelManager.panel_opened.connect(_on_panel_opened_onboarding)
+	PanelManager.panel_opened.connect(func(_n): _refresh_hud_visibility())
+	PanelManager.panel_closed.connect(_on_any_panel_closed)
 	EventBus.dialogue_requested.connect(func(npc): PanelManager.open_panel("dialogue", {"npc": npc}))
 	EventBus.combat_requested.connect(_start_combat_from_data)
 	EventBus.shop_requested.connect(func(npc): PanelManager.open_panel("shop", {"npc": npc}))
@@ -280,22 +285,35 @@ func _on_mode_changed_bgm(next_mode: int) -> void:
 		GameState.Mode.EXPLORE:
 			AudioManager.play_bgm("explore", 0.5)
 
-## HUD 透明度：面板打开时半透明
-func _on_mode_changed_hud(next_mode: int) -> void:
+## HUD 可见度：由「是否有面板打开」+ 当前模式共同决定
+## 之前只监听 mode_changed，导致面板关闭后 HUD 永久残留半透明（几乎看不清）
+func _refresh_hud_visibility() -> void:
 	var hud_node: Node = _hud_node()
 	if hud_node == null:
 		return
-	# 判断当前模式是否需要半透明HUD
-	var overlay_modes := [
+	var c := hud_node as Control
+	if c == null:
+		return
+	var blocking_modes := [
+		GameState.Mode.MENU, GameState.Mode.CHARACTER_CREATION, GameState.Mode.COMBAT,
 		GameState.Mode.INVENTORY, GameState.Mode.JOURNAL, GameState.Mode.SHOP,
 		GameState.Mode.CULTIVATION, GameState.Mode.FORGE, GameState.Mode.MAP,
 		GameState.Mode.SECT, GameState.Mode.ACHIEVEMENT, GameState.Mode.PET,
-		GameState.Mode.DIALOGUE, GameState.Mode.COMBAT, GameState.Mode.MENU
+		GameState.Mode.DIALOGUE
 	]
-	var mode_is_overlay := overlay_modes.has(next_mode)
-	var target := HUD_ALPHA_OPEN if mode_is_overlay else HUD_ALPHA_CLOSED
-	var tween := hud_node.create_tween()
-	tween.tween_property(hud_node, "modulate:a", target, 0.15).set_ease(Tween.EASE_OUT)
+	var hidden := PanelManager.has_open_panel() or blocking_modes.has(GameState.mode)
+	var target: float = HUD_ALPHA_OPEN if hidden else HUD_ALPHA_CLOSED
+	if is_equal_approx(c.modulate.a, target):
+		return
+	var tween := c.create_tween()
+	tween.tween_property(c, "modulate:a", target, 0.15).set_ease(Tween.EASE_OUT)
+
+func _on_mode_changed_hud(_next_mode: int) -> void:
+	_refresh_hud_visibility()
+
+## 任何面板关闭后：重新评估 HUD 可见度
+func _on_any_panel_closed(_panel_name: String) -> void:
+	_refresh_hud_visibility()
 
 ## 新手引导：首次打开面板时弹出工具提示
 func _on_panel_opened_onboarding(panel_name: String) -> void:
@@ -319,6 +337,15 @@ func _on_panel_opened_onboarding(panel_name: String) -> void:
 func _on_map_target_changed(region_id: String) -> void:
 	if world_map != null:
 		world_map.call("set_target_region", region_id)
+
+## 战斗面板与战斗系统接线（系统注册完成后调用）
+func _wire_combat_panel() -> void:
+	var combat_panel: Node = PanelManager.get_panel("combat")
+	var combat_sys: Node = SystemManager.get_system("combat")
+	if combat_panel == null or combat_sys == null:
+		return
+	if combat_panel.has_method("set_combat_system"):
+		combat_panel.call("set_combat_system", combat_sys)
 
 func _update_current_region() -> void:
 	var tile: Vector2i = active_map.world_to_tile(player_actor.position)
@@ -390,11 +417,7 @@ func _setup_ui_layers() -> void:
 		ui_layer.add_child(panel)
 		PanelManager.register_panel(panel_name, panel)
 
-	# 战斗面板需要额外引用
-	var combat_panel: Node = PanelManager.get_panel("combat")
-	var combat_sys: Node = SystemManager.get_system("combat")
-	if combat_panel != null and combat_panel.has_method("set_combat_system") and combat_sys != null:
-		combat_panel.call("set_combat_system", combat_sys)
+	# 战斗面板的系统引用在 _wire_combat_panel() 中完成（此时系统尚未注册）
 
 	# 面板信号连接
 	var main_menu: Node = PanelManager.get_panel("main_menu")

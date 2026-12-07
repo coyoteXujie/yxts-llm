@@ -13,7 +13,7 @@ var skills_label: RichTextLabel
 var container: PanelContainer
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	EventBus.sect_changed.connect(_on_sect_changed)

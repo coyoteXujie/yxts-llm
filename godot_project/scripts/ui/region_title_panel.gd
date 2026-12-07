@@ -18,7 +18,7 @@ var _ink_overlay: ColorRect
 var _tween: Tween
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
 	hide()
@@ -26,7 +26,7 @@ func _ready() -> void:
 func _build() -> void:
 	# 水墨幕布（从中心扩散的墨色）
 	_ink_overlay = ColorRect.new()
-	_ink_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ink_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ink_overlay.material = ShaderMaterial.new()
 	_ink_overlay.material.shader = preload("res://shaders/ink_splash.gdshader")

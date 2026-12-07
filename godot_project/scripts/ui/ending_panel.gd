@@ -13,7 +13,7 @@ var epitaph_label: Label
 var ng_plus_button: Button
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 
@@ -69,7 +69,7 @@ func close_panel() -> void:
 
 func _build() -> void:
 	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.02, 0.018, 0.014, 0.78)
 	add_child(shade)
 

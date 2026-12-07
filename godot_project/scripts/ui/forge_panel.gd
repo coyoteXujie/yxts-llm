@@ -16,7 +16,7 @@ var _current_recipe_id := ""
 var _status_label
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	name = "ForgePanel"
 	hide()
 	_crafting = CRAFTING_SYSTEM.new()
@@ -38,7 +38,7 @@ func close_panel() -> void:
 
 func _build() -> void:
 	var shade: ColorRect = ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.02, 0.018, 0.014, 0.72)
 	add_child(shade)
 

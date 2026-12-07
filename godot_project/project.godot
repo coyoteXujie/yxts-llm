@@ -12,7 +12,7 @@ config_version=5
 
 config/name="白金英雄坛说 Godot"
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.6", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
@@ -38,17 +38,12 @@ common/physics_interpolation=true
 
 [rendering]
 
-renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="forward_plus"
-
-anti_aliasing/quality/msaa=2
 anti_aliasing/quality/use_debanding=true
-
+anti_aliasing/quality/msaa=2
 texture/filter/default_filter=1
 texture/filter/use_anisotropic_filter=true
-
 quality/intended_usage/framebuffer_allocation=2
-
 shadows/quality/shadow_atlas_size=2048
 shadows/quality/shadow_atlas_quadrant_0_subdiv=1
 shadows/quality/shadow_atlas_quadrant_1_subdiv=2
@@ -60,10 +55,10 @@ shadows/quality/shadow_atlas_quadrant_3_subdiv=3
 postfx/intensity=0.85
 postfx/warm_tone=0.35
 postfx/ink_bleed=3.2
-postfx/paper_strength=0.060
+postfx/paper_strength=0.06
 postfx/vignette=0.55
-postfx/ink_spread=0.30
+postfx/ink_spread=0.3
 postfx/brush_stroke=0.35
 postfx/bloom_intensity=0.25
-postfx/bloom_threshold=0.60
+postfx/bloom_threshold=0.6
 postfx/film_grain=0.035

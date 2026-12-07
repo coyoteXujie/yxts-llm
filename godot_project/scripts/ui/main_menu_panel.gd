@@ -16,7 +16,7 @@ var save_summary_label: Label
 var can_resume_game := false
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 
 func show_menu(can_resume: bool = false) -> void:
@@ -34,7 +34,7 @@ func _build() -> void:
 
 	var global_shade := ColorRect.new()
 	global_shade.color = Color(0.018, 0.017, 0.014, 0.22)
-	global_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	global_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	global_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(global_shade)
 

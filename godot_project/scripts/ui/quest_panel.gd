@@ -13,7 +13,7 @@ var clue_focus_button: Button
 var clear_target_button: Button
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	EventBus.quests_changed.connect(_refresh)

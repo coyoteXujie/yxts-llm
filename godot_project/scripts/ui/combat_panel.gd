@@ -58,7 +58,7 @@ var _victory_active := false
 var _defeat_active := false
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	set_process(true)
@@ -88,7 +88,7 @@ func set_combat_system(system: Node) -> void:
 
 func _build() -> void:
 	stage = COMBAT_STAGE_SCRIPT.new()
-	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.offset_left = COMBAT_STAGE_MARGIN
 	stage.offset_top = COMBAT_STAGE_MARGIN
 	stage.offset_right = -COMBAT_STAGE_MARGIN
@@ -225,7 +225,7 @@ func _build() -> void:
 
 	# 墨爆裂叠加层
 	_ink_burst_overlay = ColorRect.new()
-	_ink_burst_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ink_burst_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink_burst_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var burst_mat := ShaderMaterial.new()
 	burst_mat.shader = INK_BURST_SHADER
@@ -319,13 +319,13 @@ func is_result_visible() -> bool:
 
 func _build_result_panel() -> void:
 	result_panel = Control.new()
-	result_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	result_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	result_panel.hide()
 	add_child(result_panel)
 
 	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.015, 0.012, 0.010, 0.54)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	result_panel.add_child(shade)
@@ -823,7 +823,7 @@ func _start_defeat_effect() -> void:
 	# 创建血色覆盖层
 	if _defeat_overlay == null or not is_instance_valid(_defeat_overlay):
 		_defeat_overlay = ColorRect.new()
-		_defeat_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_defeat_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_defeat_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_defeat_overlay.color = Color(0.6, 0.02, 0.02, 0.0)
 		_defeat_overlay.show_behind_parent = true

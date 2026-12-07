@@ -58,7 +58,7 @@ var selected_item_index := -1
 var quantity := 1
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	if not EventBus.player_changed.is_connected(_on_player_changed):
@@ -249,7 +249,7 @@ func _build() -> void:
 func _build_confirmation_overlay() -> void:
 	var overlay := ColorRect.new()
 	confirm_overlay = overlay
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = Color(0.025, 0.018, 0.012, 0.58)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.z_index = 120

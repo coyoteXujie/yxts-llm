@@ -218,7 +218,7 @@ static func show_toast(parent: Control, text: String, text_color: Color = Color(
 ## 返回创建的 ColorRect
 static func show_mask(parent: Control, duration: float = 0.25) -> ColorRect:
 	var mask := ColorRect.new()
-	mask.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mask.color = MASK_COLOR
 	mask.modulate.a = 0.0
 	mask.mouse_filter = Control.MOUSE_FILTER_STOP

@@ -30,7 +30,7 @@ var selected_region_id := ""
 var active_region_filter := "all"
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	EventBus.region_changed.connect(func(_region: Dictionary, _state: Dictionary) -> void: _refresh())

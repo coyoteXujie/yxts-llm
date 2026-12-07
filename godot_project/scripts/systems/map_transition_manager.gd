@@ -115,6 +115,9 @@ func transition_player_to_map(target_map: Node, position: Vector2, update_player
 
 ## 执行水墨转场动画
 func _play_map_transition_feedback() -> void:
+	# 未加入场景树时（如新游戏初始化早期）跳过转场动画，避免 get_tree() 为空
+	if not is_inside_tree():
+		return
 	if transition_overlay != null:
 		transition_overlay.show()
 		var mat := transition_overlay.material as ShaderMaterial

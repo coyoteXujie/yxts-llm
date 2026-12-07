@@ -31,7 +31,7 @@ var message_label: Label
 var confirm_button: Button
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 
@@ -46,7 +46,7 @@ func _build() -> void:
 
 	var shade := ColorRect.new()
 	shade.color = Color(0.018, 0.015, 0.012, 0.54)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 

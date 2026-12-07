@@ -10,7 +10,7 @@ var weather_overlay: Control  # WeatherOverlay (GPU 粒子层) 由 main.gd 注�
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	EventBus.time_changed.connect(_on_time_changed)
 	EventBus.region_changed.connect(_on_region_changed)
 	_on_time_changed(GameState.day, GameState.hour, GameState.weather)

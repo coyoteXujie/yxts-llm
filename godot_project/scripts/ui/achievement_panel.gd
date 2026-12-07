@@ -12,7 +12,7 @@ var bestiary_item_container: VBoxContainer
 var container: PanelContainer
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	EventBus.achievement_unlocked.connect(_on_achievement_unlocked)

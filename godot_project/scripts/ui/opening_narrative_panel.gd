@@ -37,7 +37,7 @@ var _is_typing := false
 const TYPING_INTERVAL := 0.035  # 35ms 每字，适配中文阅读
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	_setup_typing_timer()
@@ -237,7 +237,7 @@ func _on_continue() -> void:
 func _build() -> void:
 	# 背景
 	_backdrop = TextureRect.new()
-	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_backdrop.texture = UI_ART.load_texture(UI_ART.MAIN_MENU_BACKDROP)
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -247,7 +247,7 @@ func _build() -> void:
 	
 	# 章节标记全屏辉光
 	_chapter_glow = ColorRect.new()
-	_chapter_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chapter_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_chapter_glow.color = Color(0.95, 0.70, 0.30, 0.0)
 	_chapter_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chapter_glow.visible = false
@@ -255,7 +255,7 @@ func _build() -> void:
 	
 	# 顶部暗化渐变
 	var top_fade := TextureRect.new()
-	top_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	top_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	top_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gradient_tex := GradientTexture2D.new()
 	gradient_tex.fill = 1
@@ -268,7 +268,7 @@ func _build() -> void:
 	
 	# 底部暗化渐变
 	var bottom_fade := TextureRect.new()
-	bottom_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bottom_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bottom_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gradient_bottom := GradientTexture2D.new()
 	gradient_bottom.fill = 1

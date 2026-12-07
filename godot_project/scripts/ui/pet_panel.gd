@@ -13,7 +13,7 @@ var current_detail_pet: String = ""
 var detail_label: RichTextLabel
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	EventBus.pet_roster_changed.connect(_refresh)

@@ -37,7 +37,7 @@ const NARRATIVE_BORDER_COLOR := Color(0.85, 0.60, 0.30, 0.5)
 const STANDARD_BG_COLOR := Color(0.12, 0.10, 0.08, 0.80)
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	_build_story_glow()
@@ -612,7 +612,7 @@ func _portrait_style() -> StyleBox:
 func _build_story_glow() -> void:
 	# 全屏叙事晕染色
 	_story_glow = ColorRect.new()
-	_story_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_story_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_story_glow.color = Color(0.0, 0.0, 0.0, 0.0)
 	_story_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_story_glow.visible = false

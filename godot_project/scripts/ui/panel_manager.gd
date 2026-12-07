@@ -45,6 +45,10 @@ func register_panels(panel_map: Dictionary) -> void:
 		else:
 			register_panel(p_name, entry)
 
+## 是否有面板处于打开状态
+func has_open_panel() -> bool:
+	return not _stack.is_empty()
+
 ## 获取已注册的面板节点
 func get_panel(panel_name: String) -> Node:
 	return _panels.get(panel_name, null) as Node

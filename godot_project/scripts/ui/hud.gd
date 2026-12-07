@@ -6,8 +6,8 @@ const MINIMAP_SCRIPT := preload("res://scripts/ui/minimap_canvas.gd")
 const HUD_PROMPT_CHIP_MIN_WIDTH := 74.0
 const HUD_PROMPT_PRIMARY_ALPHA := 0.88
 const HUD_PROMPT_SECONDARY_ALPHA := 0.70
-const HUD_STATUS_PANEL_SIZE := Vector2(424.0, 98.0)
-const HUD_CONTEXT_PANEL_SIZE := Vector2(424.0, 96.0)
+const HUD_STATUS_PANEL_SIZE := Vector2(456.0, 104.0)
+const HUD_CONTEXT_PANEL_SIZE := Vector2(456.0, 126.0)
 const SHOP_SERVICE_NAMES := {
 	"inn": "客栈",
 	"medicine": "药铺",
@@ -47,7 +47,7 @@ var current_region: Dictionary = {}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_top_panel()
 	_build_minimap()
 	_build_prompt()
@@ -118,25 +118,25 @@ func _build_top_panel() -> void:
 	status_panel.add_child(box)
 
 	name_label = Label.new()
-	_configure_compact_label(name_label, 396.0, 22.0, 18, Color(0.95, 0.84, 0.56))
+	_configure_compact_label(name_label, 428.0, 22.0, 18, Color(0.95, 0.84, 0.56))
 	box.add_child(name_label)
 
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(392, 12)
+	hp_bar.custom_minimum_size = Vector2(424, 12)
 	hp_bar.show_percentage = false
 	hp_bar.add_theme_stylebox_override("background", _bar_background())
 	hp_bar.add_theme_stylebox_override("fill", _bar_fill(Color(0.64, 0.10, 0.08, 0.92), Color(0.94, 0.34, 0.22, 0.96)))
 	box.add_child(hp_bar)
 
 	mp_bar = ProgressBar.new()
-	mp_bar.custom_minimum_size = Vector2(392, 12)
+	mp_bar.custom_minimum_size = Vector2(424, 12)
 	mp_bar.show_percentage = false
 	mp_bar.add_theme_stylebox_override("background", _bar_background())
 	mp_bar.add_theme_stylebox_override("fill", _bar_fill(Color(0.08, 0.24, 0.54, 0.90), Color(0.32, 0.62, 0.96, 0.96)))
 	box.add_child(mp_bar)
 
 	stats_label = Label.new()
-	_configure_compact_label(stats_label, 396.0, 17.0, 13, Color(0.86, 0.82, 0.72))
+	_configure_compact_label(stats_label, 428.0, 17.0, 13, Color(0.86, 0.82, 0.72))
 	box.add_child(stats_label)
 
 	var context_panel := PanelContainer.new()
@@ -158,48 +158,48 @@ func _build_top_panel() -> void:
 	context_panel.add_child(context_row)
 
 	var left_context := VBoxContainer.new()
-	left_context.custom_minimum_size = Vector2(194.0, 0.0)
+	left_context.custom_minimum_size = Vector2(210.0, 0.0)
 	left_context.add_theme_constant_override("separation", 2)
 	context_row.add_child(left_context)
 
 	var right_context := VBoxContainer.new()
-	right_context.custom_minimum_size = Vector2(194.0, 0.0)
+	right_context.custom_minimum_size = Vector2(210.0, 0.0)
 	right_context.add_theme_constant_override("separation", 2)
 	context_row.add_child(right_context)
 
 	equipment_label = Label.new()
-	_configure_compact_label(equipment_label, 190.0, 14.0, 11, Color(0.80, 0.74, 0.62))
+	_configure_compact_label(equipment_label, 206.0, 15.0, 12, Color(0.80, 0.74, 0.62))
 	right_context.add_child(equipment_label)
 
 	quest_label = Label.new()
-	_configure_compact_label(quest_label, 190.0, 16.0, 12, Color(0.70, 0.86, 0.68))
+	_configure_compact_label(quest_label, 206.0, 17.0, 12, Color(0.70, 0.86, 0.68))
 	left_context.add_child(quest_label)
 
 	quest_hint_label = Label.new()
-	_configure_compact_label(quest_hint_label, 190.0, 16.0, 13, Color(0.94, 0.78, 0.42))
+	_configure_compact_label(quest_hint_label, 206.0, 17.0, 13, Color(0.94, 0.78, 0.42))
 	quest_hint_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.80))
 	quest_hint_label.add_theme_constant_override("shadow_offset_x", 1)
 	quest_hint_label.add_theme_constant_override("shadow_offset_y", 1)
 	left_context.add_child(quest_hint_label)
 
 	map_target_label = Label.new()
-	_configure_compact_label(map_target_label, 190.0, 16.0, 12, Color(0.62, 0.84, 1.0))
+	_configure_compact_label(map_target_label, 206.0, 17.0, 12, Color(0.62, 0.84, 1.0))
 	left_context.add_child(map_target_label)
 
 	time_label = Label.new()
-	_configure_compact_label(time_label, 190.0, 14.0, 11, Color(0.70, 0.74, 0.82))
+	_configure_compact_label(time_label, 206.0, 15.0, 12, Color(0.70, 0.74, 0.82))
 	right_context.add_child(time_label)
 
 	region_label = Label.new()
-	_configure_compact_label(region_label, 190.0, 14.0, 11, Color(0.76, 0.82, 0.70))
+	_configure_compact_label(region_label, 206.0, 15.0, 12, Color(0.76, 0.82, 0.70))
 	right_context.add_child(region_label)
 
 	service_label = Label.new()
-	_configure_compact_label(service_label, 190.0, 14.0, 11, Color(0.82, 0.76, 0.62))
+	_configure_compact_label(service_label, 206.0, 15.0, 12, Color(0.82, 0.76, 0.62))
 	right_context.add_child(service_label)
 
 	rumor_label = Label.new()
-	_configure_compact_label(rumor_label, 190.0, 14.0, 11, Color(0.86, 0.74, 0.54))
+	_configure_compact_label(rumor_label, 206.0, 15.0, 12, Color(0.86, 0.74, 0.54))
 	right_context.add_child(rumor_label)
 
 func _build_minimap() -> void:
@@ -304,6 +304,12 @@ func _configure_compact_label(label: Label, width: float, height: float, font_si
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
+	# 描边 + 阴影：亮底/暗底都能读清
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
 
 func _on_player_changed(player: Dictionary) -> void:
 	var hp := int(player.get("hp", 0))
@@ -620,9 +626,21 @@ func _prompt_key_style(primary: bool) -> StyleBoxFlat:
 	style.content_margin_bottom = 2
 	return style
 
-func _panel_style(_bg: Color, _border: Color) -> StyleBox:
-	# 使用水墨宣纸纹理替代程序化深色面板
-	return UI_ART.panel_texture_style(Vector4(14, 10, 14, 10))
+func _panel_style(bg: Color, border: Color) -> StyleBox:
+	# HUD 需要稳定的可读性：深色半不透明底 + 细金边（不用宣纸纹理，避免和场景混在一起）
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(bg.r, bg.g, bg.b, maxf(bg.a, 0.86))
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	style.shadow_color = Color(0, 0, 0, 0.45)
+	style.shadow_size = 10
+	style.shadow_offset = Vector2(0, 3)
+	return style
 
 func _bar_background() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

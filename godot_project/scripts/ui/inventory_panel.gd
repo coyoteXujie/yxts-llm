@@ -14,7 +14,7 @@ var sort_label: Label
 var _sort_mode := "type"
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	_build()
 	EventBus.inventory_changed.connect(func(_inventory: Dictionary) -> void: _refresh())
@@ -136,7 +136,7 @@ func _build() -> void:
 
 func _build_confirmation_overlay() -> void:
 	confirm_overlay = ColorRect.new()
-	confirm_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	confirm_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	confirm_overlay.color = Color(0.025, 0.018, 0.012, 0.58)
 	confirm_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	confirm_overlay.z_index = 120
@@ -219,7 +219,9 @@ func _cycle_sort_mode() -> void:
 	_refresh()
 
 func _sorted_item_ids() -> Array[String]:
-	var ids := GameState.inventory.keys()
+	var ids: Array[String] = []
+	for key in GameState.inventory.keys():
+		ids.append(str(key))
 	match _sort_mode:
 		"name":
 			ids.sort_custom(func(a: String, b: String) -> bool:

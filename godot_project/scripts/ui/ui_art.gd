@@ -48,7 +48,7 @@ static func load_texture(path: String, use_mipmaps: bool = true) -> Texture2D:
 
 static func full_rect_texture(path: String, stretch_mode: TextureRect.StretchMode = TextureRect.STRETCH_KEEP_ASPECT_COVERED) -> TextureRect:
 	var rect := TextureRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = stretch_mode
 	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -156,7 +156,7 @@ static func slot_texture_style() -> StyleBox:
 ## 添加到 parent 的最底层，返回 ColorRect
 static func panel_shader_background(parent: Control, params: Dictionary = {}) -> ColorRect:
 	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.color = Color(1.0, 1.0, 1.0, 1.0)
 	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
