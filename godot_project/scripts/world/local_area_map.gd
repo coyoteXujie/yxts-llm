@@ -2260,74 +2260,45 @@ func _scaled_world_tile_to_local(source: Vector2i, source_region: Dictionary) ->
 		roundi(lerpf(8.0, float(map_height - 8), clamp(ny, 0.0, 1.0)))
 	)
 
-func _merchant_anchor(index: int) -> Vector2i:
-	var anchors := [
-		Vector2i(11, 15),
-		Vector2i(map_width - 12, 15),
-		Vector2i(11, map_height - 14),
-		Vector2i(map_width - 12, map_height - 14),
-		Vector2i(map_width / 2 - 15, 11),
-		Vector2i(map_width / 2 + 15, map_height - 12),
-		Vector2i(map_width / 2 - 21, map_height / 2 + 7),
-		Vector2i(map_width / 2 + 21, map_height / 2 - 7)
+## 城镇 NPC 布点必须落在「玩家进入城镇时镜头能看到的那一片」。
+## 之前按地图百分比定位（四角 / 边界），而镜头一次只看得到 27×27 格，
+## 结果整条街空无一人，任务让你去找的 NPC 在画面外 —— 玩家体感就是
+## 「游戏不连贯、没有人」。改为以入口为中心的街道带状分布。
+func _street_center_tile() -> Vector2i:
+	var entry := _stage_default_entry_tile()
+	return Vector2i(clampi(entry.x, 6, map_width - 7), clampi(entry.y, 6, map_height - 7))
+
+func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:
+	var center := _street_center_tile()
+	const OFFSETS := [
+		Vector2i(-3, 2), Vector2i(3, 2), Vector2i(-6, -2), Vector2i(6, -2),
+		Vector2i(-8, 3), Vector2i(8, 3), Vector2i(-2, -4), Vector2i(2, -4),
+		Vector2i(-10, 0), Vector2i(10, 0), Vector2i(-11, 4), Vector2i(11, 4),
+		Vector2i(0, 5), Vector2i(0, -6), Vector2i(-12, -2), Vector2i(12, -2)
 	]
-	return anchors[index % anchors.size()]
+	var offset: Vector2i = OFFSETS[index % OFFSETS.size()]
+	var tile := center + offset + Vector2i(0, extra_y)
+	tile.x = clampi(tile.x, 2, map_width - 3)
+	tile.y = clampi(tile.y, 2, map_height - 3)
+	return tile
+
+func _merchant_anchor(index: int) -> Vector2i:
+	return _band_anchor(index, 2)
 
 func _quiet_anchor(index: int) -> Vector2i:
-	var anchors := [
-		Vector2i(map_width / 2 - 19, map_height / 2 - 12),
-		Vector2i(map_width / 2 + 19, map_height / 2 - 12),
-		Vector2i(map_width / 2 - 21, map_height / 2 + 10),
-		Vector2i(map_width / 2 + 21, map_height / 2 + 10),
-		Vector2i(map_width / 2, 10)
-	]
-	return anchors[index % anchors.size()]
+	return _band_anchor(index + 5, -2)
 
 func _edge_anchor(index: int) -> Vector2i:
-	var anchors := [
-		Vector2i(map_width - 10, map_height / 2),
-		Vector2i(9, map_height / 2),
-		Vector2i(map_width / 2, 9),
-		Vector2i(map_width / 2, map_height - 10),
-		Vector2i(map_width - 12, map_height - 11),
-		Vector2i(12, 11)
-	]
-	return anchors[index % anchors.size()]
+	return _band_anchor(index + 9, 1)
 
 func _story_anchor(index: int) -> Vector2i:
-	var anchors := [
-		Vector2i(map_width / 2 - 17, map_height / 2 - 10),
-		Vector2i(map_width / 2 + 17, map_height / 2 - 10),
-		Vector2i(map_width / 2 - 18, map_height / 2 + 10),
-		Vector2i(map_width / 2 + 18, map_height / 2 + 10),
-		Vector2i(10, map_height / 2 + 4),
-		Vector2i(map_width - 11, map_height / 2 - 4)
-	]
-	return anchors[index % anchors.size()]
+	return _band_anchor(index, 0)
 
 func _civic_anchor(index: int) -> Vector2i:
-	var anchors := [
-		Vector2i(map_width / 2 - 8, 12),
-		Vector2i(map_width / 2 + 9, 12),
-		Vector2i(map_width / 2 - 9, map_height / 2 - 3),
-		Vector2i(map_width / 2 + 10, map_height / 2 + 3),
-		Vector2i(13, map_height / 2),
-		Vector2i(map_width - 14, map_height / 2)
-	]
-	return anchors[index % anchors.size()]
+	return _band_anchor(index + 3, 1)
 
 func _civilian_anchor(index: int) -> Vector2i:
-	var anchors := [
-		Vector2i(10, 10),
-		Vector2i(map_width - 11, 10),
-		Vector2i(9, map_height - 11),
-		Vector2i(map_width - 10, map_height - 11),
-		Vector2i(map_width / 2 - 23, map_height / 2 - 3),
-		Vector2i(map_width / 2 + 23, map_height / 2 + 3),
-		Vector2i(map_width / 2 - 8, map_height / 2 + 13),
-		Vector2i(map_width / 2 + 9, map_height / 2 - 13)
-	]
-	return anchors[index % anchors.size()]
+	return _band_anchor(index + 7, 3)
 
 func _claim_local_npc_tile(preferred: Vector2i, npc_id: int, index: int) -> Vector2i:
 	for min_spacing in LOCAL_NPC_SPACING_STEPS:

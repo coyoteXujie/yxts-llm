@@ -38,15 +38,7 @@ func _build() -> void:
 	global_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(global_shade)
 
-	var menu_shade := ColorRect.new()
-	menu_shade.color = Color(0.018, 0.014, 0.010, 0.48)
-	menu_shade.anchor_left = 0.0
-	menu_shade.anchor_right = 0.48
-	menu_shade.anchor_top = 0.0
-	menu_shade.anchor_bottom = 1.0
-	menu_shade.offset_right = 32
-	menu_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(menu_shade)
+	add_child(_build_scrim())
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(74, 74)
@@ -76,11 +68,12 @@ func _build() -> void:
 	box.add_child(subtitle)
 
 	save_summary_label = Label.new()
-	save_summary_label.custom_minimum_size = Vector2(420, 92)
+	save_summary_label.custom_minimum_size = Vector2(440, 84)
 	save_summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	save_summary_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	save_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	save_summary_label.add_theme_font_size_override("font_size", 15)
+	save_summary_label.add_theme_font_size_override("font_size", 14)
+	save_summary_label.add_theme_constant_override("line_spacing", 7)
 	save_summary_label.add_theme_color_override("font_color", Color(0.86, 0.82, 0.70))
 	UI_ART.apply_label_shadow(save_summary_label, 0.65)
 	box.add_child(save_summary_label)
@@ -130,10 +123,56 @@ func _build() -> void:
 	tips.add_theme_color_override("font_color", Color(0.70, 0.66, 0.55))
 	box.add_child(tips)
 
+## 左侧压暗用渐变蒙版：从左边实色平滑过渡到右侧全透明，
+## 避免用硬边 ColorRect 造成画面正中被切成两半的「拼贴感」。
+func _build_scrim() -> Control:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var horizontal := Gradient.new()
+	horizontal.offsets = PackedFloat32Array([0.0, 0.30, 0.52, 0.78])
+	horizontal.colors = PackedColorArray([
+		Color(0.016, 0.013, 0.010, 0.96),
+		Color(0.016, 0.013, 0.010, 0.90),
+		Color(0.016, 0.013, 0.010, 0.46),
+		Color(0.016, 0.013, 0.010, 0.0)
+	])
+	var horizontal_rect := TextureRect.new()
+	horizontal_rect.texture = _gradient_texture(horizontal, 512, 8)
+	horizontal_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	horizontal_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	horizontal_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(horizontal_rect)
+
+	var vertical := Gradient.new()
+	vertical.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	vertical.colors = PackedColorArray([
+		Color(0.010, 0.009, 0.008, 0.0),
+		Color(0.010, 0.009, 0.008, 0.18),
+		Color(0.010, 0.009, 0.008, 0.62)
+	])
+	var vertical_rect := TextureRect.new()
+	vertical_rect.texture = _gradient_texture(vertical, 8, 256)
+	vertical_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	vertical_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vertical_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(vertical_rect)
+	return root
+
+func _gradient_texture(gradient: Gradient, width: int, height: int) -> GradientTexture2D:
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = width
+	texture.height = height
+	texture.fill_from = Vector2(0, 0)
+	texture.fill_to = Vector2(1, 0) if width >= height else Vector2(0, 1)
+	return texture
+
 func _menu_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(280, 44)
+	button.custom_minimum_size = Vector2(300, 46)
 	button.add_theme_font_size_override("font_size", 17)
 	UI_ART.apply_button(button)
 	return button
@@ -173,7 +212,7 @@ func _refresh_save_summary() -> void:
 	if save_summary_label == null:
 		return
 	if not GameState.has_save():
-		save_summary_label.text = "尚无存档\n开局目标：在平安镇找到线索，完成第一场除恶战斗，打开江湖主线。"
+		save_summary_label.text = "尚无存档\n开局目标 · 在平安镇寻到线索\n打赢第一场除恶战，开启江湖主线"
 		return
 	var summary := GameState.get_save_summary()
 	if summary.is_empty():

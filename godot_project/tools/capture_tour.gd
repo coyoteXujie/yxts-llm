@@ -122,12 +122,129 @@ func _exec(step: String) -> void:
 		await _wait(float(step.substr(5)))
 	elif step.begins_with("shot:"):
 		await _shot(step.substr(5))
+	elif step == "probe":
+		var mm3: Node = _main()
+		var la3: Node = mm3.get("local_area") if mm3 != null else null
+		var pl: Node = mm3.get("player_actor") if mm3 != null else null
+		if pl != null:
+			print("[PROBE] player pos=", str((pl as Node2D).global_position), " z=", (pl as Node2D).z_index, " vis=", (pl as CanvasItem).visible)
+		var cam: Camera2D = _find_camera()
+		if cam != null:
+			print("[PROBE] camera pos=", str(cam.global_position), " zoom=", str(cam.zoom), " limit=", str(cam.limit_left), ",", str(cam.limit_top), ",", str(cam.limit_right), ",", str(cam.limit_bottom))
+		if la3 != null:
+			for n in (la3.get("npc_nodes") as Array):
+				if n != null and is_instance_valid(n) and str(n.get("data").get("name")) == "大侠":
+					var r := ColorRect.new()
+					r.color = Color(1, 0, 0, 0.85)
+					r.position = (n as Node2D).position + Vector2(-30, -60)
+					r.size = Vector2(60, 120)
+					r.z_index = 9999
+					la3.add_child(r)
+					print("[PROBE] marker at ", str((n as Node2D).position))
+		await _wait(0.5)
+		await _shot("probe")
+	elif step == "zlayer":
+		var mm2: Node = _main()
+		var la2: Node = mm2.get("local_area") if mm2 != null else null
+		if la2 != null:
+			print("[Z] === local_area children ===")
+			_dump_children_z(la2)
+	elif step == "npcbump":
+		var mm: Node = _main()
+		var la: Node = mm.get("local_area") if mm != null else null
+		if la != null:
+			for n in (la.get("npc_nodes") as Array):
+				if n != null and is_instance_valid(n):
+					(n as Node2D).z_index = 6000
+			print("[STATE] bumped npc z to 6000")
+		await _wait(0.4)
+		await _shot("npcbump")
+	elif step == "state":
+		print("[STATE] mode=%d open_panel=%s has_open=%s panels=%s" % [GameState.mode, str(PanelManager.get_open_panel_name() if PanelManager.has_method("get_open_panel_name") else "?"), str(PanelManager.has_open_panel()), str(PanelManager.has_open_panel())])
+		var mmain: Node = _main()
+		if mmain != null:
+			var amap: Node = mmain.get("active_map")
+			var larea: Node = mmain.get("local_area")
+			print("[STATE] active_map=", amap.name if amap != null else "<null>", " current_region_id=", GameState.current_region_id, " name=", GameState.current_region_name)
+			if larea != null:
+				var cr: Dictionary = larea.get("current_region")
+				print("[STATE] local.current_region.id=", str(cr.get("id","<empty>")), " name=", str(cr.get("name","")))
+				var npcs = larea.get("npc_nodes")
+				if npcs != null:
+					print("[STATE] npc_count=", (npcs as Array).size())
+					for n in (npcs as Array):
+						if n != null and is_instance_valid(n):
+							var texinfo := "no-sprite"
+							var spr = n.get("sprite_node")
+							if spr != null and is_instance_valid(spr):
+								var t = spr.get("texture")
+								texinfo = "tex=" + (str(t.resource_path) if t != null else "<null>") + " sprvis=" + str((spr as CanvasItem).visible) + " spra=%.2f" % (spr as CanvasItem).modulate.a + " sprs=" + str((spr as Node2D).scale)
+							print("    lane_y=", str(n.get("data").get("stage_lane_y")), " off=", str(n.get("data").get("stage_lane_offset_y")), " lane_idx=", str(n.get("data").get("stage_lane_index")), " pos2=", str((n as Node2D).global_position))
+							print("    npc ", str(n.get("data").get("name") if n.get("data") != null else "?"), " pos=", str(n.position), " z=", str(n.z_index), " a=%.2f" % (n as Node2D).modulate.a, " s=", str((n as Node2D).scale), " ", texinfo)
+		var hud: Node = PanelManager.get_panel("hud")
+		if hud != null:
+			print("[STATE] hud alpha=", (hud as Control).modulate.a, " visible=", (hud as Node2D).visible if hud is Node2D else (hud as CanvasItem).visible)
+	elif step.begins_with("dumpnode:"):
+		_dump_node(step.substr(9))
 	elif step.begins_with("dump:"):
 		_dump(step.substr(5))
 	elif step == "quit":
 		get_tree().quit()
 	else:
 		print("[SHOT] unknown step ", step)
+
+func _find_camera() -> Camera2D:
+	for child in get_tree().root.get_children():
+		var cam: Camera2D = _find_camera_in(child)
+		if cam != null:
+			return cam
+	return null
+
+func _find_camera_in(node: Node) -> Camera2D:
+	if node is Camera2D:
+		return node as Camera2D
+	for child in node.get_children():
+		var cam: Camera2D = _find_camera_in(child)
+		if cam != null:
+			return cam
+	return null
+
+func _find_by_name(node: Node, target: String) -> Node:
+	if node.name == target:
+		return node
+	for child in node.get_children():
+		var found: Node = _find_by_name(child, target)
+		if found != null:
+			return found
+	return null
+
+func _dump_node(nodename: String) -> void:
+	var root_node: Node = get_tree().root
+	for child in root_node.get_children():
+		var found: Node = _find_by_name(child, nodename)
+		if found != null:
+			_dump_tree(found, 0)
+			return
+	print("[LAYOUT] node ", nodename, " NOT FOUND")
+
+func _dump_children_z(larea: Node) -> void:
+	for child in larea.get_children():
+		var ci := child as CanvasItem
+		if ci != null:
+			print("[Z] ", child.name, " (", child.get_class(), ") z=", ci.z_index, " zrel=", ci.z_as_relative, " vis=", ci.visible, " a=%.2f" % ci.modulate.a)
+
+func _dump_tree(node: Node, depth: int) -> void:
+	var pad := ""
+	for i in range(depth):
+		pad += "  "
+	var c := node as Control
+	if c != null:
+		print("[LAYOUT] %s%s(%s) size=%s pos=%s vis=%s a=%.2f" % [pad, node.name, node.get_class(), str(c.size), str(c.position), str(c.visible), c.modulate.a])
+	else:
+		print("[LAYOUT] %s%s(%s)" % [pad, node.name, node.get_class()])
+	if depth < 4:
+		for child in node.get_children():
+			_dump_tree(child, depth + 1)
 
 func _dump(pname: String) -> void:
 	var pn: Node = PanelManager.get_panel(pname)

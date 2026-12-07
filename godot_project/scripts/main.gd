@@ -110,6 +110,14 @@ func _ready() -> void:
 	EventBus.mode_changed.connect(_on_mode_changed_hud)
 	PanelManager.panel_opened.connect(_on_panel_opened_onboarding)
 	PanelManager.panel_opened.connect(func(_n): _refresh_hud_visibility())
+	PanelManager.all_panels_closed.connect(_refresh_hud_visibility)
+
+	# 地图切换后同步 active_map —— 之前 transition_completed 信号无人监听，
+	# 进城镇/商铺后 active_map 仍指向世界地图，导致区域名、交互目标、
+	# 镜头限制、存档坐标全部读取错误的地图（玩家站在平安镇街头却显示终南山）。
+	var map_transition_sys: Node = SystemManager.get_system("map_transition")
+	if map_transition_sys != null and map_transition_sys.has_signal("transition_completed"):
+		map_transition_sys.connect("transition_completed", _on_map_transition_completed)
 	PanelManager.panel_closed.connect(_on_any_panel_closed)
 	EventBus.dialogue_requested.connect(func(npc): PanelManager.open_panel("dialogue", {"npc": npc}))
 	EventBus.combat_requested.connect(_start_combat_from_data)
@@ -213,6 +221,9 @@ func _start_new_game(config: Dictionary) -> void:
 		map_transition.call("switch_to_world_map", GameState.player_position)
 	_update_current_region()
 	PanelManager.close_all()
+	# 新游戏必须显式进入探索模式：之前依赖面板关闭时隐式恢复，
+	# 导致 mode 停留在 MENU，HUD 因「菜单模式」被永久隐藏。
+	GameState.set_mode(GameState.Mode.EXPLORE)
 	EventBus.emit_toast("新的江湖开始")
 
 func _resume_from_menu() -> void:
@@ -311,6 +322,19 @@ func _refresh_hud_visibility() -> void:
 func _on_mode_changed_hud(_next_mode: int) -> void:
 	_refresh_hud_visibility()
 
+## 地图切换完成：同步当前活动地图并刷新所有依赖它的状态
+func _on_map_transition_completed() -> void:
+	var current_map: Node = player_actor.world_map as Node
+	if current_map == null:
+		return
+	active_map = current_map
+	_update_current_region()
+	_update_camera_limits()
+	var interaction: Node = SystemManager.get_system("interaction")
+	if interaction != null and interaction.has_method("setup_references"):
+		interaction.call("setup_references", world_map, local_area, player_actor, _hud_node(), active_map)
+	_refresh_hud_visibility()
+
 ## 任何面板关闭后：重新评估 HUD 可见度
 func _on_any_panel_closed(_panel_name: String) -> void:
 	_refresh_hud_visibility()
@@ -348,10 +372,21 @@ func _wire_combat_panel() -> void:
 		combat_panel.call("set_combat_system", combat_sys)
 
 func _update_current_region() -> void:
+	if active_map == null or player_actor == null:
+		return
 	var tile: Vector2i = active_map.world_to_tile(player_actor.position)
-	var region: Dictionary = active_map.get_region_at_world_position(player_actor.position)
-	if active_map == local_area and local_area.has_method("get_world_reference_tile"):
-		tile = local_area.call("get_world_reference_tile", player_actor.position)
+	var region: Dictionary = {}
+	# 身处城镇/商铺内部时，玩家坐标是「室内局部坐标」，用世界坐标反查会落到
+	# 完全无关的区域（实测站在平安镇街头却显示终南山）。室内必须直接取
+	# local_area 当前加载的区域数据。
+	if active_map == local_area:
+		var local_region: Dictionary = local_area.get("current_region")
+		if not local_region.is_empty():
+			region = local_region
+			if local_area.has_method("get_world_reference_tile"):
+				tile = local_area.call("get_world_reference_tile", player_actor.position)
+	if region.is_empty():
+		region = active_map.get_region_at_world_position(player_actor.position)
 	GameState.update_current_region(region, tile)
 
 func _save_current_game() -> bool:

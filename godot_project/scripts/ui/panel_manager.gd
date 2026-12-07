@@ -26,6 +26,8 @@ var _panel_anim_types: Dictionary = {}
 
 signal panel_opened(panel_name: String)
 signal panel_closed(panel_name: String)
+## 所有面板全部关闭后触发（用于恢复 HUD / 游戏模式等全局状态）
+signal all_panels_closed()
 
 # ── 面板注册 ─────────────────────────────────────────
 
@@ -100,11 +102,21 @@ func close_top_panel() -> void:
 
 ## 关闭所有打开的面板（替换 _close_gameplay_panels）
 func close_all() -> void:
+	var closed_names: Array[String] = []
 	while not _stack.is_empty():
 		var entry: Dictionary = _stack.pop_back()
 		var panel: Node = entry.get("panel") as Node
-		if panel != null and is_instance_valid(panel):
-			_call_close_method(panel)
+		if panel == null or not is_instance_valid(panel):
+			continue
+		_call_close_method(panel)
+		var panel_name: String = _find_panel_name(panel)
+		if not panel_name.is_empty():
+			closed_names.append(panel_name)
+	# 逐个补发 panel_closed：之前 close_all 不广播，导致监听方
+	# （HUD 可见度、音乐切换等）永远收不到「面板已关闭」而卡在隐藏态。
+	for name in closed_names:
+		panel_closed.emit(name)
+	all_panels_closed.emit()
 
 ## 检查面板是否打开
 func is_panel_open(panel_name: String) -> bool:
