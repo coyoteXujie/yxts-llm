@@ -274,12 +274,24 @@ func _build() -> void:
 	var top_fade := TextureRect.new()
 	top_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	top_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# fill=1 是「径向」，铺满全屏会变成一块中间亮、四周暗的灰斑（看着像脏屏幕）。
+	# 这里要的是上下方向的线性渐隐，必须显式给 fill_from/fill_to。
 	var gradient_tex := GradientTexture2D.new()
-	gradient_tex.fill = 1
-	gradient_tex.gradient = Gradient.new()
-	gradient_tex.gradient.add_point(0.0, Color(0.0, 0.0, 0.0, 0.72))
-	gradient_tex.gradient.add_point(0.5, Color(0.0, 0.0, 0.0, 0.35))
-	gradient_tex.gradient.add_point(1.0, Color(0.0, 0.0, 0.0, 0.0))
+	gradient_tex.fill = GradientTexture2D.FILL_LINEAR
+	gradient_tex.fill_from = Vector2(0.5, 0.0)
+	gradient_tex.fill_to = Vector2(0.5, 1.0)
+	gradient_tex.width = 8
+	gradient_tex.height = 128
+	var g_top := Gradient.new()
+	g_top.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g_top.colors = PackedColorArray([
+		Color(0.0, 0.0, 0.0, 0.72),
+		Color(0.0, 0.0, 0.0, 0.35),
+		Color(0.0, 0.0, 0.0, 0.0),
+	])
+	gradient_tex.gradient = g_top
+	top_fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	top_fade.stretch_mode = TextureRect.STRETCH_SCALE
 	top_fade.texture = gradient_tex
 	top_fade.z_index = 13
 	add_child(top_fade)
@@ -289,11 +301,21 @@ func _build() -> void:
 	bottom_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bottom_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gradient_bottom := GradientTexture2D.new()
-	gradient_bottom.fill = 1
-	gradient_bottom.gradient = Gradient.new()
-	gradient_bottom.gradient.add_point(0.0, Color(0.0, 0.0, 0.0, 0.0))
-	gradient_bottom.gradient.add_point(0.6, Color(0.0, 0.0, 0.0, 0.35))
-	gradient_bottom.gradient.add_point(1.0, Color(0.0, 0.0, 0.0, 0.72))
+	gradient_bottom.fill = GradientTexture2D.FILL_LINEAR
+	gradient_bottom.fill_from = Vector2(0.5, 0.0)
+	gradient_bottom.fill_to = Vector2(0.5, 1.0)
+	gradient_bottom.width = 8
+	gradient_bottom.height = 128
+	var g_bottom := Gradient.new()
+	g_bottom.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	g_bottom.colors = PackedColorArray([
+		Color(0.0, 0.0, 0.0, 0.0),
+		Color(0.0, 0.0, 0.0, 0.35),
+		Color(0.0, 0.0, 0.0, 0.72),
+	])
+	gradient_bottom.gradient = g_bottom
+	bottom_fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bottom_fade.stretch_mode = TextureRect.STRETCH_SCALE
 	bottom_fade.texture = gradient_bottom
 	bottom_fade.z_index = 13
 	add_child(bottom_fade)
