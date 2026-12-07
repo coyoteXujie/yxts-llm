@@ -2268,16 +2268,21 @@ func _street_center_tile() -> Vector2i:
 	var entry := _stage_default_entry_tile()
 	return Vector2i(clampi(entry.x, 6, map_width - 7), clampi(entry.y, 6, map_height - 7))
 
+## 街道已经是「画出来的」：地面只占画面中间一条带状区域。
+## 若把 NPC 撒在整张世界坐标上，就会出现「人浮在半空」。
+## 因此所有人沿入口所在的那条街，按若干深度车道 + 横向街位落点，
+## y 偏移控制在 ±4 格内（约 ±190px），保证脚底踩在同一片地面上。
+const STREET_SLOTS := [
+	Vector2i(-3, 1), Vector2i(2, -2), Vector2i(-8, -1), Vector2i(7, 1),
+	Vector2i(-11, -2), Vector2i(11, -1), Vector2i(-5, 3), Vector2i(5, 3),
+	Vector2i(0, -3), Vector2i(-13, 0), Vector2i(13, 1), Vector2i(-1, 2),
+	Vector2i(9, -3), Vector2i(-9, 3), Vector2i(4, -1), Vector2i(-6, -2)
+]
+
 func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:
 	var center := _street_center_tile()
-	const OFFSETS := [
-		Vector2i(-3, 2), Vector2i(3, 2), Vector2i(-6, -2), Vector2i(6, -2),
-		Vector2i(-8, 3), Vector2i(8, 3), Vector2i(-2, -4), Vector2i(2, -4),
-		Vector2i(-10, 0), Vector2i(10, 0), Vector2i(-11, 4), Vector2i(11, 4),
-		Vector2i(0, 5), Vector2i(0, -6), Vector2i(-12, -2), Vector2i(12, -2)
-	]
-	var offset: Vector2i = OFFSETS[index % OFFSETS.size()]
-	var tile := center + offset + Vector2i(0, extra_y)
+	var slot: Vector2i = STREET_SLOTS[index % STREET_SLOTS.size()]
+	var tile := center + slot + Vector2i(0, extra_y)
 	tile.x = clampi(tile.x, 2, map_width - 3)
 	tile.y = clampi(tile.y, 2, map_height - 3)
 	return tile
