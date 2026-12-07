@@ -88,12 +88,7 @@ func _ready() -> void:
 	_wire_combat_panel()
 
 	# 桥接：为 InteractionManager 注入运行时节点引用
-	var interaction: Node = SystemManager.get_system("interaction")
-	if interaction != null and interaction.has_method("setup_references"):
-		interaction.call("setup_references", world_map, local_area, player_actor, _hud_node(),
-			PanelManager.get_panel("dialogue"), PanelManager.get_panel("shop"),
-			PanelManager.get_panel("combat"), PanelManager.get_panel("discovery"),
-			combat_sys, SystemManager.get_system("map_transition"))
+	_wire_interaction_references()
 
 	var map_transition: Node = SystemManager.get_system("map_transition")
 	if map_transition != null and map_transition.has_method("initialize"):
@@ -330,10 +325,19 @@ func _on_map_transition_completed() -> void:
 	active_map = current_map
 	_update_current_region()
 	_update_camera_limits()
-	var interaction: Node = SystemManager.get_system("interaction")
-	if interaction != null and interaction.has_method("setup_references"):
-		interaction.call("setup_references", world_map, local_area, player_actor, _hud_node(), active_map)
+	_wire_interaction_references()
 	_refresh_hud_visibility()
+
+## 为 InteractionManager 注入运行时节点引用（唯一入口，避免参数个数不一致）
+func _wire_interaction_references() -> void:
+	var interaction: Node = SystemManager.get_system("interaction")
+	if interaction == null or not interaction.has_method("setup_references"):
+		return
+	var combat_sys: Node = SystemManager.get_system("combat")
+	interaction.call("setup_references", world_map, local_area, player_actor, _hud_node(),
+		PanelManager.get_panel("dialogue"), PanelManager.get_panel("shop"),
+		PanelManager.get_panel("combat"), PanelManager.get_panel("discovery"),
+		combat_sys, SystemManager.get_system("map_transition"))
 
 ## 任何面板关闭后：重新评估 HUD 可见度
 func _on_any_panel_closed(_panel_name: String) -> void:
