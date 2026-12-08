@@ -5,6 +5,12 @@ const BUS_BGM := "BGM"
 const BUS_SFX := "SFX"
 const BUS_AMBIENT := "Ambient"
 
+## 音频资源还没统一打磨过（现用的长音轨是早期占位素材，听感粗糙）。
+## 在正式配乐接进来之前，先只保留短音效，长音轨（BGM / 环境音）整体静音。
+## 后期换好素材后把这两个开关改回 true 即可，调用点一处都不用动。
+const MUSIC_ENABLED := false
+const AMBIENT_ENABLED := false
+
 const DEFAULT_BGM_VOLUME := 0.7
 const DEFAULT_SFX_VOLUME := 1.0
 const DEFAULT_AMBIENT_VOLUME := 0.5
@@ -135,6 +141,9 @@ func _setup_players() -> void:
 	add_child(_ambient_player)
 
 func play_bgm(key: String, fade: float = DEFAULT_CROSSFADE) -> void:
+	if not MUSIC_ENABLED:
+		_current_bgm_key = ""
+		return
 	if key == _current_bgm_key and _bgm_players[_current_bgm_index].playing:
 		return
 	var stream := _load_stream(BGM_PATHS.get(key, ""))
@@ -177,10 +186,12 @@ func play_sfx(key: String) -> void:
 	_sfx_cursor = (_sfx_cursor + 1) % SFX_POOL_SIZE
 	player.stream = stream
 	player.pitch_scale = 1.0
-	player.volume_db = 0.0
+	player.volume_db = -9.0 if key == "typewriter" else 0.0
 	player.play()
 
 func play_ambient(key: String, fade: float = 1.0) -> void:
+	if not AMBIENT_ENABLED:
+		return
 	var stream := _load_stream(AMBIENT_PATHS.get(key, ""))
 	if stream == null:
 		stop_ambient(fade)

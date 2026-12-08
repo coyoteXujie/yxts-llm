@@ -105,7 +105,7 @@ func _build() -> void:
 	)
 	box.add_child(save_button)
 
-	settings_button = _menu_button("声音：开启")
+	settings_button = _menu_button("音效：开启")
 	settings_button.pressed.connect(func() -> void:
 		_toggle_master_audio()
 	)
@@ -178,7 +178,7 @@ func _menu_button(text: String) -> Button:
 	return button
 
 func _show_settings_toast() -> void:
-	EventBus.emit_toast("声音已%s" % ("关闭" if _is_master_audio_muted() else "开启"))
+	EventBus.emit_toast("音效已%s" % ("关闭" if _is_master_audio_muted() else "开启"))
 
 func _refresh_action_state() -> void:
 	if resume_button != null:
@@ -189,7 +189,7 @@ func _refresh_action_state() -> void:
 		continue_button.disabled = not GameState.has_save()
 		continue_button.text = "读取存档" if can_resume_game else "继续江湖"
 	if settings_button != null:
-		settings_button.text = "声音：%s" % ("关闭" if _is_master_audio_muted() else "开启")
+		settings_button.text = "音效：%s" % ("关闭" if _is_master_audio_muted() else "开启")
 	_refresh_save_summary()
 
 func _toggle_master_audio() -> void:
