@@ -568,8 +568,18 @@ func _draw_stage_back_life(rect: Rect2) -> void:
 	# 远处塔影：给左右两侧一点纵深，不再是一张纸剪影
 	_draw_far_pagoda(Vector2(rect.position.x + rect.size.x * 0.108, rail_y + 12.0), 1.0, Color(0.045, 0.036, 0.028, 0.52))
 	_draw_far_pagoda(Vector2(rect.position.x + rect.size.x * 0.888, rail_y + 7.0), 0.78, Color(0.038, 0.031, 0.024, 0.44))
-	draw_line(Vector2(rect.position.x + 30.0, rail_y), Vector2(rect.position.x + rect.size.x - 30.0, rail_y - 6.0), rail_color, 3.0)
-	draw_line(Vector2(rect.position.x + 44.0, rail_y + 15.0), Vector2(rect.position.x + rect.size.x - 44.0, rail_y + 9.0), Color(accent_color.r, accent_color.g, accent_color.b, COMBAT_STAGE_BACK_RAIL_ALPHA * 0.54), 1.4)
+	# 一道木栏：上下两根横枋 + 等距立柱，读得出「院子」的边界而不是一根铁丝
+	var rail_left := rect.position.x + 30.0
+	var rail_right := rect.position.x + rect.size.x - 30.0
+	draw_line(Vector2(rail_left, rail_y), Vector2(rail_right, rail_y - 6.0), rail_color, 4.0)
+	draw_line(Vector2(rail_left + 14.0, rail_y + 15.0), Vector2(rail_right - 14.0, rail_y + 9.0), rail_color.lerp(Color(0.35, 0.26, 0.16, 1.0), 0.22), 2.2)
+	var post_count := 13
+	for i in range(post_count):
+		var t := float(i) / float(post_count - 1)
+		var px := lerpf(rail_left + 6.0, rail_right - 6.0, t)
+		var py := rail_y - 6.0 * t
+		draw_line(Vector2(px, py), Vector2(px, py + 22.0), rail_color, 2.4)
+		draw_circle(Vector2(px, py + 1.0), 1.8, Color(accent_color.r, accent_color.g, accent_color.b, 0.20))
 	for i in range(COMBAT_STAGE_SPECTATOR_COUNT):
 		var t := float(i) / float(maxi(1, COMBAT_STAGE_SPECTATOR_COUNT - 1))
 		var x := lerpf(rect.position.x + rect.size.x * 0.08, rect.position.x + rect.size.x * 0.92, t)

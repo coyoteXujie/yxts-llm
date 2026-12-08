@@ -117,6 +117,16 @@ func _exec(step: String) -> void:
 		PanelManager.close_all()
 		await _wait(1.2)
 		await _shot("explore")
+	elif step.begins_with("travel:"):
+		# 直接跳到某个区域并截图：用来抽查那 70 多个区域各自长什么样
+		var region_id := step.substr(7)
+		var interaction: Node = SystemManager.get_system("interaction")
+		if interaction != null and interaction.has_method("fast_travel_to_region"):
+			interaction.call("fast_travel_to_region", region_id, main.active_map)
+			await _wait(2.0)
+			await _shot("travel_" + region_id)
+		else:
+			print("[SHOT] travel unavailable")
 	elif step.begins_with("panel:"):
 		var pname := step.substr(6)
 		if PanelManager.has_panel(pname):

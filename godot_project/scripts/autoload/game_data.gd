@@ -1366,8 +1366,36 @@ func get_item_icon_path(item_id: String) -> String:
 func get_skill_icon_path(skill_id: String) -> String:
 	return str(skill_icon_assets.get(skill_id, ""))
 
+# 荒野秘境没有专属场景画时按地形借一张最接近的（宁可借景，也不要露出没有底图的空舞台）。
+# 主线后段会走到魔教总坛 / 万兽山 / 画中仙境这些地方，之前它们一律没有背景。
+const SCENE_BACKGROUND_FALLBACK_BY_TERRAIN := {
+	"desert": "longxi_desert",
+	"oasis": "longxi_desert",
+	"volcanic": "huanghe_valley",
+	"ice_cave": "western_plateau",
+	"fortress": "tongguan_pass",
+	"valley": "shennongjia",
+	"mystic": "emei_sacred",
+	"mountain": "huashan_cliff",
+	"forest": "funiu_mtn",
+	"jungle": "shennongjia",
+	"cave": "daba_mtn",
+	"plain": "dangyang_plain",
+}
+
 func get_scene_background_path(region_id: String) -> String:
-	return str(scene_background_assets.get(region_id, ""))
+	var direct := str(scene_background_assets.get(region_id, ""))
+	if not direct.is_empty():
+		return direct
+	var region: Dictionary = get_region(region_id)
+	var terrain := str(region.get("terrain", "")).to_lower()
+	var borrowed_id := str(SCENE_BACKGROUND_FALLBACK_BY_TERRAIN.get(terrain, ""))
+	if not borrowed_id.is_empty():
+		return str(scene_background_assets.get(borrowed_id, ""))
+	var region_type := str(region.get("type", "")).to_lower()
+	if region_type == "sect":
+		return str(scene_background_assets.get("taiji_sect", ""))
+	return str(scene_background_assets.get("beiling_mtn", ""))
 
 func get_stage_layer_assets(region_id: String) -> Dictionary:
 	var source_id := get_stage_layer_source_region_id(region_id)

@@ -770,6 +770,7 @@ func _build_result_panel() -> void:
 	var close_button := Button.new()
 	close_button.text = "继续"
 	close_button.custom_minimum_size = Vector2(160, 46)
+	close_button.focus_mode = Control.FOCUS_NONE
 	UI_ART.apply_button(close_button)
 	close_button.pressed.connect(close_result_panel)
 	actions.add_child(close_button)
