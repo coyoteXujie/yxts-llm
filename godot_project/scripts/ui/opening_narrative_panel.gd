@@ -72,13 +72,45 @@ func show_panel(player_name: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		narrative_finished.emit()
 
+## 章节过渡叙事：story_system_node._show_chapter_transition 会调用这里。
+## 旧版没有这个函数，章节推进只弹一条 toast，data/story_chapters.json 里每章写的
+## opening_narrative 因此从未真正演出过——玩家感觉「剧情跳章」的根因之一。
+func show_chapter_transition(title: String, narrative: String) -> void:
+	var built: Array[Dictionary] = []
+	built.append({
+		"type": "chapter_marker",
+		"text": title,
+		"subtitle": "江湖又翻过一页"
+	})
+	var lines := narrative.split("\n", false)
+	var chunk := ""
+	for line in lines:
+		var trimmed := str(line).strip_edges()
+		if trimmed.is_empty():
+			continue
+		chunk += trimmed
+		# 每 2~3 句作为一屏，避免一屏字太多读不完
+		if chunk.length() >= 90:
+			built.append({"type": "narrative", "text": chunk})
+			chunk = ""
+	if not chunk.is_empty():
+		built.append({"type": "narrative", "text": chunk})
+	paragraphs = built
+	current_index = 0
+	_show_current_paragraph()
+	PANEL_ANIM.fade_in(self)
+	GameState.set_mode(GameState.Mode.MENU)
+	if DisplayServer.get_name() == "headless":
+		narrative_finished.emit()
+
+
 func _build_paragraphs(player_name: String) -> Array[Dictionary]:
 	return [
 		# ====== 章节标记：序章·青冥初雪 ======
 		{
 			"type": "chapter_marker",
-			"text": "序章 · 青冥初雪",
-			"subtitle": "青冥山 · 十七年前"
+			"text": "序章 · 初入江湖",
+			"subtitle": "青冥山 · 下山之日"
 		},
 		# 1. 青冥山上 · 铁剑传人
 		{
@@ -109,7 +141,7 @@ func _build_paragraphs(player_name: String) -> Array[Dictionary]:
 		# 5. 白银时代
 		{
 			"type": "narrative",
-			"text": "二十年��的江湖，是另一番气象。\n彼时七派和睦，武林盟坐镇洛阳，\n更有白金世家富可敌国——据说他们掌握着一门失传的冶炼术，\n所铸兵器锋锐无匹，江湖人称「白金之利，可断金石」。\n白银的棋盘上，人人皆是棋手，无人甘当棋子。"
+			"text": "二十年前的江湖，是另一番气象。\n彼时七派和睦，武林盟坐镇洛阳，\n更有白金世家富可敌国——据说他们掌握着一门失传的冶炼术，\n所铸兵器锋锐无匹，江湖人称「白金之利，可断金石」。\n白银的棋盘上，人人皆是棋手，无人甘当棋子。"
 		},
 		# 6. 白金世家
 		{
