@@ -315,17 +315,43 @@ func _draw_props(top_y: float, band: float, floor_color: Color, accent: Color, t
 
 
 func _draw_crate(base: Vector2, unit: float, _floor_color: Color, accent: Color) -> void:
-	var w := unit * 0.86
-	var h := unit * 0.60
-	# 木箱：暖木色本体 + 受光顶面 + 落地暗影。不用 palette 的 darkened()，
+	var w := unit * 0.82
+	var h := unit * 0.62
+	# 木箱：暖木色本体 + 受光斜面 + 落地暗影。不用 palette 的 darkened()，
 	# 那会把道具压成纯黑剪影，在街面上像几个"黑洞"。
 	var wood := Color(0.31, 0.22, 0.14)
-	var lit := Color(0.46, 0.34, 0.21)
+	var lit := Color(0.50, 0.37, 0.23)
+	var back := Vector2.ZERO - Vector2(0.0, w * 0.17)  # 顶面往后推的进深
 	_draw_ellipse(base + Vector2(0.0, unit * 0.02), Vector2(w * 0.74, unit * 0.13), Color(0.0, 0.0, 0.0, 0.42))
 	draw_rect(Rect2(base + Vector2(-w * 0.5, -h), Vector2(w, h)), Color(wood.r, wood.g, wood.b, 0.96), true)
-	# 顶面：一条浅色横板，给箱子一个"朝向镜头"的体积
-	draw_rect(Rect2(base + Vector2(-w * 0.5, -h), Vector2(w, h * 0.24)), Color(lit.r, lit.g, lit.b, 0.85), true)
-	draw_rect(Rect2(base + Vector2(-w * 0.5, -h), Vector2(w, h)), Color(0.10, 0.07, 0.04, 0.55), false, 1.4)
+	# 顶面：梯形（后沿更窄），不做成一条横板——否则箱子读成"平顶木桩"
+	draw_polygon(
+		PackedVector2Array([
+			base + Vector2(-w * 0.5, -h),
+			base + Vector2(w * 0.5, -h),
+			base + Vector2(w * 0.40, -h) + back,
+			base + Vector2(-w * 0.40, -h) + back,
+		]),
+		PackedColorArray([
+			Color(lit.r * 0.86, lit.g * 0.86, lit.b * 0.86, 0.94),
+			Color(lit.r * 0.86, lit.g * 0.86, lit.b * 0.86, 0.94),
+			Color(lit.r, lit.g, lit.b, 0.94),
+			Color(lit.r, lit.g, lit.b, 0.94),
+		])
+	)
+	# 整只箱子的墨线轮廓（含顶面斜边），把道具从背景里"抠"出来
+	draw_polyline(
+		PackedVector2Array([
+			base + Vector2(-w * 0.40, -h) + back,
+			base + Vector2(w * 0.40, -h) + back,
+			base + Vector2(w * 0.5, -h),
+			base + Vector2(w * 0.5, 0.0),
+			base + Vector2(-w * 0.5, 0.0),
+			base + Vector2(-w * 0.5, -h),
+			base + Vector2(-w * 0.40, -h) + back,
+		]),
+		Color(0.09, 0.06, 0.035, 0.60), 1.4, true
+	)
 	# 木板缝
 	draw_line(base + Vector2(-w * 0.5, -h * 0.55), base + Vector2(w * 0.5, -h * 0.55), Color(0.10, 0.07, 0.04, 0.70), 1.6)
 	draw_line(base + Vector2(-w * 0.5, -h * 0.82), base + Vector2(w * 0.5, -h * 0.82), Color(0.10, 0.07, 0.04, 0.45), 1.2)
