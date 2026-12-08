@@ -630,10 +630,11 @@ func _draw_lane(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
 	if panel_backdrop:
 		# shader 背景已铺好地面，这里只叠加墨迹/脚印/受光
+		# 场地圆环：之前两道亮环 + 深色椭圆叠在一起，像悬空的 U 盘，非常出戏。
+		# 改成一条几乎看不见的软环 + 极淡的中心压暗，只起到「这块地是场地」的暗示作用。
 		var ring_center := Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 28.0)
-		_draw_ellipse(ring_center, Vector2(rect.size.x * 0.44, 44.0), Color(0.0, 0.0, 0.0, 0.13))
-		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.44, 44.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.20), 2.0)
-		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.30, 30.0), Color(0.0, 0.0, 0.0, 0.16), 1.4)
+		_draw_ellipse(ring_center, Vector2(rect.size.x * 0.46, 46.0), Color(0.0, 0.0, 0.0, 0.07))
+		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.46, 46.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.075), 1.4)
 		for i in range(6):
 			var y := ground_y + 6.0 + float(i) * 17.0
 			var alpha := 0.15 - float(i) * 0.018
