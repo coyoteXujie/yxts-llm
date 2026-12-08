@@ -1,12 +1,22 @@
 extends Control
 class_name AtmosphereLayer
 
+## 面板/对话压到前景时的"对焦层"（见 shaders/ui_focus_veil.gdshader 顶部说明）。
+## 它挂在氛围层（CanvasLayer 1，UI 面板在 3），所以压暗的是街景，窗口不受影响。
+const FOCUS_VEIL_SHADER := preload("res://shaders/ui_focus_veil.gdshader")
+const FOCUS_VEIL_RISE := 4.2     # 面板弹出后淡入速度
+const FOCUS_VEIL_FALL := 3.0     # 关闭后淡出速度
+
 var weather := "晴朗"
 var hour := 8.0
 var region: Dictionary = {}
 var phase := 0.0
 
 var weather_overlay: Control  # WeatherOverlay (GPU 粒子层) 由 main.gd 注入
+
+var _focus_veil: ColorRect
+var _focus_veil_material: ShaderMaterial
+var _focus_amount := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -15,10 +25,52 @@ func _ready() -> void:
 	EventBus.region_changed.connect(_on_region_changed)
 	_on_time_changed(GameState.day, GameState.hour, GameState.weather)
 	_on_region_changed(GameData.get_region(GameState.current_region_id), GameState.get_region_state(GameState.current_region_id))
+	_build_focus_veil()
 
 func _process(delta: float) -> void:
 	phase += delta
+	_update_focus_veil(delta)
 	queue_redraw()
+
+## 建立对焦层：一块全屏 ColorRect，正常是 0 强度的透明，面板出现才淡入。
+func _build_focus_veil() -> void:
+	if _focus_veil != null:
+		return
+	_focus_veil = ColorRect.new()
+	_focus_veil.name = "PanelFocusVeil"
+	_focus_veil.color = Color(1.0, 1.0, 1.0, 1.0)
+	_focus_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_focus_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_focus_veil_material = ShaderMaterial.new()
+	_focus_veil_material.shader = FOCUS_VEIL_SHADER
+	_focus_veil_material.set_shader_parameter("strength", 0.0)
+	_focus_veil_material.set_shader_parameter("aspect", 1.7777)
+	_focus_veil.material = _focus_veil_material
+	add_child(_focus_veil)
+
+## 只有"面板/对话框压在世界之上"的模式才对焦；探索与战斗保持原样。
+## 对话面板没有 dim，需要满强度；背包/任务这类模态面板本来就有 0.62 的
+## dim 压着，再叠满强度会把街景压成死黑，只补一半。
+func _focus_target() -> float:
+	match GameState.mode:
+		GameState.Mode.DIALOGUE:
+			return 1.0
+		GameState.Mode.INVENTORY, GameState.Mode.JOURNAL, GameState.Mode.SHOP, \
+		GameState.Mode.CULTIVATION, GameState.Mode.FORGE, GameState.Mode.MAP, \
+		GameState.Mode.SECT, GameState.Mode.ACHIEVEMENT, GameState.Mode.PET:
+			return 0.52
+	return 0.0
+
+func _update_focus_veil(delta: float) -> void:
+	if _focus_veil_material == null:
+		return
+	var target := _focus_target()
+	var speed := FOCUS_VEIL_RISE if target > _focus_amount else FOCUS_VEIL_FALL
+	_focus_amount = move_toward(_focus_amount, target, delta * speed)
+	_focus_veil_material.set_shader_parameter("strength", _focus_amount)
+	if size.y > 0.0:
+		_focus_veil_material.set_shader_parameter("aspect", size.x / size.y)
+	_focus_veil.visible = _focus_amount > 0.004
 
 func _on_time_changed(_day: int, next_hour: float, next_weather: String) -> void:
 	hour = next_hour
