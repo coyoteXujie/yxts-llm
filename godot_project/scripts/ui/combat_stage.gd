@@ -806,6 +806,13 @@ func _draw_paved_ground(rect: Rect2, ground_y: float) -> void:
 	for i in range(rows + 1):
 		var t := float(i) / float(rows)
 		ys.append(top + (bottom - top) * pow(t, 1.62))
+	# 先铺一层"地面底色"。没有这层，row_fade 与石块间隙露出的是 backdrop
+	# 的深色，整片铺装会读成一堵砌好的砖墙而不是"站得住脚的地"。
+	_draw_vertical_gradient(
+		Rect2(Vector2(rect.position.x, top), Vector2(rect.size.x, bottom - top)),
+		Color(0.176, 0.148, 0.112, 0.86),
+		Color(0.098, 0.082, 0.058, 0.94)
+	)
 	for r in range(rows):
 		var y0: float = ys[r]
 		var y1: float = ys[r + 1]
@@ -817,7 +824,7 @@ func _draw_paved_ground(rect: Rect2, ground_y: float) -> void:
 		var spread := lerpf(0.92, 1.14, depth)
 		var cell_w := rect.size.x * spread / float(cols)
 		var left := rect.position.x + rect.size.x * 0.5 - cell_w * float(cols) * 0.5
-		var gap := 1.6 + depth * 1.4
+		var gap := 1.1 + depth * 0.8
 		# 最上面两排淡出，和 backdrop shader 的地面无缝交叠（否则会出现
 		# 一条横向的"两套铺装交界线"，看起来像地面被切了一刀）
 		var row_fade := clampf((float(r) - 0.5) / 3.0, 0.0, 1.0)
@@ -842,7 +849,7 @@ func _draw_paved_ground(rect: Rect2, ground_y: float) -> void:
 			var tone := terrain_color.darkened(0.34).lerp(Color(0.300, 0.248, 0.176), 0.50)
 			tone = tone.lightened((shade - 0.5) * 0.085)
 			tone = tone.darkened(0.04 + depth * 0.26)
-			tone.a = (0.90 + shade * 0.10) * row_fade
+			tone.a = (0.72 + shade * 0.16) * row_fade
 			draw_polygon(quad, PackedColorArray([tone, tone, tone.darkened(0.05), tone.darkened(0.05)]))
 		# 磨损：几处被踩亮的斑，把规整的砖缝打散一点
 		var wear_seed := _stage_seed(r * 131 + 7)
