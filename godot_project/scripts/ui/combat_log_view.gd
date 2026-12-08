@@ -69,7 +69,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var slot_count := EXPANDED_LINES if _expanded else MAX_LINES
+	# 槽位数按实际高度算：面板拉伸后不留大片空白，也不硬挤成 5 行。
+	var slot_cap := EXPANDED_LINES if _expanded else MAX_LINES
+	var slot_count := clampi(int((size.y - 6.0) / LINE_HEIGHT), 1, slot_cap)
 	var usable := maxf(1.0, size.x - 8.0)
 	var rows_top := 4.0
 	var rows_height := LINE_HEIGHT * float(slot_count)
@@ -78,21 +80,22 @@ func _draw() -> void:
 		Color(0.86, 0.66, 0.36, 0.16), 1.0)
 	for i in range(slot_count):
 		var top := rows_top + LINE_HEIGHT * float(i)
-		if i % 2 == 0:
+		if false:
 			draw_rect(Rect2(Vector2(GUTTER + 4.0, top + 1.0), Vector2(usable - GUTTER - 6.0, LINE_HEIGHT - 3.0)),
 				Color(0.96, 0.86, 0.66, 0.022), true)
 		draw_line(Vector2(GUTTER + 4.0, top + LINE_HEIGHT - 3.0), Vector2(size.x - 6.0, top + LINE_HEIGHT - 3.0),
-			Color(0.86, 0.66, 0.36, 0.075), 1.0)
+			Color(0.86, 0.66, 0.36, 0.05), 1.0)
 
 	if _lines.is_empty():
-		_draw_empty_state(rows_top)
+		_draw_empty_state(rows_top, slot_count)
 		return
 
-	var count := _lines.size()
-	var start_slot := slot_count - count
+	# 从第一格往下填，最新的战况永远在最后一格（人的视线自然落在下面）。
+	var count := mini(_lines.size(), slot_count)
+	var first_index := _lines.size() - count
 	for i in range(count):
-		var item: Dictionary = _lines[i]
-		var slot := start_slot + i
+		var item: Dictionary = _lines[first_index + i]
+		var slot := i
 		var age := float(item.get("age", 0.0))
 		var t := clampf(age / 0.22, 0.0, 1.0)
 		var is_latest := i == count - 1
@@ -103,12 +106,9 @@ func _draw() -> void:
 		var baseline := row_top + LINE_HEIGHT * 0.74 + slide
 		var color := Color(0.90, 0.85, 0.73, alpha)
 		if is_latest:
+			# 最新一行只提亮文字 + 加粗行首菱形；
+			# 之前这里还画了一条暖光底和上缘线，实测在深底上会读成「输入框横杠」。
 			color = Color(1.0, 0.95, 0.82, alpha)
-			# 最新一行：暖光底 + 上缘墨线，把视线钉在最新的战况上
-			draw_rect(Rect2(Vector2(GUTTER + 4.0, row_top + 1.0), Vector2(usable - GUTTER - 6.0, LINE_HEIGHT - 3.0)),
-				Color(0.98, 0.78, 0.42, 0.055 * t), true)
-			draw_line(Vector2(GUTTER + 4.0, row_top + 1.0), Vector2(size.x - 6.0, row_top + 1.0),
-				Color(0.92, 0.68, 0.32, 0.20 * t), 1.0)
 		# 行首菱形标记
 		var mark_center := Vector2(10.0, row_top + LINE_HEIGHT * 0.52 + slide)
 		var mark_size := 3.0 if is_latest else 2.2
@@ -130,7 +130,7 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, usable - GUTTER - 10.0, font_size, color)
 
 	# 空白槽：留一行淡痕和序号，让「还没打完」也像一张战报
-	for i in range(start_slot):
+	for i in range(count, slot_count):
 		var row_top := rows_top + LINE_HEIGHT * float(i)
 		# 空槽：只在行首留一枚空心小菱形，像战报上的待填栏位
 		var center := Vector2(10.0, row_top + LINE_HEIGHT * 0.52)
@@ -148,13 +148,13 @@ func _draw() -> void:
 			Color(0.90, 0.82, 0.64, 0.10), 1.0)
 
 
-func _draw_empty_state(rows_top: float) -> void:
+func _draw_empty_state(rows_top: float, slot_count: int = MAX_LINES) -> void:
 	# 空战报：给一句留白式的引子 + 呼吸点，别让整块区域死掉
 	var pulse := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.0022)
 	draw_string(UiTheme.ui_font(), Vector2(GUTTER + 6.0, rows_top + LINE_HEIGHT * 0.78), "静待先手 · 风未起",
 		HORIZONTAL_ALIGNMENT_LEFT, size.x - GUTTER - 12.0, font_size,
 		Color(0.86, 0.79, 0.62, 0.46 + pulse * 0.10))
-	for i in range(MAX_LINES - 1):
+	for i in range(maxi(0, slot_count - 1)):
 		var row_top := rows_top + LINE_HEIGHT * float(i + 1)
 		var dash_start := GUTTER + 6.0
 		var dash_len := minf(52.0 + float(i) * 10.0, size.x - GUTTER - 18.0)

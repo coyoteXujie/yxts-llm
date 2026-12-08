@@ -220,8 +220,8 @@ void fragment() {
 	col = mix(col, mid_layer.rgb, mid_layer.a);
 
 	// 近景一道树石剪影：压在地平线上，给中景一个实边
-	vec4 near_layer = mountain_layer(uv, 23.1, horizon - 0.034, 0.052, 8.6,
-		ridge_near, 0.88, 0.26);
+	vec4 near_layer = mountain_layer(uv, 23.1, horizon - 0.030, 0.050, 5.2,
+		ridge_near, 0.86, 0.24);
 	col = mix(col, near_layer.rgb, near_layer.a);
 
 	// ── 地面：石板铺装 ──

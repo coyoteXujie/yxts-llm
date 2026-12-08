@@ -1646,9 +1646,10 @@ func _draw_horizontal_gradient(area: Rect2, left_color: Color, right_color: Colo
 
 func _draw_foreground_reeds(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
+	# 只留四丛、靠画面外缘，避免细杆过多显得杂乱
 	var bases := [
-		Vector2(0.026, 46.0), Vector2(0.056, 36.0), Vector2(0.092, 52.0),
-		Vector2(0.972, 40.0), Vector2(0.944, 50.0), Vector2(0.912, 34.0)
+		Vector2(0.022, 48.0), Vector2(0.062, 38.0),
+		Vector2(0.976, 42.0), Vector2(0.936, 50.0)
 	]
 	for i in range(bases.size()):
 		var base_spot: Vector2 = bases[i]
@@ -1656,15 +1657,15 @@ func _draw_foreground_reeds(rect: Rect2) -> void:
 
 func _draw_reed_clump(base: Vector2, scale: float, index: int) -> void:
 	var sway := sin(pulse * 0.75 + float(index) * 1.1) * 4.0
-	for i in range(7):
-		var offset := (float(i) - 3.0) * 6.2 * scale + sin(float(i) * 2.1 + float(index)) * 3.0
-		var height := (78.0 + float((i * 17) % 54)) * scale
+	for i in range(5):
+		var offset := (float(i) - 2.0) * 8.4 * scale + sin(float(i) * 2.1 + float(index)) * 3.0
+		var height := (92.0 + float((i * 17) % 46)) * scale
 		var bend := sway + float((i * 5) % 7) - 3.0
 		var root := base + Vector2(offset, 0.0)
 		var mid := root + Vector2(bend * 0.30, -height * 0.55)
 		var tip := root + Vector2(bend, -height)
-		draw_line(root, mid, Color(0.030, 0.024, 0.016, 0.72), 2.0 * scale)
-		draw_line(mid, tip, Color(0.045, 0.036, 0.023, 0.62), 1.5 * scale)
+		draw_line(root, mid, Color(0.034, 0.027, 0.018, 0.56), 1.7 * scale)
+		draw_line(mid, tip, Color(0.052, 0.041, 0.026, 0.48), 1.3 * scale)
 		# 穗子：细碎的一点暖色，避免整簇死黑
 		draw_line(tip, tip + Vector2(bend * 0.2 + 2.0, -11.0 * scale), Color(0.44, 0.33, 0.18, 0.30), 1.1 * scale)
 		draw_circle(tip + Vector2(bend * 0.2 + 2.0, -12.0 * scale), 1.2 * scale, Color(0.62, 0.46, 0.24, 0.26))

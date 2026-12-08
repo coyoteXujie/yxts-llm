@@ -187,7 +187,7 @@ func _build_top_hud() -> void:
 	top_panel.offset_top = 16.0
 	top_panel.offset_right = -26.0
 	top_panel.offset_bottom = 16.0 + COMBAT_TOP_HUD_HEIGHT
-	top_panel.add_theme_stylebox_override("panel", _hud_frame_style())
+	top_panel.add_theme_stylebox_override("panel", _hud_frame_style(true))
 	add_child(top_panel)
 	_add_hud_gradient(top_panel, Color(0.105, 0.078, 0.056, 0.90), Color(0.030, 0.022, 0.017, 0.58), true)
 	_add_top_hud_soft_edge()
@@ -468,14 +468,14 @@ func _on_report_pressed() -> void:
 	var expanded: bool = _log_view.call("toggle_expanded")
 	_report_button.text = "收起" if expanded else "战报"
 
-func _hud_frame_style() -> StyleBoxFlat:
+func _hud_frame_style(soft_bottom: bool = false) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0)
 	style.border_color = Color(0.86, 0.66, 0.36, 0.42)
 	style.border_width_left = 1
 	style.border_width_right = 1
 	style.border_width_top = 1
-	style.border_width_bottom = 1
+	style.border_width_bottom = 0 if soft_bottom else 1
 	style.corner_radius_top_left = 4
 	style.corner_radius_top_right = 4
 	style.corner_radius_bottom_left = 4

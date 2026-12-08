@@ -32,7 +32,7 @@
     },
     {
       "file": "scripts/autoload/game_data.gd",
-      "line": 1512,
+      "line": 1540,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
@@ -273,7 +273,7 @@
       "line": 663,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build_result_panel' 有 115 行 (阈值 100)"
+      "message": "函数 '_build_result_panel' 有 116 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/combat_stage.gd",
@@ -284,7 +284,7 @@
     },
     {
       "file": "scripts/ui/combat_stage.gd",
-      "line": 862,
+      "line": 872,
       "severity": "info",
       "code": "MISSING_RETURN_TYPE",
       "message": "函数 '_update_actor_view' 缺少返回类型标注"
@@ -522,7 +522,7 @@
       },
       {
         "file": "scripts/autoload/game_data.gd",
-        "line": 1512,
+        "line": 1540,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
@@ -815,7 +815,7 @@
         "line": 663,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build_result_panel' 有 115 行 (阈值 100)"
+        "message": "函数 '_build_result_panel' 有 116 行 (阈值 100)"
       }
     ],
     "scripts/ui/combat_stage.gd": [
@@ -828,7 +828,7 @@
       },
       {
         "file": "scripts/ui/combat_stage.gd",
-        "line": 862,
+        "line": 872,
         "severity": "info",
         "code": "MISSING_RETURN_TYPE",
         "message": "函数 '_update_actor_view' 缺少返回类型标注"
