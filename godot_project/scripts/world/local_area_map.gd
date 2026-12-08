@@ -2114,6 +2114,8 @@ func _update_stage_scene_layer(force_visible: bool = false) -> void:
 	_ensure_stage_scene_layer()
 	stage_scene_layer.visible = force_visible or visible
 	stage_scene_layer.call("setup_region", current_region, get_world_rect().size, tile_size)
+	# 舞台贴图只画到街面为止，屏幕下方是一大块空灰地面；补一层程序化石板/水洼/杂物。
+	_ensure_street_dressing_layer()
 
 func _hide_stage_scene_layer() -> void:
 	if stage_scene_layer != null and is_instance_valid(stage_scene_layer):
