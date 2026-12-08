@@ -193,15 +193,25 @@ func _refresh_action_state() -> void:
 	_refresh_save_summary()
 
 func _toggle_master_audio() -> void:
-	var bus := _master_bus_index()
-	if bus < 0:
-		return
-	var muted := not AudioServer.is_bus_mute(bus)
-	AudioServer.set_bus_mute(bus, muted)
+	# 必须走 AudioManager：它会把 master_muted 写进 settings.cfg。
+	# 之前这里直接 AudioServer.set_bus_mute，AudioManager 的内存标志仍是 false，
+	# 下次启动 _load_settings() 又按 false 把 Master 解静音 —— 玩家听到的
+	# 就是「我明明关掉了，怎么还有声音」。
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("toggle_master_muted"):
+		am.call("toggle_master_muted")
+	else:
+		var bus := _master_bus_index()
+		if bus < 0:
+			return
+		AudioServer.set_bus_mute(bus, not AudioServer.is_bus_mute(bus))
 	_refresh_action_state()
 	_show_settings_toast()
 
 func _is_master_audio_muted() -> bool:
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("is_master_muted"):
+		return bool(am.call("is_master_muted"))
 	var bus := _master_bus_index()
 	return bus >= 0 and AudioServer.is_bus_mute(bus)
 

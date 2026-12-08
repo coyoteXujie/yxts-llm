@@ -424,6 +424,45 @@ func _exec(step: String) -> void:
 		_dump_node(step.substr(9))
 	elif step.begins_with("dump:"):
 		_dump(step.substr(5))
+	elif step == "audio":
+		for i in AudioServer.bus_count:
+			print("[AUDIO] bus=", AudioServer.get_bus_name(i),
+				" mute=", AudioServer.is_bus_mute(i),
+				" db=", AudioServer.get_bus_volume_db(i),
+				" send=", AudioServer.get_bus_send(i))
+		var am: Node = Engine.get_singleton("AudioManager") if Engine.has_singleton("AudioManager") else get_node_or_null("/root/AudioManager")
+		if am != null:
+			print("[AUDIO] master_muted=", am.call("is_master_muted"),
+				" current_bgm=", str(am.get("_current_bgm_key")))
+			for pl in (am.get("_bgm_players") as Array):
+				if is_instance_valid(pl):
+					print("[AUDIO] bgm_player playing=", (pl as AudioStreamPlayer).playing, " bus=", (pl as AudioStreamPlayer).bus, " vol=", (pl as AudioStreamPlayer).volume_db)
+			var amb: AudioStreamPlayer = am.get("_ambient_player")
+			if amb != null and is_instance_valid(amb):
+				print("[AUDIO] ambient playing=", amb.playing, " bus=", amb.bus, " vol=", amb.volume_db)
+	elif step == "mute":
+		# 走主菜单按钮的真实回调，验证「关掉之后重启还在关」这条链路
+		var menu9: Node = null
+		var pnm: Node = Engine.get_singleton("PanelManager") if Engine.has_singleton("PanelManager") else get_node_or_null("/root/PanelManager")
+		if pnm != null and pnm.has_method("get_panel"):
+			menu9 = pnm.call("get_panel", "main_menu")
+		if menu9 != null and menu9.has_method("_toggle_master_audio"):
+			menu9.call("_toggle_master_audio")
+		var am9: Node = get_node_or_null("/root/AudioManager")
+		print("[MUTE] master_bus=", AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")),
+			" manager_flag=", am9.call("is_master_muted") if am9 != null else "n/a")
+	elif step == "save":
+		# 走 main 的真实存档入口（F5 同一条路），这样 map_context 里才带
+		# map/local_position/region_id —— 直接调 GameState.save_game 会缺这些字段，
+		# 读档时 restore_loaded_map() 失败并回退到世界地图，落到莫名其妙的区域。
+		var mm7: Node = _main()
+		var okv: bool = bool(mm7.call("_save_current_game")) if mm7 != null else false
+		print("[SAVE] ok=", okv, " region=", GameState.current_region_id, " level=", GameState.player.get("level"), " money=", GameState.player.get("money"), " active=", str(GameState.active_quests.keys()))
+	elif step == "loadgame":
+		var before_lv: int = int(GameState.player.get("level", 0))
+		var ok8: bool = GameState.load_game()
+		await _wait(0.6)
+		print("[LOAD] ok=", ok8, " before_level=", before_lv, " level=", GameState.player.get("level"), " money=", GameState.player.get("money"), " region=", GameState.current_region_id, " active=", str(GameState.active_quests.keys()))
 	elif step == "quit":
 		get_tree().quit()
 	else:

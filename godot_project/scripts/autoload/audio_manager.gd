@@ -67,6 +67,9 @@ const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "audio"
 
 func _ready() -> void:
+	# 顺序要紧：先建总线（Master/BGM/SFX/Ambient 且都 send 到 Master），
+	# 再建播放器，最后读设置。反过来的话 get_bus_index() 返回 -1，
+	# 音量和静音会写到一个不存在的总线上，等于没生效。
 	_setup_buses()
 	_setup_players()
 	_load_settings()
@@ -96,9 +99,10 @@ func _load_settings() -> void:
 	var master_idx := AudioServer.get_bus_index(BUS_MASTER)
 	if master_idx >= 0:
 		AudioServer.set_bus_mute(master_idx, _master_muted)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_BGM), linear_to_db(_bgm_volume))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_SFX), linear_to_db(_sfx_volume))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_AMBIENT), linear_to_db(_ambient_volume))
+	for pair in [[BUS_BGM, _bgm_volume], [BUS_SFX, _sfx_volume], [BUS_AMBIENT, _ambient_volume]]:
+		var bus_idx := AudioServer.get_bus_index(str(pair[0]))
+		if bus_idx >= 0:
+			AudioServer.set_bus_volume_db(bus_idx, linear_to_db(float(pair[1])))
 
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -179,6 +183,11 @@ func stop_bgm(fade: float = DEFAULT_CROSSFADE) -> void:
 	_bgm_tween.tween_callback(func() -> void: _current_bgm_key = "")
 
 func play_sfx(key: String) -> void:
+	# 总线静音已经能挡住声音，这里再拦一层：
+	# 曾经出现过「主菜单点了关闭，读档后又听见点击音」的情况——
+	# 菜单按钮直接改 AudioServer，没同步 _master_muted，重启时设置文件把它改回 false。
+	if _master_muted:
+		return
 	var stream := _load_stream(SFX_PATHS.get(key, ""))
 	if stream == null:
 		return
