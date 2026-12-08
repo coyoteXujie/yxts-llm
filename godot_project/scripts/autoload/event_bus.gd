@@ -25,6 +25,8 @@ signal pet_roster_changed()
 signal lighting_region_changed(region: Dictionary)
 signal lighting_sect_aura_changed(has_aura: bool, aura_color: Color)
 signal ending_triggered(ending: Dictionary)
+# 章节战斗事件（story_chapters.json 里 type=battle）触发时由 StorySystem 发出，main 负责真正开战
+signal story_battle_requested(event_id: String)
 
 func emit_toast(text: String) -> void:
 	toast_requested.emit(text)

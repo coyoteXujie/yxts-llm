@@ -34,13 +34,45 @@ var _full_text := ""
 var _typing_timer: Timer
 var _is_typing := false
 
+# 进入叙事前的模式，读完要还原（不能一律钉在 MENU）
+var _mode_before: int = -1
+# 战斗/对话中触发的章节过渡先挂起，等回到探索再演，否则会把战斗打断
+var _pending_transition: Dictionary = {}
+
 const TYPING_INTERVAL := 0.035  # 35ms 每字，适配中文阅读
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hide()
+	if not EventBus.mode_changed.is_connected(_on_mode_changed):
+		EventBus.mode_changed.connect(_on_mode_changed)
 	_build()
 	_setup_typing_timer()
+
+func _on_mode_changed(next_mode: int) -> void:
+	if _pending_transition.is_empty():
+		return
+	if next_mode != int(GameState.Mode.EXPLORE):
+		return
+	var pending := _pending_transition
+	_pending_transition = {}
+	_do_chapter_transition(str(pending.get("title", "")), str(pending.get("narrative", "")))
+
+## 叙事期间的模式处理：记下原模式，只在非战斗/对话时才切到 MENU。
+## 旧版无条件 set_mode(MENU)，导致升级触发的章节过渡会把正在进行的战斗强制中断。
+func _enter_story_mode() -> void:
+	_mode_before = int(GameState.mode)
+	if _mode_before == int(GameState.Mode.COMBAT) or _mode_before == int(GameState.Mode.DIALOGUE):
+		return
+	GameState.set_mode(GameState.Mode.MENU)
+
+func _exit_story_mode() -> void:
+	var restore := _mode_before
+	_mode_before = -1
+	if restore < 0:
+		return
+	if int(GameState.mode) != int(GameState.Mode.MENU):
+		return
+	GameState.set_mode(restore as GameState.Mode)
 
 func _setup_typing_timer() -> void:
 	_typing_timer = Timer.new()
@@ -63,19 +95,33 @@ func _on_typing_tick() -> void:
 		AudioManager.play_sfx("typewriter")
 
 func show_panel(player_name: String) -> void:
+	if _title_label == null:
+		_build()
+		_setup_typing_timer()
 	paragraphs = _build_paragraphs(player_name)
 	current_index = 0
 	_show_current_paragraph()
 	PANEL_ANIM.fade_in(self)
-	GameState.set_mode(GameState.Mode.MENU)
+	_enter_story_mode()
 	# 在 headless/测试模式下叙事立即结束
 	if DisplayServer.get_name() == "headless":
+		_exit_story_mode()
 		narrative_finished.emit()
 
 ## 章节过渡叙事：story_system_node._show_chapter_transition 会调用这里。
 ## 旧版没有这个函数，章节推进只弹一条 toast，data/story_chapters.json 里每章写的
 ## opening_narrative 因此从未真正演出过——玩家感觉「剧情跳章」的根因之一。
 func show_chapter_transition(title: String, narrative: String) -> void:
+	# 战斗/对话中不要插播章节叙事：既会打断战斗，也会把 mode 打乱。
+	if int(GameState.mode) == int(GameState.Mode.COMBAT) or int(GameState.mode) == int(GameState.Mode.DIALOGUE):
+		_pending_transition = {"title": title, "narrative": narrative}
+		return
+	_do_chapter_transition(title, narrative)
+
+func _do_chapter_transition(title: String, narrative: String) -> void:
+	if _title_label == null:
+		_build()
+		_setup_typing_timer()
 	var built: Array[Dictionary] = []
 	built.append({
 		"type": "chapter_marker",
@@ -99,8 +145,9 @@ func show_chapter_transition(title: String, narrative: String) -> void:
 	current_index = 0
 	_show_current_paragraph()
 	PANEL_ANIM.fade_in(self)
-	GameState.set_mode(GameState.Mode.MENU)
+	_enter_story_mode()
 	if DisplayServer.get_name() == "headless":
+		_exit_story_mode()
 		narrative_finished.emit()
 
 
@@ -262,6 +309,7 @@ func _on_continue() -> void:
 	if current_index >= paragraphs.size():
 		PANEL_ANIM.fade_out(self)
 		await get_tree().create_timer(0.25).timeout
+		_exit_story_mode()
 		narrative_finished.emit()
 	else:
 		_show_current_paragraph()

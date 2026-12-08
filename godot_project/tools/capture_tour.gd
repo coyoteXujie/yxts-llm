@@ -194,16 +194,56 @@ func _exec(step: String) -> void:
 			await _shot("title_in")
 			await _wait(1.4)
 			await _shot("title_hold")
-	elif step == "combatflow":
+	elif step.begins_with("storyevent:"):
+		var eid := step.substr(11).strip_edges()
+		var ss: Variant = GameState.story_system_node_ref
+		if ss == null or not is_instance_valid(ss):
+			ss = SystemManager.get_system("story")
+		if ss != null and ss.has_method("get_story_system"):
+			ss = ss.call("get_story_system")
+		var ok := false
+		if ss != null and ss.has_method("trigger_chapter_event"):
+			ok = bool(ss.call("trigger_chapter_event", eid))
+		var chs: Array = GameData.get_all_story_chapters()
+		print("[STORYEVENT] ", eid, " fired=", ok, " mode=", GameState.mode, " chapters=", chs.size())
+		await _wait(1.2)
+		await _shot("storyevent_" + eid)
+	elif step.begins_with("levelset:"):
+		# 无损升级到指定等级，用来验证「主线某一章真的打得过」
+		var lv2 := int(step.substr(9))
+		var pp: Dictionary = GameState.player
+		var delta := lv2 - int(pp.get("level", 1))
+		if delta > 0:
+			pp["level"] = lv2
+			pp["max_hp"] = int(pp.get("max_hp", 100)) + delta * 18
+			pp["hp"] = int(pp["max_hp"])
+			pp["max_mp"] = int(pp.get("max_mp", 50)) + delta * 10
+			pp["mp"] = int(pp["max_mp"])
+			pp["attack"] = int(pp.get("attack", 10)) + delta * 3
+			pp["defense"] = int(pp.get("defense", 5)) + delta * 2
+		print("[LEVEL] lv=", pp.get("level"), " hp=", pp.get("max_hp"), " atk=", pp.get("attack"), " def=", pp.get("defense"))
+	elif step.begins_with("combatflow"):
 		var mm5: Node = _main()
 		var cs: Node = SystemManager.get_system("combat")
 		var enemy := {"name": "山贼", "level": 1, "hp": 30, "max_hp": 30, "mp": 0, "max_mp": 0,
 			"attack": 4, "defense": 1, "damage": 4, "money": 12, "exp_reward": 25}
+		var target_name := step.get_slice(":", 1).strip_edges()
+		if target_name != "":
+			var td: Dictionary = GameData.get_npc_by_name(target_name)
+			if not td.is_empty():
+				enemy = td.duplicate(true)
+				var mx := int(enemy.get("max_hp", enemy.get("hp", 100)))
+				enemy["max_hp"] = mx
+				enemy["hp"] = mx
+				print("[FLOW] target=", target_name, " lv=", enemy.get("level"), " hp=", mx, " atk=", enemy.get("attack"), " def=", enemy.get("defense"))
+			else:
+				print("[FLOW] target not found: ", target_name)
 		mm5.call("_start_combat_from_data", enemy)
 		await _wait(1.0)
+		print("[FLOW] after start mode=", GameState.mode, " active=", (cs.call("snapshot").get("active", "?")), " player_hp=", int(GameState.player.get("hp", -1)), " max=", int(GameState.player.get("max_hp", -1)))
 		await _shot("combat_start")
 		var rounds := 0
-		while rounds < 20:
+		while rounds < 40:
 			if GameState.mode != GameState.Mode.COMBAT:
 				print("[FLOW] combat ended after ", rounds, " rounds")
 				break
@@ -211,7 +251,7 @@ func _exec(step: String) -> void:
 			rounds += 1
 			var snap: Dictionary = cs.call("snapshot")
 			var en: Dictionary = snap.get("enemy", {})
-			print("[FLOW] r", rounds, " enemy_hp=", en.get("hp"), " log=", str(snap.get("log", [])[-1] if snap.get("log", []).size() > 0 else ""))
+			print("[FLOW] r", rounds, " enemy_hp=", en.get("hp"), " mode=", GameState.mode, " log=", str(snap.get("log", [])[-1] if snap.get("log", []).size() > 0 else ""))
 			await _wait(0.35)
 		await _wait(1.2)
 		print("[FLOW] mode=", GameState.mode, " level=", GameState.player.get("level"), " exp=", GameState.player.get("exp"), " money=", GameState.player.get("money"))

@@ -262,6 +262,12 @@ func new_game(config: Dictionary = {}) -> void:
 func set_mode(next_mode: Mode) -> void:
 	if mode == next_mode:
 		return
+	if OS.get_environment("YCTS_TRACE_MODE") != "":
+		var st := get_stack()
+		var who := "?"
+		if st.size() > 1:
+			who = "%s:%s %s" % [st[1].get("source", "?"), st[1].get("line", "?"), st[1].get("function", "?")]
+		print("[MODE] ", mode, " -> ", next_mode, " from ", who)
 	mode = next_mode
 	EventBus.mode_changed.emit(mode)
 

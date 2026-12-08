@@ -121,6 +121,9 @@ func trigger_chapter_event(event_id: String) -> bool:
 			_state.game_flags["story_event_%s" % event_id] = true
 			_state.game_flags["last_story_event"] = event_id
 			_emit_event_details(event)
+			# 剧情战斗事件：先把台词落地，再请求开战（真正的战斗由 main 负责）
+			if str(event.get("type", "")) == "battle":
+				EventBus.story_battle_requested.emit(event_id)
 			_check_chapter_completion(str(chapter.get("id", "")))
 			EventBus.quests_changed.emit()
 			return true

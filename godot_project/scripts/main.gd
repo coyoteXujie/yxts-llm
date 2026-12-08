@@ -81,6 +81,11 @@ func _ready() -> void:
 	var lighting_manager := LIGHTING_MANAGER_SCRIPT.new()
 	add_child(lighting_manager)
 	SystemManager.register_system("lighting", lighting_manager)
+	# 叙事引擎必须在启动时就存在：它是章节/剧情事件/结局的唯一驱动器，
+	# 之前靠对话面板首次打开时懒加载，导致开局阶段的剧情事件全部错过。
+	var story_node_script: Variant = load("res://scripts/systems/story_system_node.gd")
+	if story_node_script != null and story_node_script.has_method("ensure_instance"):
+		story_node_script.call("ensure_instance", get_tree())
 
 	SystemManager.init_all()
 
@@ -116,6 +121,8 @@ func _ready() -> void:
 	PanelManager.panel_closed.connect(_on_any_panel_closed)
 	EventBus.dialogue_requested.connect(func(npc): PanelManager.open_panel("dialogue", {"npc": npc}))
 	EventBus.combat_requested.connect(_start_combat_from_data)
+	if not EventBus.story_battle_requested.is_connected(_on_story_battle_requested):
+		EventBus.story_battle_requested.connect(_on_story_battle_requested)
 	EventBus.shop_requested.connect(func(npc): PanelManager.open_panel("shop", {"npc": npc}))
 	EventBus.game_loaded.connect(_on_game_loaded)
 	EventBus.quest_completed.connect(_on_quest_completed)
@@ -234,6 +241,14 @@ func _on_combat_finished(result: Dictionary) -> void:
 	if interaction == null:
 		return
 	var enemy_actor: Node = interaction.get("active_enemy_actor") as Node
+	if bool(result.get("victory", false)):
+		var story_sys: Node = _story_node()
+		if story_sys != null and story_sys.has_method("on_battle_won"):
+			var beaten := str(result.get("enemy_name", ""))
+			if beaten.is_empty():
+				beaten = str(result.get("enemy", {}).get("name", "")) if typeof(result.get("enemy")) == TYPE_DICTIONARY else ""
+			if not beaten.is_empty():
+				story_sys.call("on_battle_won", beaten)
 	if bool(result.get("victory", false)) and enemy_actor != null and is_instance_valid(enemy_actor):
 		var enemy_data: Dictionary = enemy_actor.get("data") if enemy_actor.get("data") != null else {}
 		var enemy_id: int = int(enemy_data.get("id", -1))
@@ -264,6 +279,61 @@ func _start_combat_from_data(enemy: Dictionary) -> void:
 	var combat_sys: Node = SystemManager.get_system("combat")
 	if combat_sys != null and combat_sys.has_method("start"):
 		combat_sys.call("start", enemy)
+
+## 取叙事系统节点（可能挂在 /root/StorySystemNode，也可能以 system 形式注册）
+func _story_node() -> Node:
+	var ref: Node = GameState.story_system_node_ref
+	if ref != null and is_instance_valid(ref):
+		return ref
+	return SystemManager.get_system("story")
+
+## 有待打的剧情战斗（面板还开着时先挂着，等回到探索再开战）
+var _pending_story_battle := ""
+
+## 取真正的 StorySystem 实例（node 只是包装器，事件查询/触发都在内层）
+func _story_system() -> Variant:
+	var node: Node = _story_node()
+	if node != null and node.has_method("get_story_system"):
+		var inner: Variant = node.call("get_story_system")
+		if inner != null:
+			return inner
+	return GameState.story_system
+
+## 章节战斗事件（story_chapters.json type=battle）→ 真战斗
+func _on_story_battle_requested(event_id: String) -> void:
+	if GameState.mode == GameState.Mode.COMBAT:
+		return
+	# 有面板开着（序章题签 / 对话 / 功能面板）时先挂起：
+	# 否则战斗会在叙事卡片底下开打，玩家看不明白自己在打谁。
+	if PanelManager.has_open_panel():
+		_pending_story_battle = event_id
+		return
+	var story_sys: Variant = _story_system()
+	var payload: Dictionary = {}
+	if story_sys != null and story_sys.has_method("trigger_event_battle"):
+		payload = story_sys.call("trigger_event_battle", event_id) as Dictionary
+	if payload.is_empty():
+		return
+	var enemy_name := str(payload.get("main_enemy", ""))
+	if enemy_name.is_empty():
+		return
+	var enemy: Dictionary = GameData.get_npc_by_name(enemy_name)
+	if enemy.is_empty():
+		# 数据里没有这个敌人才兜底，正常都应该能查到
+		enemy = {
+			"name": enemy_name, "level": 20, "hp": 500, "max_hp": 500,
+			"attack": 34, "defense": 12, "damage": 30,
+			"exp_reward": 150, "money_reward": 90
+		}
+	else:
+		enemy = enemy.duplicate(true)
+		var max_hp := int(enemy.get("max_hp", enemy.get("hp", 100)))
+		enemy["max_hp"] = max_hp
+		enemy["hp"] = max_hp
+	enemy["is_story_battle"] = true
+	enemy["story_event_id"] = event_id
+	EventBus.emit_toast("战起 —— %s" % enemy_name)
+	_start_combat_from_data(enemy)
 
 func _on_game_loaded(_snapshot: Dictionary) -> void:
 	game_started = true
@@ -352,6 +422,12 @@ func _on_any_panel_closed(panel_name: String) -> void:
 					or GameState.mode == GameState.Mode.DIALOGUE:
 				GameState.set_mode(GameState.Mode.EXPLORE)
 	_refresh_hud_visibility()
+	# 面板都关掉了，把挂起的剧情战斗放出来
+	if not _pending_story_battle.is_empty() and not PanelManager.has_open_panel() \
+			and GameState.mode == GameState.Mode.EXPLORE:
+		var queued := _pending_story_battle
+		_pending_story_battle = ""
+		_on_story_battle_requested(queued)
 
 ## 新手引导：首次打开面板时弹出工具提示
 func _on_panel_opened_onboarding(panel_name: String) -> void:
