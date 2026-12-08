@@ -34,6 +34,16 @@ PLACEHOLDER_MIN_BYTES = 100_000
 BENIGN_ERROR_KEYS = [
     "get_system_ca_certificates",  # macOS 沙箱内读取系统证书失败
     "resources still in use",      # headless 退出时资源驻留，已计入leak警告
+    # headless(dummy renderer / TextServer) 进程退出时的统一释放噪声：
+    # 在原样的 HEAD 代码上逐字复现，与业务代码无关。已计入 leak 警告。
+    "RID allocations of type",
+    "RID of type",
+    "RIDs of type",
+    "were never freed",
+    "ShapedTextDataAdvanced",
+    "FontAdvanced",
+    "ObjectDB instances were leaked",
+    "instances were leaked at exit",
 ]
 
 HARD: list[str] = []

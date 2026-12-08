@@ -90,9 +90,11 @@ func _draw() -> void:
 		draw_string(font, draw_pos + Vector2(0.0, 1.0), text,
 			HORIZONTAL_ALIGNMENT_CENTER, width, int(font_size * 1.12),
 			Color(1.0, 0.95, 0.80, 0.18 * alpha))
+		# 本体：语义色向暖白提亮，既保留「敌/我」区分又不会糊进黄昏底色
+		var body_color := color.lerp(Color(1.0, 0.97, 0.90), 0.34)
 		draw_string(font, draw_pos, text,
 			HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
-			Color(color.r, color.g, color.b, alpha))
+			Color(body_color.r, body_color.g, body_color.b, alpha))
 		# 顶部高光：数字上沿提亮一线，像墨未干时的反光
 		draw_string(font, draw_pos + Vector2(0.0, -1.0), text,
 			HORIZONTAL_ALIGNMENT_CENTER, width, font_size,

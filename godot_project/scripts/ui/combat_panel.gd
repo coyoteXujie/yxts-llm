@@ -679,18 +679,36 @@ func _build_result_panel() -> void:
 	panel.offset_top = -232.0
 	panel.offset_right = 244.0
 	panel.offset_bottom = 232.0
-	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(40, 30, 40, 30)))
+	# 结算面板：近实心墨纸底 + 双线金框（外粗内细），印章压在正中气口
+	var result_style := StyleBoxFlat.new()
+	result_style.bg_color = Color(0.058, 0.044, 0.032, 0.965)
+	result_style.border_color = Color(0.66, 0.49, 0.26, 0.92)
+	result_style.set_border_width_all(2)
+	result_style.set_corner_radius_all(5)
+	result_style.content_margin_left = 30.0
+	result_style.content_margin_right = 30.0
+	result_style.content_margin_top = 20.0
+	result_style.content_margin_bottom = 22.0
+	result_style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	result_style.shadow_size = 26
+	panel.add_theme_stylebox_override("panel", result_style)
 	result_panel.add_child(panel)
 
-	# 实底：panel_texture_style 偏透，先垫一层近实心的墨纸底，保证印章与奖励行清晰
-	var backing := Panel.new()
-	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var backing_style := StyleBoxFlat.new()
-	backing_style.bg_color = Color(0.062, 0.047, 0.035, 0.94)
-	backing_style.set_corner_radius_all(6)
-	backing.add_theme_stylebox_override("panel", backing_style)
-	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(backing)
+	# 内侧细金线：让边框有「双线」的工笔感
+	var inner_line := Panel.new()
+	inner_line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inner_line.offset_left = 7.0
+	inner_line.offset_top = 7.0
+	inner_line.offset_right = -7.0
+	inner_line.offset_bottom = -7.0
+	var inner_style := StyleBoxFlat.new()
+	inner_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	inner_style.border_color = Color(0.55, 0.41, 0.22, 0.42)
+	inner_style.set_border_width_all(1)
+	inner_style.set_corner_radius_all(3)
+	inner_line.add_theme_stylebox_override("panel", inner_style)
+	inner_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(inner_line)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)

@@ -1,9 +1,9 @@
 {
   "summary": {
     "total_files_scanned": 82,
-    "total_issues": 68,
+    "total_issues": 69,
     "errors": 0,
-    "warnings": 63,
+    "warnings": 64,
     "info": 5,
     "fatal": false,
     "passed": false
@@ -267,6 +267,13 @@
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build_bottom_hud' 有 140 行 (阈值 100)"
+    },
+    {
+      "file": "scripts/ui/combat_panel.gd",
+      "line": 663,
+      "severity": "warning",
+      "code": "LONG_FUNCTION",
+      "message": "函数 '_build_result_panel' 有 115 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/combat_stage.gd",
@@ -802,6 +809,13 @@
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build_bottom_hud' 有 140 行 (阈值 100)"
+      },
+      {
+        "file": "scripts/ui/combat_panel.gd",
+        "line": 663,
+        "severity": "warning",
+        "code": "LONG_FUNCTION",
+        "message": "函数 '_build_result_panel' 有 115 行 (阈值 100)"
       }
     ],
     "scripts/ui/combat_stage.gd": [
