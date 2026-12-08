@@ -2133,6 +2133,16 @@ func _complete_quest(quest_id: String) -> void:
 		active_quest = "江湖初成"
 		EventBus.player_changed.emit(player)
 		EventBus.emit_toast("阶段通关：江湖初成")
+	# 序章链自动接续：完成任务后自动接下一个故事任务（断链修复）
+	var story_chain := {
+		"q_intro_town": "q_clear_thugs",
+		"q_clear_thugs": "q_flower_thief",
+		"q_flower_thief": "q_hero_trial"
+	}
+	var nqid := String(story_chain.get(quest_id, ""))
+	if not nqid.is_empty() and not active_quests.has(nqid) and not completed_quests.has(nqid):
+		_start_quest_silently(nqid)
+		EventBus.emit_toast("新线索：%s" % str(GameData.get_quest(nqid).get("title", nqid)))
 	# 主线终章→触发片尾
 	if quest_id == "q_main_epilogue_mercy" or quest_id == "q_main_epilogue_reckoning":
 		var epilogue := "mercy" if quest_id == "q_main_epilogue_mercy" else "reckoning"

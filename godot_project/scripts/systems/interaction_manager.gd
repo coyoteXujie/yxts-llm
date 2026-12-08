@@ -312,6 +312,10 @@ func _portal_prompt(portal: Dictionary) -> String:
 func _open_dialogue(npc: Dictionary) -> void:
 	_clear_map_explore_state()
 	GameState.progress_quest("talk", str(npc.get("name", "")), 1)
+	# 断链修复：告知剧情系统玩家与 NPC 对话，触发 npc_talk 事件（如序章老夫子剧情）
+	var ss := GameState.story_system_node_ref
+	if ss != null and ss.has_method("on_npc_talk"):
+		ss.on_npc_talk(str(npc.get("name", "")))
 	GameState.set_mode(GameState.Mode.DIALOGUE)
 	dialogue_panel.show_npc(npc)
 

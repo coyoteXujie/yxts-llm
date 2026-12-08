@@ -303,6 +303,7 @@ var side_view_stage_enabled := true
 var stage_visual_phase := 0.0
 var stage_redraw_accumulator := 0.0
 var stage_scene_layer: Node2D
+var street_dressing_layer: Node2D
 var stage_foreground_overlay: Node2D
 var stage_postfx_overlay: Node2D
 
@@ -1793,25 +1794,69 @@ func _shop_service_hint(shop_id: String) -> String:
 			return "买卖/行情"
 	return "交易"
 
+## 一个区域里有的 NPC 可能超过街道能容纳的人数（平安镇 19 个，街面 16 个车位）。
+## 之前是"按 npcs.json 顺序取前 14 个"，直接把主线要对话的「平阿四」裁掉了
+## → 任务目标在镇上找不到人，玩家永远完不成第一个任务。
+## 这里改成：任务相关 NPC 优先入场，其余按原顺序补位。
 func _spawn_region_npcs() -> void:
 	var region_id := str(current_region.get("id", ""))
 	if region_id.is_empty():
 		return
-	var placed := 0
-	occupied_npc_tiles.clear()
+	var capacity := STREET_SLOTS.size()
+	var quest_names := _quest_relevant_npc_names()
+	var candidates: Array[Dictionary] = []
 	for npc_data in GameData.get_npcs():
 		var tile := Vector2i(int(npc_data.get("pos_x", -1)), int(npc_data.get("pos_y", -1)))
 		var region := GameData.get_region_at_tile(tile)
 		if str(region.get("id", "")) != region_id:
 			continue
+		candidates.append(npc_data)
+	# 稳定排序：任务相关的人排前面（Array.sort_custom 不是稳定排序，用显式分桶）
+	var ordered: Array[Dictionary] = []
+	for npc_data in candidates:
+		if quest_names.has(str(npc_data.get("name", ""))):
+			ordered.append(npc_data)
+	for npc_data in candidates:
+		if not quest_names.has(str(npc_data.get("name", ""))):
+			ordered.append(npc_data)
+	var placed := 0
+	occupied_npc_tiles.clear()
+	for npc_data in ordered:
 		var local_data: Dictionary = npc_data.duplicate(true)
 		var local_tile := _local_npc_tile(local_data, placed)
 		local_data["pos_x"] = local_tile.x
 		local_data["pos_y"] = local_tile.y
 		_spawn_npc(local_data)
 		placed += 1
-		if placed >= 14:
+		if placed >= capacity:
 			break
+
+## 当前任务链里需要对话的 NPC 名字（含任务发起人），用于保证他们一定会出现在街面上。
+func _quest_relevant_npc_names() -> Dictionary:
+	var names := {}
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state == null:
+		return names
+	var active: Dictionary = game_state.get("active_quests")
+	if active is Dictionary:
+		for quest_id in active.keys():
+			var quest: Dictionary = GameData.get_quest(str(quest_id))
+			if quest.is_empty():
+				continue
+			for npc_name in quest.get("npc_targets", []):
+				names[str(npc_name)] = true
+			var giver := str(quest.get("giver", ""))
+			if not giver.is_empty():
+				names[giver] = true
+			for obj in quest.get("objectives", []):
+				if not (obj is Dictionary):
+					continue
+				var kind := str((obj as Dictionary).get("type", ""))
+				if kind == "talk" or kind == "npc":
+					var target := str((obj as Dictionary).get("target", ""))
+					if not target.is_empty():
+						names[target] = true
+	return names
 
 func _spawn_shopkeeper(shop_id: String) -> void:
 	var shop: Dictionary = SHOP_DEFINITIONS.get(shop_id, {})
@@ -2033,6 +2078,26 @@ func _is_prop_blocked_position(world_position: Vector2) -> bool:
 			if blocker.has_point(check_pos):
 				return true
 	return false
+
+
+const STREET_DRESSING_SCRIPT := preload("res://scripts/world/street_dressing_layer.gd")
+const SIDE_VIEW_STREET_DRESSING_Z := -2900
+
+## 街面陈设层：舞台贴图只画到街面为止，屏幕下方会留一大块空灰地面。
+## 这一层用程序化石板缝/水洼/杂物补细节，z 放在贴图之上、人物之下。
+func _ensure_street_dressing_layer() -> void:
+	if street_dressing_layer != null and is_instance_valid(street_dressing_layer):
+		street_dressing_layer.setup(get_world_rect().size, _side_view_palette(), str(current_region.get("id", "")))
+		street_dressing_layer.visible = visible
+		return
+	street_dressing_layer = STREET_DRESSING_SCRIPT.new()
+	street_dressing_layer.name = "StreetDressingLayer"
+	street_dressing_layer.z_index = SIDE_VIEW_STREET_DRESSING_Z
+	street_dressing_layer.z_as_relative = false
+	add_child(street_dressing_layer)
+	street_dressing_layer.setup(get_world_rect().size, _side_view_palette(), str(current_region.get("id", "")))
+	street_dressing_layer.visible = visible
+
 
 func _ensure_stage_scene_layer() -> void:
 	if stage_scene_layer != null and is_instance_valid(stage_scene_layer):
@@ -2277,7 +2342,8 @@ const STREET_SLOTS := [
 	Vector2i(-4, 0), Vector2i(4, 0), Vector2i(-8, 0), Vector2i(8, 0),
 	Vector2i(-12, 0), Vector2i(12, 0), Vector2i(-16, 0), Vector2i(16, 0),
 	Vector2i(-20, 0), Vector2i(20, 0), Vector2i(-24, 0), Vector2i(24, 0),
-	Vector2i(-28, 0), Vector2i(28, 0), Vector2i(-32, 0), Vector2i(32, 0)
+	Vector2i(-28, 0), Vector2i(28, 0), Vector2i(-32, 0), Vector2i(32, 0),
+	Vector2i(-36, 0), Vector2i(36, 0), Vector2i(-40, 0), Vector2i(40, 0)
 ]
 
 func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:

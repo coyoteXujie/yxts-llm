@@ -206,6 +206,41 @@ func _exec(step: String) -> void:
 		await _wait(1.2)
 		print("[FLOW] mode=", GameState.mode, " level=", GameState.player.get("level"), " exp=", GameState.player.get("exp"), " money=", GameState.player.get("money"))
 		await _shot("combat_after")
+	elif step.begins_with("talkto:"):
+		# 按名字精确对话（验证任务链必须指定 NPC，最近的是谁不可控）
+		var want := step.substr(7)
+		var mm5: Node = _main()
+		var la5: Node = mm5.get("local_area") if mm5 != null else null
+		var hit: Dictionary = {}
+		if la5 != null:
+			for child in la5.get_children():
+				if child.get("data") is Dictionary:
+					var d: Dictionary = child.get("data")
+					if str(d.get("name", "")) == want:
+						hit = d
+						break
+		if hit.is_empty():
+			print("[TALKTO] not found: ", want)
+		else:
+			print("[TALKTO] ", want, " active_before=", str(GameState.active_quests))
+			var itr2: Node = SystemManager.get_system("interaction")
+			if itr2 != null:
+				itr2.call("_open_dialogue", hit)
+				await _wait(0.6)
+			var pn: Node = Engine.get_singleton("PanelManager")
+			if pn != null:
+				pn.call("close_all")
+			await _wait(0.3)
+			print("[TALKTO] active_after=", str(GameState.active_quests), " completed=", str(GameState.completed_quests))
+	elif step == "npcs":
+		var mm6: Node = _main()
+		var la6: Node = mm6.get("local_area") if mm6 != null else null
+		if la6 != null:
+			var names: Array[String] = []
+			for child in la6.get_children():
+				if child.get("data") is Dictionary:
+					names.append(str((child.get("data") as Dictionary).get("name", "?")))
+			print("[NPCS] ", str(names))
 	elif step == "talk":
 		var mm4: Node = _main()
 		var la4: Node = mm4.get("local_area") if mm4 != null else null

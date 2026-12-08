@@ -12,6 +12,15 @@ func _ready() -> void:
 	GameState.story_system_node_ref = self
 	EventBus.quest_completed.connect(_on_quest_completed_ev)
 	EventBus.player_changed.connect(_on_player_changed)
+	# 断链修复：region_changed 之前无人转发，导致所有 region_enter 剧情事件（含序章 arrival）永不触发
+	if not EventBus.region_changed.is_connected(_on_region_changed_ev):
+		EventBus.region_changed.connect(_on_region_changed_ev)
+
+## 信号桥 — EventBus.region_changed 携带 region/state 字典
+func _on_region_changed_ev(region: Dictionary, _state: Dictionary) -> void:
+	var region_id := str(region.get("id", ""))
+	if not region_id.is_empty():
+		on_region_enter(region_id)
 
 ## 代理方法 — 暴露 StorySystem 的核心接口
 func get_story_system() -> StorySystem:

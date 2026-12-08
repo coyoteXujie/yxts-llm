@@ -3,7 +3,12 @@ class_name LocalStageScene
 
 const BACKDROP_ALPHA := 0.94
 const MIDGROUND_ALPHA := 1.0
-const FLOOR_ALPHA := 0.98
+## 这些 *_floor_v*.png 其实是「地面遮罩/线框」：一块米色地面 + 白色透视网格
+## + 几个白色椭圆色块，是给程序化上色用的中间产物，不是可以直接贴到画面上的美术。
+## 之前以 0.98 不透明度整张贴上去，结果整屏出现密密麻麻的交叉细线
+## （玩家反馈的「画质粗糙」「满屏格子」就是这个）。这里不再直接渲染，
+## 地面交给已画好的场景底图。
+const FLOOR_ALPHA := 0.0
 const BACKDROP_SCROLL_SCALE := Vector2(1.0, 1.0)
 const MIDGROUND_SCROLL_SCALE := Vector2(1.0, 1.0)
 const BACKDROP_AUTOSCROLL := Vector2.ZERO
