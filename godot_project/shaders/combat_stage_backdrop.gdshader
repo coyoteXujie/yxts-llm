@@ -13,21 +13,21 @@ uniform float time = 0.0;
 uniform float progress : hint_range(0.0, 1.0) = 1.0;
 uniform float aspect = 1.7777;
 
-uniform vec4 sky_top : source_color = vec4(0.105, 0.118, 0.150, 1.0);
-uniform vec4 sky_bottom : source_color = vec4(0.470, 0.358, 0.238, 1.0);
-uniform vec4 ridge_far : source_color = vec4(0.315, 0.305, 0.272, 1.0);
-uniform vec4 ridge_mid : source_color = vec4(0.104, 0.098, 0.080, 1.0);
-uniform vec4 ridge_near : source_color = vec4(0.036, 0.032, 0.024, 1.0);
+uniform vec4 sky_top : source_color = vec4(0.062, 0.074, 0.104, 1.0);
+uniform vec4 sky_bottom : source_color = vec4(0.404, 0.268, 0.158, 1.0);
+uniform vec4 ridge_far : source_color = vec4(0.330, 0.318, 0.288, 1.0);
+uniform vec4 ridge_mid : source_color = vec4(0.072, 0.066, 0.052, 1.0);
+uniform vec4 ridge_near : source_color = vec4(0.022, 0.019, 0.014, 1.0);
 uniform vec4 mist_color : source_color = vec4(0.840, 0.780, 0.640, 1.0);
-uniform vec4 ground_color : source_color = vec4(0.168, 0.132, 0.092, 1.0);
+uniform vec4 ground_color : source_color = vec4(0.132, 0.100, 0.068, 1.0);
 uniform vec4 accent : source_color = vec4(0.980, 0.700, 0.400, 1.0);
 uniform vec4 moon_color : source_color = vec4(0.985, 0.940, 0.810, 1.0);
 uniform float moon_x = 0.500;
-uniform float moon_y = 0.205;
-uniform float moon_radius = 0.046;
+uniform float moon_y = 0.188;
+uniform float moon_radius = 0.040;
 uniform float horizon = 0.585;
 uniform float grain = 0.035;
-uniform float vignette = 0.40;
+uniform float vignette = 0.54;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(443.8975, 397.2973));
@@ -208,15 +208,15 @@ void fragment() {
 
 	// ── 三层山脊 ──
 	vec4 far_layer = mountain_layer(uv, 4.7, horizon - 0.085, 0.185, 4.0,
-		mix(ridge_far, mist_color, 0.16), 0.46, 0.42);
+		mix(ridge_far, mist_color, 0.30), 0.30, 0.34);
 	col = mix(col, far_layer.rgb, far_layer.a);
 	// 远山雾带
 	float far_h = ridge_line(uv.x, 4.7, horizon - 0.085, 0.185, 4.0);
-	float far_fog = exp(-abs(uv.y - far_h) * 46.0) * 0.10;
+	float far_fog = exp(-abs(uv.y - far_h) * 34.0) * 0.15;
 	col = mix(col, mist_color.rgb, far_fog);
 
 	vec4 mid_layer = mountain_layer(uv, 11.3, horizon + 0.006, 0.128, 6.2,
-		ridge_mid, 0.76, 0.62);
+		ridge_mid, 0.86, 0.62);
 	col = mix(col, mid_layer.rgb, mid_layer.a);
 
 	// 近景一道树石剪影：压在地平线上，给中景一个实边
@@ -231,6 +231,22 @@ void fragment() {
 		col = mix(col, ground, ground_mask);
 	}
 
+	// ── 地平接触带 ──
+	// 症状「地面像一块浮在半空的板」的成因：远山墨色到 y=horizon 就结束，
+	// 地面 mask 却从 horizon+0.04 才开始，中间是一条被雾糊平的过渡缝。
+	// 这里补三样东西把它焊死：一条压实的暗带（远处地皮本身就是暗的）、
+	// 一线贴地的逆光亮边（黄昏从山后打过来）、一道近地压深（透视暗角）。
+	float contact = smoothstep(horizon + 0.010, horizon + 0.052, uv.y)
+		* (1.0 - smoothstep(horizon + 0.052, horizon + 0.190, uv.y));
+	col = mix(col, vec3(0.028, 0.022, 0.015), contact * 0.42);
+	float rim = exp(-abs(uv.y - (horizon + 0.040)) * 70.0) * step(uv.y, horizon + 0.075);
+	col += accent.rgb * rim * 0.20;
+	// 逆光：山脊后面的火色天光，把中景从背景里推出来
+	vec2 sun_d = vec2((uv.x - 0.50) * aspect, (uv.y - (horizon - 0.035)) * 1.35);
+	float sun_glow = exp(-length(sun_d) * 3.1);
+	col += accent.rgb * sun_glow * 0.16;
+	col = mix(col, accent.rgb * 1.15, sun_glow * 0.10);
+
 	// ── 地面雾（把舞台和远山分开）──
 	float horizon_mist = mist_band(uv, horizon - 0.010, 0.014, 0.005, 5.0) * 0.14;
 	col = mix(col, mist_color.rgb, horizon_mist);
@@ -238,6 +254,12 @@ void fragment() {
 	col = mix(col, mist_color.rgb, ground_fog);
 	float low_fog = mist_band(uv, horizon + 0.175, 0.055, -0.004, 8.0) * 0.10;
 	col = mix(col, mist_color.rgb, low_fog);
+
+	// ── 近地压深 + 中央受光：把视线钉在两名对手之间 ──
+	float near_dark = smoothstep(0.74, 1.02, uv.y);
+	col *= 1.0 - near_dark * 0.34;
+	float focus = exp(-pow((uv.x - 0.5) * 2.35, 2.0)) * exp(-pow((uv.y - 0.80) * 5.2, 2.0));
+	col += accent.rgb * focus * 0.055;
 
 	// ── 左右前景崖石（水墨取景框）──
 	vec4 cliff_l = cliff_layer(uv, -1.0, 2.0, ridge_near.rgb * 0.85);

@@ -685,10 +685,10 @@ func _draw_ground_pebbles(rect: Rect2, ground_y: float) -> void:
 	for i in range(spots.size()):
 		var spot: Vector2 = spots[i]
 		var p := Vector2(rect.position.x + rect.size.x * spot.x, ground_y + spot.y)
-		var w := 20.0 + float(i % 3) * 8.0
-		_draw_ellipse(p + Vector2(2.0, 5.0), Vector2(w * 0.9, w * 0.28), Color(0.0, 0.0, 0.0, 0.24))
-		_draw_ellipse(p, Vector2(w * 0.5, w * 0.20), Color(0.075, 0.060, 0.042, 0.62))
-		_draw_ellipse(p - Vector2(0.0, 1.6), Vector2(w * 0.34, w * 0.11), Color(0.20, 0.165, 0.115, 0.50))
+		var w := 13.0 + float(i % 3) * 5.0
+		_draw_ellipse(p + Vector2(1.5, 3.5), Vector2(w * 0.72, w * 0.22), Color(0.0, 0.0, 0.0, 0.20))
+		_draw_ellipse(p, Vector2(w * 0.38, w * 0.15), Color(0.085, 0.068, 0.048, 0.55))
+		_draw_ellipse(p - Vector2(0.0, 1.2), Vector2(w * 0.26, w * 0.085), Color(0.215, 0.178, 0.122, 0.42))
 		draw_line(p - Vector2(w * 0.30, 0.0), p - Vector2(w * 0.06, 5.0), Color(0.30, 0.25, 0.17, 0.22), 1.2)
 	# 零散草簇
 	for i in range(6):
@@ -742,9 +742,14 @@ func _draw_lane(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
 	if panel_backdrop:
 		# shader 已铺好石板地面，这里叠加墨迹/脚印/浮尘/受光
-		var ring_center := Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 28.0)
-		_draw_ellipse(ring_center, Vector2(rect.size.x * 0.46, 46.0), Color(0.0, 0.0, 0.0, 0.07))
-		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.46, 46.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.075), 1.4)
+		# 两道站位投影 + 一圈暖色舞台光圈（原来那两个半屏宽的椭圆墨渍像
+		# 抹脏的橡皮擦，现在收成"脚下这一点"和"舞台中线这一圈"）
+		for foot_x in [0.28, 0.72]:
+			var foot_pos := Vector2(rect.position.x + rect.size.x * float(foot_x), ground_y + 38.0)
+			_draw_ellipse(foot_pos, Vector2(58.0, 15.0), Color(0.0, 0.0, 0.0, 0.20))
+			_draw_ellipse(foot_pos + Vector2(0.0, 1.5), Vector2(34.0, 8.0), Color(0.0, 0.0, 0.0, 0.18))
+		var ring_center := Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 30.0)
+		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.40, 40.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.055), 1.2)
 		# 石板地面：程序化的透视线缝，保证 1280x720 下也能看见地面的材质
 		_draw_paved_ground(rect, ground_y)
 		# 扫帚痕：几道很淡的弧线，让地面“有被扫过”的质感
@@ -786,35 +791,83 @@ func _draw_lane(rect: Rect2) -> void:
 	_draw_ellipse(Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 56.0), Vector2(rect.size.x * 0.44, 30.0), shadow_color)
 	_draw_ellipse(Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 35.0), Vector2(rect.size.x * 0.32, 17.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.08))
 
+## 战斗地面：透视石板。
+## 原来这里是 8 条贯通全宽的横线 + 竖缝——和街面上踩过的同一个坑：整块地面
+## 读成一张巨大的木地板，然后 overlay 又和 backdrop shader 里那套透视石板
+## 叠在一起，两套缝互相打架，地面就变成一片"灰白带纹路的板子"。
+## 现在改成逐块石块的多边形铺装：近大远小、近暗远灰、缝是石块间的真实空隙。
 func _draw_paved_ground(rect: Rect2, ground_y: float) -> void:
-	var top := ground_y - 2.0
+	var top := ground_y + 2.0
 	var bottom := rect.position.y + rect.size.y
-	var rows := 8
-	var y := top
-	for i in range(rows):
-		var depth := float(i) / float(rows)
-		var row_h := 9.0 + depth * 24.0
-		var next_y := minf(bottom, y + row_h)
-		# 横缝：下缘压墨、上缘受光，读起来像有厚度
-		draw_line(Vector2(rect.position.x + 6.0, y), Vector2(rect.position.x + rect.size.x - 6.0, y),
-			Color(0.028, 0.022, 0.014, 0.26), 1.5)
-		draw_line(Vector2(rect.position.x + 6.0, y - 1.2), Vector2(rect.position.x + rect.size.x - 6.0, y - 1.2),
-			Color(0.96, 0.84, 0.62, 0.065), 1.0)
-		# 竖缝：越靠前块越宽、错缝越明显
-		var cols := maxi(4, 13 - i)
-		var col_shift := 0.5 if i % 2 == 0 else 0.0
+	if bottom - top < 12.0:
+		return
+	var rows := 11
+	var ys: Array[float] = []
+	for i in range(rows + 1):
+		var t := float(i) / float(rows)
+		ys.append(top + (bottom - top) * pow(t, 1.62))
+	for r in range(rows):
+		var y0: float = ys[r]
+		var y1: float = ys[r + 1]
+		if y1 - y0 < 1.2:
+			continue
+		var depth := float(r) / float(rows - 1)
+		var cols := 13
+		var stagger := 0.5 if r % 2 == 1 else 0.0
+		var spread := lerpf(0.92, 1.14, depth)
+		var cell_w := rect.size.x * spread / float(cols)
+		var left := rect.position.x + rect.size.x * 0.5 - cell_w * float(cols) * 0.5
+		var gap := 1.6 + depth * 1.4
+		# 最上面两排淡出，和 backdrop shader 的地面无缝交叠（否则会出现
+		# 一条横向的"两套铺装交界线"，看起来像地面被切了一刀）
+		var row_fade := clampf((float(r) - 0.5) / 3.0, 0.0, 1.0)
 		for c in range(cols + 1):
-			var t := (float(c) + col_shift) / float(cols)
-			var x := lerpf(rect.position.x + 8.0, rect.position.x + rect.size.x - 8.0, t)
-			var normalized := t - 0.5
-			draw_line(Vector2(x, y), Vector2(x + normalized * 18.0, next_y),
-				Color(0.028, 0.022, 0.014, 0.15 + depth * 0.08), 1.1)
-		y = next_y
-		if y >= bottom - 1.0:
-			break
+			var seed := _stage_seed(r * 61 + c * 13)
+			var shade := float((seed / 3) % 1000) / 999.0
+			var wide := 1.0
+			if seed % 9 == 0:
+				wide = 1.5
+			var x0 := left + cell_w * (float(c) + stagger) + (float((seed / 7) % 100) / 100.0 - 0.5) * cell_w * 0.10
+			var x1 := x0 + cell_w * wide
+			var jy0 := (float((seed / 11) % 100) / 100.0 - 0.5) * (y1 - y0) * 0.22
+			var jy1 := (float((seed / 17) % 100) / 100.0 - 0.5) * (y1 - y0) * 0.22
+			# 石块：四角乱抖的平石板。这一层只负责"铺装读法"，
+			# 材质细节交给 backdrop shader；两边都做圆石头就叠成一片泡泡。
+			var quad := PackedVector2Array([
+				Vector2(x0 + gap * 0.5, y0 + gap * 0.6 + jy0),
+				Vector2(x1 - gap * 0.5, y0 + gap * 0.6 - jy0),
+				Vector2(x1 - gap * 0.5, y1 - gap * 0.6 + jy1),
+				Vector2(x0 + gap * 0.5, y1 - gap * 0.6 - jy1),
+			])
+			var tone := terrain_color.darkened(0.34).lerp(Color(0.300, 0.248, 0.176), 0.50)
+			tone = tone.lightened((shade - 0.5) * 0.085)
+			tone = tone.darkened(0.04 + depth * 0.26)
+			tone.a = (0.90 + shade * 0.10) * row_fade
+			draw_polygon(quad, PackedColorArray([tone, tone, tone.darkened(0.05), tone.darkened(0.05)]))
+		# 磨损：几处被踩亮的斑，把规整的砖缝打散一点
+		var wear_seed := _stage_seed(r * 131 + 7)
+		if wear_seed % 3 == 0:
+			var wx := left + cell_w * float((wear_seed / 5) % cols)
+			var wy := (y0 + y1) * 0.5
+			_draw_ellipse(Vector2(wx, wy), Vector2(cell_w * 0.55, (y1 - y0) * 0.42),
+				Color(0.36, 0.30, 0.21, 0.055 * row_fade))
 	# 中庭受光：舞台中央一块暖色亮带，把两名对手的站位衬出来
 	var lit_center := Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 46.0)
-	_draw_ellipse(lit_center, Vector2(rect.size.x * 0.34, 30.0), Color(0.92, 0.70, 0.40, 0.055))
+	_draw_ellipse(lit_center, Vector2(rect.size.x * 0.30, 26.0), Color(0.92, 0.70, 0.40, 0.045))
+	# 地面接舞台前缘的压深，避免地面一路亮到操作栏
+	var near_top := rect.position.y + rect.size.y * 0.80
+	_draw_vertical_gradient(
+		Rect2(Vector2(rect.position.x, near_top), Vector2(rect.size.x, rect.position.y + rect.size.y - near_top)),
+		Color(0.020, 0.015, 0.010, 0.0),
+		Color(0.014, 0.010, 0.007, 0.46)
+	)
+
+
+func _stage_seed(value: int) -> int:
+	var v := (value * 374761393 + 1442695040) ^ 2246822519
+	v = (v ^ (v >> 13)) * 1274126177
+	return (v ^ (v >> 16)) & 0x7fffffff
+
 
 func _draw_footprint_trail(from: Vector2, to: Vector2, count: int) -> void:
 	var dir := (to - from).normalized()
@@ -1088,8 +1141,11 @@ func _draw_actor_fallback(foot: Vector2, color: Color, label: String) -> void:
 	draw_string(ThemeDB.fallback_font, foot - Vector2(22, 116), label.left(2), HORIZONTAL_ALIGNMENT_CENTER, 44, 15, Color(0.95, 0.88, 0.70, 0.9))
 
 func _draw_actor_shadow(foot: Vector2, scale: float) -> void:
-	_draw_ellipse(foot + Vector2(4.0, 2.0), Vector2(46.0 * scale, 12.0 * scale), Color(0.0, 0.0, 0.0, 0.25))
-	_draw_ellipse(foot + Vector2(1.0, 0.0), Vector2(30.0 * scale, 7.0 * scale), Color(0.0, 0.0, 0.0, 0.22))
+	# 夕阳在山后逆光：影子朝镜头方向（画面下方）拖长，
+	# 三层由虚到实。原来只有两个小椭圆，人被"贴"在地面上而不是站在上面。
+	_draw_ellipse(foot + Vector2(10.0, 15.0), Vector2(72.0 * scale, 20.0 * scale), Color(0.0, 0.0, 0.0, 0.16))
+	_draw_ellipse(foot + Vector2(6.0, 8.0), Vector2(56.0 * scale, 14.0 * scale), Color(0.0, 0.0, 0.0, 0.24))
+	_draw_ellipse(foot + Vector2(1.5, 2.0), Vector2(34.0 * scale, 8.0 * scale), Color(0.0, 0.0, 0.0, 0.30))
 
 func _draw_actor_contact_light(foot: Vector2, color: Color, intensity: float, scale: float) -> void:
 	_draw_ellipse(foot + Vector2(0.0, 1.0), Vector2(56.0 * scale, 13.0 * scale), Color(color.r, color.g, color.b, CONTACT_GLOW_ALPHA * intensity))
@@ -1606,6 +1662,8 @@ func _draw_foreground(rect: Rect2) -> void:
 		Color(0.035, 0.026, 0.019, 0.0), Color(0.035, 0.026, 0.019, 0.32))
 	# 前景芦苇：给舞台加上一层「镜头前」的遮挡
 	_draw_foreground_reeds(rect)
+	# 近景墨石：真正贴着"镜头"的一层，比人物更暗更虚，把表演区推远一档
+	_draw_foreground_depth(rect)
 	if panel_backdrop:
 		return
 	var bottom_fog := Color(0.90, 0.84, 0.70, 0.13 + sin(pulse * 0.7) * 0.025)
@@ -1643,6 +1701,66 @@ func _draw_horizontal_gradient(area: Rect2, left_color: Color, right_color: Colo
 		area.position + area.size,
 		area.position + Vector2(0.0, area.size.y)
 	]), PackedColorArray([left_color, right_color, right_color, left_color]))
+
+## 前景纵深：画面左右下角各压一块几乎纯墨的石头剪影，最近的边缘再压一圈
+## 暗角。纵深不足的本质不是背景太平，而是"人手到画面之间什么都没有"，
+## 加一层比人物更暗、更虚的近景，人物立刻退到中景里去。
+func _draw_foreground_depth(rect: Rect2) -> void:
+	var y := _ground_y(rect)
+	var ink := Color(0.012, 0.010, 0.008)
+	# 左下角岩块：两层叠出体积，顶上留一线暖光
+	for i in range(3):
+		var base := Vector2(rect.position.x + rect.size.x * (0.012 + float(i) * 0.056), y + 78.0 + float(i) * 6.0)
+		var w := 74.0 - float(i) * 14.0
+		var h := 46.0 - float(i) * 9.0
+		draw_polygon(
+			PackedVector2Array([
+				base + Vector2(-w * 0.5, h * 0.25),
+				base + Vector2(-w * 0.30, -h * 0.62),
+				base + Vector2(w * 0.06, -h * 0.86),
+				base + Vector2(w * 0.46, -h * 0.30),
+				base + Vector2(w * 0.52, h * 0.30),
+			]),
+			PackedColorArray([
+				Color(ink.r, ink.g, ink.b, 0.86),
+				Color(ink.r + 0.020, ink.g + 0.016, ink.b + 0.012, 0.92),
+				Color(accent_color.r * 0.24, accent_color.g * 0.22, accent_color.b * 0.18, 0.95),
+				Color(ink.r, ink.g, ink.b, 0.94),
+				Color(ink.r, ink.g, ink.b, 0.86),
+			])
+		)
+	# 右下角岩块
+	for i in range(3):
+		var base := Vector2(rect.position.x + rect.size.x * (0.988 - float(i) * 0.056), y + 84.0 + float(i) * 5.0)
+		var w := 68.0 - float(i) * 13.0
+		var h := 42.0 - float(i) * 8.0
+		draw_polygon(
+			PackedVector2Array([
+				base + Vector2(w * 0.5, h * 0.25),
+				base + Vector2(w * 0.30, -h * 0.60),
+				base + Vector2(-w * 0.06, -h * 0.84),
+				base + Vector2(-w * 0.46, -h * 0.28),
+				base + Vector2(-w * 0.52, h * 0.30),
+			]),
+			PackedColorArray([
+				Color(ink.r, ink.g, ink.b, 0.86),
+				Color(ink.r + 0.020, ink.g + 0.016, ink.b + 0.012, 0.92),
+				Color(accent_color.r * 0.22, accent_color.g * 0.20, accent_color.b * 0.16, 0.95),
+				Color(ink.r, ink.g, ink.b, 0.94),
+				Color(ink.r, ink.g, ink.b, 0.86),
+			])
+		)
+	# 近景草叶：比芦苇更近、更暗，压在石头前面
+	for i in range(7):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := rect.position.x + (rect.size.x * (0.03 + float(i) * 0.014) if side < 0.0
+			else rect.size.x * (0.97 - float(i) * 0.014))
+		var base_y := y + 96.0 + float(i % 3) * 7.0
+		var sway := sin(pulse * 0.9 + float(i) * 1.3) * 3.0
+		for k in range(3):
+			var tip := Vector2(x + float(k - 1) * 4.0 + sway, base_y - 46.0 - float(k * 7))
+			draw_line(Vector2(x + float(k - 1) * 3.0, base_y), tip, Color(0.018, 0.014, 0.010, 0.72), 1.6)
+
 
 func _draw_foreground_reeds(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
