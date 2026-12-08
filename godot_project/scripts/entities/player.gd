@@ -71,8 +71,29 @@ const CAMERA_FRAMING_OFFSET_Y := -110.0
 # 立绘自身已经是完整的人物描绘，再叠加「火柴人」式的姿态骨架线只会让角色看起来像草图，
 # 因此立绘模式下默认关闭所有叠在人物身上的线条装饰层，只保留轮廓、边缘光、地面接触与动态点缀。
 const PLAYER_LINE_ART_OVERLAY_ENABLED := false
+## 主角立绘统一到「水彩勾线」这一套美术上。
+## 之前：主角用 player/*.png —— 96x128 的扁平矢量小人（大色块、无细节），
+## 而街面 NPC 用 assets/characters/reference_map_sprites 的水彩勾线立绘，
+## 两套画风并排出现，主角像贴纸、世界像水墨，这就是玩家说的「人物建模奇怪」。
+## 现在主角直接复用同一套 reference 立绘，按门派挑最贴合气质的一张。
+const REF_SPRITE_PATH := "res://assets/characters/reference_map_sprites/%s.png"
 const PLAYER_SPRITE_OVERRIDES := {
-	"male_none": "res://assets/characters/player/player_male_none_stage_v2.png"
+	"male_none": REF_SPRITE_PATH % "xiaoyao_hero_ref",
+	"male_xiaoyao": REF_SPRITE_PATH % "xiaoyao_hero_ref",
+	"male_taiji": REF_SPRITE_PATH % "taiji_disciple_ref",
+	"male_bagua": REF_SPRITE_PATH % "bagua_blade_ref",
+	"male_flower": REF_SPRITE_PATH % "flower_master_ref",
+	"male_honglian": REF_SPRITE_PATH % "honglian_staff_ref",
+	"male_naja": REF_SPRITE_PATH % "naja_hat_ref",
+	"male_xueshan": REF_SPRITE_PATH % "xueshan_blade_ref",
+	"female_none": REF_SPRITE_PATH % "flower_swordswoman_ref",
+	"female_xiaoyao": REF_SPRITE_PATH % "xiaoyao_hero_ref",
+	"female_taiji": REF_SPRITE_PATH % "taiji_master_ref",
+	"female_bagua": REF_SPRITE_PATH % "bagua_master_ref",
+	"female_flower": REF_SPRITE_PATH % "flower_master_ref",
+	"female_honglian": REF_SPRITE_PATH % "honglian_swordswoman_ref",
+	"female_naja": REF_SPRITE_PATH % "naja_lady_ref",
+	"female_xueshan": REF_SPRITE_PATH % "xueshan_swordswoman_ref"
 }
 
 var movement_enabled := true

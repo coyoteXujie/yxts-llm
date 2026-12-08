@@ -597,7 +597,7 @@ func _draw_vignette(canvas: Rect2) -> void:
 func _draw_bottom_foreground_edge(canvas: Rect2) -> void:
 	# 只作用于最底部 14%，峰值 <=0.16，中间是渐变，不留硬边。
 	var y0 := canvas.size.y * 0.86
-	_draw_gradient_bar(canvas, y0, canvas.size.y, Color(0.03, 0.025, 0.022, 0.0), Color(0.02, 0.016, 0.014, 0.150), 2)
+	_draw_gradient_bar(canvas, y0, canvas.size.y, Color(0.03, 0.025, 0.022, 0.0), Color(0.02, 0.016, 0.014, 0.075), 2)
 	# 前景剪影道具：贴着底边的暗部色块，制造「镜头外还有东西」的纵深。
 	var props: Array[Vector3] = [
 		Vector3(canvas.size.x * 0.06, canvas.size.y * 1.02, 74.0),
