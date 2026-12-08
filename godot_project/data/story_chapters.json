@@ -7,8 +7,8 @@
     "prerequisites": {
       "level": 1
     },
-    "description": "你自幼随师父青云老人隐居青冥山，下山时只携一柄铁剑、一枚玉佩。平安镇的风波是你踏入江湖的第一课。",
-    "opening_narrative": "青冥山的晨雾还未散尽，你已站在下山的路口。\n师父的话还在耳边：「江湖不是山中，人心比拳脚更难防。」\n你握紧手中的铁剑——它很旧，但刃口依然锋利。\n山下的平安镇炊烟袅袅，你听见了第一声江湖的喧闹。",
+    "description": "你自幼随师父青云老人隐居青冥山，临行只带走一柄铁剑、半枚玉佩和一句「江湖不是山中」。平安镇是你的第一课：一伙流氓占了镇东的河谷，一个采花大盗在墙上留了记号，而镇上所有人都以为这只是巧合。",
+    "opening_narrative": "青冥山的晨雾还没散尽，你已经在山门口站了半个时辰。\n二十年了。你在这座山上砍柴、挑水、背拳谱，从没见过山下的江湖是什么样子。\n师父青云老人昨夜喝了半壶酒，今天一句话也没说。他把你叫到灯下，从匣子里取出一柄铁剑、半枚玉佩。\n「剑是旧的，刃还在。玉只有一半，另一半——你自己去找。」\n你问另一半在哪里。他摇头：「你若在山里问一辈子，也问不出来。」\n「记住，江湖不是山中。山中只有输赢，江湖还有人心；人心比拳脚更难防。」\n他把斗笠扣在你头上，背过身去扫地，像是把二十年一起扫进了落叶里。\n山路十八弯。走到第三弯你回头，山门已经看不见了，只听见一声很轻的咳嗽。\n午后，你看见了人烟：伊洛河从雾气里转出来，河岸是成片的稻田，田尽头是一座有城墙的小镇。\n镇口的木牌被风吹得半歪，上面写着三个字——平安镇。牌下有人挑担叫卖，孩童追着货郎跑，一切都太平得不像话。\n可你注意到两件事：城门的捕快握着刀柄，指节是白的；镇墙的青砖上，有一朵新画的血红色花。\n你握紧铁剑的剑柄。下山的第一课，就在这座叫「平安」的镇子等着你。",
     "critical_quests": [
       "q_intro_town",
       "q_clear_thugs",
@@ -27,19 +27,31 @@
         "dialogue": [
           {
             "speaker": "旁白",
-            "text": "你沿山路下行，青冥山的轮廓在身后渐远。"
-          },
-          {
-            "speaker": "村长",
-            "text": "这位少侠面生得很，可是路过平安镇？"
+            "text": "你沿山路下行，青冥山的轮廓在身后渐渐淡成一笔淡墨。"
           },
           {
             "speaker": "旁白",
-            "text": "村长打量了你一番，目光落在你腰间的铁剑上。"
+            "text": "镇口的老槐树下，村长正在给一群孩子分麦芽糖。他抬眼看见你，先看你的斗笠，又看你腰间的铁剑。"
           },
           {
             "speaker": "村长",
-            "text": "镇上最近不太平，若少侠有几分武艺，不妨在客栈落脚，也好帮衬一二。"
+            "text": "这位少侠面生得很——青冥山下来的吧？那条道三年没人走了。"
+          },
+          {
+            "speaker": "主角",
+            "text": "在下奉师命下山，想在镇上借住几日。"
+          },
+          {
+            "speaker": "村长",
+            "text": "住店去东街的平家客栈，掌柜平阿四，镇上没有他不知道的事。要问衙门的事，就找城门那位捕快。"
+          },
+          {
+            "speaker": "村长",
+            "text": "只是……镇上最近不太平。镇东伊洛河谷盘了一伙流氓，专劫过路的粮车；夜里墙上还多了些红花的记号，看着渗人。"
+          },
+          {
+            "speaker": "村长",
+            "text": "你先去客栈落脚，认下这两个人。江湖的路，是从认路开始走的。"
           }
         ],
         "outcomes": {
@@ -64,7 +76,7 @@
         "dialogue": [
           {
             "speaker": "老夫子",
-            "text": "年轻人，你身上有股山野气——可是从青冥山下来的？"
+            "text": "年轻人，站住。你身上有股山野气——可是从青冥山下来的？"
           },
           {
             "speaker": "主角",
@@ -72,7 +84,7 @@
           },
           {
             "speaker": "老夫子",
-            "text": "呵呵，你这柄铁剑的剑鞘编法，是青云老人的手艺。二十年前我见过一次。"
+            "text": "呵呵，你这剑鞘的缠法，是青云老人的手艺。四十年前，他给我缠过一把。"
           },
           {
             "speaker": "老夫子",
@@ -80,7 +92,7 @@
           },
           {
             "speaker": "旁白",
-            "text": "老夫子眼中闪过一丝追忆，随即摆摆手让你去了。"
+            "text": "老夫子眼里的追忆一闪而过，随即摆摆手，把你赶出了私塾的门。"
           }
         ],
         "outcomes": {
@@ -266,7 +278,7 @@
     "title": "第一章·白金之乱",
     "subtitle": "断令浮暗影",
     "prerequisites": {
-      "level": 3,
+      "level": 4,
       "completed_chapters": [
         "prologue"
       ],
@@ -528,7 +540,7 @@
     "title": "第二章·魔教暗影",
     "subtitle": "暗度陈仓",
     "prerequisites": {
-      "level": 6,
+      "level": 41,
       "completed_chapters": [
         "chapter1"
       ],
@@ -537,9 +549,8 @@
     "description": "暗影司总坛浮出水面，但它的根基比想象中更深。魔教残余势力与暗影司暗中勾结，一场针对七派的更大阴谋正在酝酿。",
     "opening_narrative": "血月夜袭之后，七派终于相信了你的话。\n但赵无极关上门后告诉你一个更坏的消息：\n暗影司的总坛不止一处。\n「明面上的是空壳，」他压低声音，\n「真正的总坛在魔教旧地——他们在用当年的余烬重新点火。」",
     "critical_quests": [
-      "q_mojiao_3",
-      "q_mojiao_5",
-      "q_main_shadow_citadel"
+      "q_main_shadow_citadel",
+      "q_main_after_shadow"
     ],
     "events": [
       {
@@ -574,7 +585,8 @@
         ],
         "outcomes": {
           "set_flags": [
-            "story_met_spy"
+            "story_met_spy",
+            "story_mojiao_contact"
           ],
           "add_world_event": {
             "title": "魔教暗线现身",
@@ -588,8 +600,8 @@
         "title": "分舵之战",
         "type": "battle",
         "trigger": {
-          "kind": "quest_completed",
-          "id": "q_mojiao_3"
+          "kind": "flag_set",
+          "id": "story_mojiao_contact"
         },
         "dialogue": [
           {
@@ -634,8 +646,8 @@
         "title": "总坛之前",
         "type": "narrative",
         "trigger": {
-          "kind": "quest_completed",
-          "id": "q_mojiao_5"
+          "kind": "flag_set",
+          "id": "story_mojiao_cleared"
         },
         "dialogue": [
           {
@@ -697,10 +709,9 @@
           }
         ],
         "enemy": {
-          "id": "暗影司主",
+          "id": "暗影司影主",
           "count": 1,
           "minions": [
-            "暗影护法",
             "暗影死士",
             "暗影死士",
             "魔教护法"
@@ -775,7 +786,7 @@
     "title": "第三章·西域秘宝",
     "subtitle": "大漠孤烟",
     "prerequisites": {
-      "level": 9,
+      "level": 45,
       "completed_chapters": [
         "chapter2"
       ],
@@ -919,8 +930,8 @@
         "title": "古庙谜题",
         "type": "narrative",
         "trigger": {
-          "kind": "flag_set",
-          "id": "story_fragment_2"
+          "kind": "quest_completed",
+          "id": "q_west_treasure_3"
         },
         "dialogue": [
           {
@@ -1009,9 +1020,9 @@
     "title": "第四章·天下之争",
     "subtitle": "风云际会",
     "prerequisites": {
-      "level": 9,
+      "level": 50,
       "completed_chapters": [
-        "chapter2"
+        "chapter3"
       ],
       "required_flags": [
         "story_account_book"
@@ -1020,6 +1031,7 @@
     "description": "断令、账册、沙漠之心——三件关键信物齐聚。暗影司的幕后黑手终于浮出水面：此人不在江湖，而在庙堂之上。你必须在朝廷与武林之间做出抉择，结束这场延续十年的暗战。",
     "opening_narrative": "你带着沙漠之心回到中原。\n赵无极看着那块古玉，声音很低：\n「账册上最后一条记录——白银三十万两，不记去向。」\n「不是不记，是不敢记。」\n他摊开一张地图，手指点在京城的方向。\n「暗影司的主人，不在魔教，不在西域。」\n「他在宫里。」",
     "critical_quests": [
+      "q_main_court_shadow",
       "q_main_old_case_closure",
       "q_main_epilogue_mercy",
       "q_main_epilogue_reckoning"
@@ -1030,8 +1042,8 @@
         "title": "庙堂之影",
         "type": "narrative",
         "trigger": {
-          "kind": "flag_set",
-          "id": "story_account_book"
+          "kind": "quest_completed",
+          "id": "q_west_treasure_4"
         },
         "dialogue": [
           {
@@ -1075,8 +1087,8 @@
         "title": "青云旧事",
         "type": "narrative",
         "trigger": {
-          "kind": "flag_set",
-          "id": "story_court_revealed"
+          "kind": "quest_completed",
+          "id": "q_main_court_shadow"
         },
         "dialogue": [
           {

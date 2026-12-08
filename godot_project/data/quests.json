@@ -20,7 +20,7 @@
       }
     ],
     "rewards": {
-      "exp": 80,
+      "exp": 440,
       "money": 40,
       "daode": 1,
       "items": {
@@ -28,7 +28,8 @@
       }
     },
     "next_quest": "q_clear_thugs",
-    "auto_accept": true
+    "auto_accept": true,
+    "min_level": 1
   },
   {
     "id": "q_clear_thugs",
@@ -48,7 +49,7 @@
       }
     ],
     "rewards": {
-      "exp": 160,
+      "exp": 660,
       "money": 120,
       "daode": 3,
       "items": {
@@ -56,7 +57,8 @@
       }
     },
     "next_quest": "q_flower_thief",
-    "auto_accept": true
+    "auto_accept": true,
+    "min_level": 2
   },
   {
     "id": "q_first_reading",
@@ -72,7 +74,7 @@
       }
     ],
     "rewards": {
-      "exp": 70,
+      "exp": 400,
       "money": 30,
       "daode": 1,
       "items": {
@@ -97,7 +99,7 @@
       }
     ],
     "rewards": {
-      "exp": 40,
+      "exp": 200,
       "money": 16,
       "daode": 0,
       "items": {
@@ -122,7 +124,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 60,
       "daode": 1,
       "items": {
@@ -159,7 +161,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 90,
       "daode": 2,
       "items": {
@@ -196,7 +198,7 @@
       }
     ],
     "rewards": {
-      "exp": 260,
+      "exp": 1600,
       "money": 130,
       "daode": 3,
       "items": {
@@ -224,7 +226,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 60,
       "daode": 1,
       "items": {
@@ -267,7 +269,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 90,
       "daode": 2,
       "items": {
@@ -304,7 +306,7 @@
       }
     ],
     "rewards": {
-      "exp": 260,
+      "exp": 1600,
       "money": 130,
       "daode": 3,
       "items": {
@@ -331,7 +333,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 60,
       "daode": 0,
       "items": {
@@ -374,7 +376,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 90,
       "daode": 1,
       "items": {
@@ -411,7 +413,7 @@
       }
     ],
     "rewards": {
-      "exp": 270,
+      "exp": 1600,
       "money": 140,
       "daode": 2,
       "items": {
@@ -439,7 +441,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 60,
       "daode": 0,
       "items": {
@@ -476,7 +478,7 @@
       }
     ],
     "rewards": {
-      "exp": 190,
+      "exp": 1100,
       "money": 95,
       "daode": 1,
       "items": {
@@ -513,7 +515,7 @@
       }
     ],
     "rewards": {
-      "exp": 270,
+      "exp": 1600,
       "money": 140,
       "daode": 1,
       "items": {
@@ -540,7 +542,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 60,
       "daode": 2,
       "items": {
@@ -577,7 +579,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 90,
       "daode": 3,
       "items": {
@@ -614,7 +616,7 @@
       }
     ],
     "rewards": {
-      "exp": 280,
+      "exp": 1700,
       "money": 150,
       "daode": 4,
       "items": {
@@ -641,7 +643,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 60,
       "daode": 1,
       "items": {
@@ -678,7 +680,7 @@
       }
     ],
     "rewards": {
-      "exp": 190,
+      "exp": 1100,
       "money": 95,
       "daode": 2,
       "items": {
@@ -715,7 +717,7 @@
       }
     ],
     "rewards": {
-      "exp": 280,
+      "exp": 1700,
       "money": 150,
       "daode": 3,
       "items": {
@@ -742,7 +744,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 60,
       "daode": 1,
       "items": {
@@ -779,7 +781,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 90,
       "daode": 2,
       "items": {
@@ -817,7 +819,7 @@
       }
     ],
     "rewards": {
-      "exp": 300,
+      "exp": 1800,
       "money": 160,
       "daode": 3,
       "items": {
@@ -858,7 +860,7 @@
       }
     ],
     "rewards": {
-      "exp": 220,
+      "exp": 880,
       "money": 180,
       "daode": 5,
       "items": {
@@ -866,7 +868,8 @@
       }
     },
     "next_quest": "q_hero_trial",
-    "auto_accept": true
+    "auto_accept": true,
+    "min_level": 3
   },
   {
     "id": "q_hero_trial",
@@ -876,7 +879,7 @@
     "requires_completed": [
       "q_flower_thief"
     ],
-    "min_level": 2,
+    "min_level": 4,
     "next_hint": "去洛阳找苏梦瑶，洛阳旧火的事该有个说法了。",
     "objectives": [
       {
@@ -893,7 +896,7 @@
       }
     ],
     "rewards": {
-      "exp": 360,
+      "exp": 1100,
       "money": 260,
       "daode": 8,
       "items": {
@@ -927,14 +930,14 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 4620,
       "money": 90,
       "daode": 2,
       "items": {
         "item_dan": 1
       }
     },
-    "min_level": 3,
+    "min_level": 5,
     "next_quest": "q_main_shadow_letters",
     "auto_accept": true
   },
@@ -962,7 +965,7 @@
       }
     ],
     "rewards": {
-      "exp": 240,
+      "exp": 6600,
       "money": 120,
       "daode": 2,
       "items": {
@@ -970,7 +973,8 @@
       }
     },
     "next_quest": "q_main_sect_warnings",
-    "auto_accept": true
+    "auto_accept": true,
+    "min_level": 8
   },
   {
     "id": "q_main_sect_warnings",
@@ -1002,7 +1006,7 @@
       }
     ],
     "rewards": {
-      "exp": 320,
+      "exp": 11880,
       "money": 180,
       "daode": 3,
       "items": {
@@ -1010,7 +1014,8 @@
       }
     },
     "next_quest": "q_main_shadow_watchers",
-    "auto_accept": true
+    "auto_accept": true,
+    "min_level": 11
   },
   {
     "id": "q_main_shadow_watchers",
@@ -1020,7 +1025,7 @@
     "requires_completed": [
       "q_main_sect_warnings"
     ],
-    "min_level": 3,
+    "min_level": 15,
     "next_hint": "半截密令到手，回长安找陈天行对证。",
     "objectives": [
       {
@@ -1043,7 +1048,7 @@
       }
     ],
     "rewards": {
-      "exp": 420,
+      "exp": 24420,
       "money": 260,
       "daode": 4,
       "items": {
@@ -1078,7 +1083,7 @@
       }
     ],
     "rewards": {
-      "exp": 360,
+      "exp": 15180,
       "money": 220,
       "daode": 3,
       "items": {
@@ -1086,17 +1091,18 @@
       }
     },
     "next_quest": "q_main_wulin_conclave",
-    "auto_accept": true
+    "auto_accept": true,
+    "min_level": 21
   },
   {
     "id": "q_main_wulin_conclave",
     "title": "武林夜议",
     "giver": "太极真人",
-    "description": "太极真人决定召集可信掌门夜议暗影司。你需要请玄机子、花如玉和逍遥子带来各自掌握的证据，并清除路上拦截的绣花女。",
+    "description": "七派夜议之前，得把三份证物凑齐：八卦门的阵图、花间派的密香、逍遥门的暗线。但暗影司不会让断令被安稳地呈上议事厅——入夜之后，血月当空，有人要来抢。",
     "requires_completed": [
       "q_main_broken_token"
     ],
-    "min_level": 4,
+    "min_level": 24,
     "next_hint": "七派夜议已成，暗影司真正的幕后主使开始浮出水面。",
     "objectives": [
       {
@@ -1119,13 +1125,13 @@
       },
       {
         "type": "kill",
-        "target": "绣花女",
+        "target": "暗影护法",
         "count": 1,
-        "label": "击败拦路绣花女"
+        "label": "击退趁夜袭会的暗影护法"
       }
     ],
     "rewards": {
-      "exp": 620,
+      "exp": 36300,
       "money": 420,
       "daode": 6,
       "items": {
@@ -1144,7 +1150,7 @@
     "requires_completed": [
       "q_main_wulin_conclave"
     ],
-    "min_level": 5,
+    "min_level": 30,
     "next_hint": "血月残印露出无面主事的名字，回长安找陈天行。",
     "objectives": [
       {
@@ -1167,7 +1173,7 @@
       }
     ],
     "rewards": {
-      "exp": 760,
+      "exp": 52360,
       "money": 520,
       "daode": 6,
       "items": {
@@ -1186,7 +1192,7 @@
     "requires_completed": [
       "q_main_hidden_master"
     ],
-    "min_level": 6,
+    "min_level": 37,
     "next_hint": "苏家账册已经揭开总坛方位，去找逍遥子推演暗道。",
     "objectives": [
       {
@@ -1209,7 +1215,7 @@
       }
     ],
     "rewards": {
-      "exp": 920,
+      "exp": 34760,
       "money": 680,
       "daode": 8,
       "items": {
@@ -1228,7 +1234,7 @@
     "requires_completed": [
       "q_main_blood_moon"
     ],
-    "min_level": 7,
+    "min_level": 41,
     "next_hint": "暗影司总坛已破，但旧账还未收束，回洛阳找苏梦瑶商议余波。",
     "objectives": [
       {
@@ -1251,7 +1257,7 @@
       }
     ],
     "rewards": {
-      "exp": 1280,
+      "exp": 38280,
       "money": 960,
       "daode": 12,
       "items": {
@@ -1271,8 +1277,8 @@
     "requires_completed": [
       "q_main_shadow_citadel"
     ],
-    "min_level": 7,
-    "next_hint": "余烬未灭，去找赵无极把旧案终册交入武林盟。",
+    "min_level": 44,
+    "next_hint": "西域商队传来消息：暗影司的残部退往沙漠，那里埋着苏家旧案的原始卷宗。",
     "objectives": [
       {
         "type": "talk",
@@ -1294,12 +1300,47 @@
       }
     ],
     "rewards": {
-      "exp": 900,
+      "exp": 20460,
       "money": 520,
       "daode": 6,
       "items": {
         "item_dan": 1,
         "item_shengji": 1
+      }
+    },
+    "next_quest": "q_west_treasure_1",
+    "auto_accept": true
+  },
+  {
+    "id": "q_main_court_shadow",
+    "title": "回望旧案",
+    "giver": "老夫子",
+    "description": "西域卷宗到手，字迹却是洛阳官仓的旧式簿记。你带着它回平安镇，找那个总在私塾门口晒太阳的老夫子——当年苏家案发时，他还在洛阳府衙做书吏。有些账，只有在故乡的日头下才敢翻。",
+    "requires_completed": [
+      "q_west_treasure_4"
+    ],
+    "min_level": 50,
+    "next_hint": "老夫子说完了，苏梦瑶还有半句话没说完。",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "老夫子",
+        "count": 1,
+        "label": "带卷宗回平安镇私塾问老夫子（平安镇）"
+      },
+      {
+        "type": "talk",
+        "target": "苏梦瑶",
+        "count": 1,
+        "label": "把老夫子的证词交给苏梦瑶"
+      }
+    ],
+    "rewards": {
+      "exp": 12000,
+      "money": 900,
+      "daode": 4,
+      "items": {
+        "item_dan": 2
       }
     },
     "next_quest": "q_main_old_case_closure",
@@ -1309,12 +1350,12 @@
     "id": "q_main_old_case_closure",
     "title": "旧案终册",
     "giver": "赵无极",
-    "description": "赵无极愿以武林盟名义封存苏家旧案终册，但需要七派共同承认。你需要请太极真人和玄机子落印，再回苏梦瑶处定下旧案结语。",
+    "description": "赵无极愿以武林盟的名义封存苏家旧案终册，但落印之前，总得有人回答一个问题：二十年前，是谁在洛阳府衙的灯下签了那道灭门的文书。答案在陈观海身上——他现在还在洛阳，坐在太师椅上等人来问。",
     "requires_completed": [
-      "q_main_after_shadow"
+      "q_main_court_shadow"
     ],
-    "min_level": 8,
-    "next_hint": "苏家旧案暂得收束，去找苏梦瑶或陈天行决定尾声走向。",
+    "min_level": 50,
+    "next_hint": "旧案已封。该有人为这二十年落最后一子——去找苏梦瑶，或去找陈天行。",
     "objectives": [
       {
         "type": "talk",
@@ -1339,10 +1380,16 @@
         "target": "苏梦瑶",
         "count": 1,
         "label": "与苏梦瑶定下旧案结语"
+      },
+      {
+        "type": "kill",
+        "target": "陈观海",
+        "count": 1,
+        "label": "在洛阳决战陈观海，问出灭门令的落笔人"
       }
     ],
     "rewards": {
-      "exp": 1100,
+      "exp": 70620,
       "money": 680,
       "daode": 10,
       "items": {
@@ -1355,14 +1402,14 @@
     "id": "q_main_epilogue_mercy",
     "title": "江湖留灯",
     "giver": "苏梦瑶",
-    "description": "你决定清算有度。苏梦瑶希望用苏家旧案给江湖留一盏灯：请太极真人约束七派、请花如玉安置被胁迫的暗线，再把结语交还洛阳。",
+    "description": "刀放下了，案子却还没完。苏梦瑶要的不是仇人的命，是一份能立在祠堂里的清白。陪她走完最后几步：太极真人愿作保、花如玉愿作证、逍遥子愿把这段写进江湖录。",
     "requires_completed": [
       "q_main_old_case_closure"
     ],
     "requires_flags": [
       "story_epilogue_mercy"
     ],
-    "min_level": 8,
+    "min_level": 52,
     "next_hint": "你选择为江湖留灯，旧案暂歇；后续仍需扩展真正的多结局、声望和长期世界变化。",
     "objectives": [
       {
@@ -1391,7 +1438,7 @@
       }
     ],
     "rewards": {
-      "exp": 1300,
+      "exp": 25300,
       "money": 720,
       "daode": 14,
       "items": {
@@ -1404,14 +1451,14 @@
     "id": "q_main_epilogue_reckoning",
     "title": "残影清剿",
     "giver": "陈天行",
-    "description": "你决定追剿残影。陈天行把残部路线拆成三路：请赵无极动用武林盟旧卷，找蛇王压住南路暗线，再请冰魄确认北境旧怨是否被暗影司重新挑起。",
+    "description": "陈天行把刀放在桌上，说他等这一天等了二十年。你要陪他把该断的断干净：赵无极出手封档、蛇王提供暗桩名册、冰魄负责让某些人再也开不了口。",
     "requires_completed": [
       "q_main_old_case_closure"
     ],
     "requires_flags": [
       "story_epilogue_reckoning"
     ],
-    "min_level": 8,
+    "min_level": 52,
     "next_hint": "你选择清剿残影，暗影司余党暂退；后续仍需扩展真正的多结局、声望和长期世界变化。",
     "objectives": [
       {
@@ -1440,7 +1487,7 @@
       }
     ],
     "rewards": {
-      "exp": 1300,
+      "exp": 25300,
       "money": 980,
       "daode": 6,
       "items": {
@@ -1464,7 +1511,7 @@
       }
     ],
     "rewards": {
-      "exp": 50,
+      "exp": 300,
       "money": 30,
       "daode": 1
     }
@@ -1486,7 +1533,7 @@
       }
     ],
     "rewards": {
-      "exp": 60,
+      "exp": 400,
       "money": 40,
       "items": {
         "item_yao": 1
@@ -1511,7 +1558,7 @@
       }
     ],
     "rewards": {
-      "exp": 100,
+      "exp": 600,
       "money": 60,
       "daode": 1
     }
@@ -1530,7 +1577,7 @@
       }
     ],
     "rewards": {
-      "exp": 70,
+      "exp": 400,
       "money": 80,
       "daode": 1
     }
@@ -1552,7 +1599,7 @@
       }
     ],
     "rewards": {
-      "exp": 90,
+      "exp": 500,
       "money": 70,
       "daode": 2
     }
@@ -1574,7 +1621,7 @@
       }
     ],
     "rewards": {
-      "exp": 80,
+      "exp": 500,
       "money": 50,
       "pot": 10
     }
@@ -1597,7 +1644,7 @@
       }
     ],
     "rewards": {
-      "exp": 150,
+      "exp": 900,
       "money": 80,
       "daode": 3
     },
@@ -1621,7 +1668,7 @@
       }
     ],
     "rewards": {
-      "exp": 150,
+      "exp": 900,
       "money": 120,
       "daode": 2
     },
@@ -1644,7 +1691,7 @@
       }
     ],
     "rewards": {
-      "exp": 80,
+      "exp": 500,
       "money": 50,
       "items": {
         "item_dan": 1
@@ -1670,7 +1717,7 @@
       }
     ],
     "rewards": {
-      "exp": 100,
+      "exp": 600,
       "money": 80,
       "daode": 1
     }
@@ -1693,7 +1740,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 80,
       "daode": 2
     }
@@ -1716,7 +1763,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 150,
       "daode": 3
     }
@@ -1739,7 +1786,7 @@
       }
     ],
     "rewards": {
-      "exp": 200,
+      "exp": 1200,
       "money": 100,
       "daode": 3
     }
@@ -1762,7 +1809,7 @@
       }
     ],
     "rewards": {
-      "exp": 160,
+      "exp": 1000,
       "money": 120,
       "daode": 2
     }
@@ -1784,7 +1831,7 @@
       }
     ],
     "rewards": {
-      "exp": 250,
+      "exp": 1500,
       "money": 150,
       "daode": 4,
       "items": {
@@ -1810,7 +1857,7 @@
       }
     ],
     "rewards": {
-      "exp": 200,
+      "exp": 1200,
       "money": 200,
       "daode": 3,
       "items": {
@@ -1835,7 +1882,7 @@
       }
     ],
     "rewards": {
-      "exp": 280,
+      "exp": 1700,
       "money": 180,
       "daode": 4,
       "skills": {
@@ -1860,7 +1907,7 @@
       }
     ],
     "rewards": {
-      "exp": 300,
+      "exp": 1800,
       "money": 250,
       "daode": 5
     },
@@ -1881,7 +1928,7 @@
       }
     ],
     "rewards": {
-      "exp": 350,
+      "exp": 2100,
       "money": 300,
       "daode": 4
     }
@@ -1904,7 +1951,7 @@
       }
     ],
     "rewards": {
-      "exp": 500,
+      "exp": 3000,
       "money": 400,
       "daode": 6,
       "items": {
@@ -1916,8 +1963,8 @@
     "id": "q_west_treasure_1",
     "title": "西域古图",
     "giver": "西域商人",
-    "description": "西域商人在龙门客栈展示了一张古老的西域地图，但只有三分之一。商人请你帮忙凑齐另外两块碎片：一块在沙漠蝎出没的古道深处，一块在龙门客栈的地下黑市。",
-    "next_hint": "三块碎片凑齐后回龙门客栈找商人拼合地图。",
+    "description": "西域商人巴图在平安镇歇了三天，走前留下一句话：暗影司退走时带走了苏家的原始卷宗，埋在西域古道的风沙里。你必须在他们把卷宗烧掉之前赶到西域。",
+    "next_hint": "去西域古道找商人巴图的旧部，问出卷宗下落。",
     "objectives": [
       {
         "type": "talk",
@@ -1933,7 +1980,7 @@
       }
     ],
     "rewards": {
-      "exp": 200,
+      "exp": 8000,
       "money": 100,
       "daode": 3,
       "items": {
@@ -1941,33 +1988,38 @@
         "item_map_frag_1": 1
       }
     },
-    "next_quest": "q_west_treasure_2"
+    "next_quest": "q_west_treasure_2",
+    "min_level": 45,
+    "auto_accept": true,
+    "requires_completed": [
+      "q_main_after_shadow"
+    ]
   },
   {
     "id": "q_west_treasure_2",
-    "title": "碎片之谜",
+    "title": "蝎子王",
     "giver": "西域商人",
-    "description": "西域商人发现古地图需要三块碎片合一才能显示秘境位置。第二块碎片据说在火焰谷的火山口附近，第三块碎片则在寒冰洞的深处。",
+    "description": "第二块碎片在沙匪头子「蝎子王」手里。他不为钱，只为毒——暗影司拿西域奇毒跟他换地盘。沙漠古道上的沙匪据点就在前面：先把门口的沙匪清掉，再进中军帐。",
     "requires_completed": [
       "q_west_treasure_1"
     ],
-    "next_hint": "集齐三块碎片后找到西域商人拼合。",
+    "next_hint": "两块碎片到手，第三块在古庙废墟的祭坛下。",
     "objectives": [
       {
         "type": "kill",
-        "target": "石傀儡",
-        "count": 1,
-        "label": "击败火焰谷的守护石傀儡"
+        "target": "沙匪",
+        "count": 2,
+        "label": "清掉古道上的沙匪"
       },
       {
         "type": "kill",
-        "target": "冰魄蛇",
+        "target": "蝎子王",
         "count": 1,
-        "label": "击败寒冰洞的冰魄蛇"
+        "label": "击败蝎子王，夺回第二块碎片"
       }
     ],
     "rewards": {
-      "exp": 300,
+      "exp": 9000,
       "money": 150,
       "daode": 4,
       "items": {
@@ -1976,40 +2028,44 @@
         "item_map_frag_3": 1
       }
     },
-    "next_quest": "q_west_treasure_3"
+    "next_quest": "q_west_treasure_3",
+    "min_level": 46,
+    "auto_accept": true
   },
   {
     "id": "q_west_treasure_3",
     "title": "秘境之门",
     "giver": "西域商人",
-    "description": "三块碎片拼合后形成了一把秘境钥匙。西域商人指引你前往沙漠古道深处的一处隐秘入口。你必须击败守门的秘境守护者才能进入。",
+    "description": "三块碎片拼合成秘境钥匙，入口在沙漠古道深处。守门的老者不入江湖，只认钥匙不认人；但蝎子王的人马已经在秘境外的沙丘上埋了三道伏，先把沙匪清干净，才谈得上进门。",
     "requires_completed": [
       "q_west_treasure_2"
     ],
-    "min_level": 4,
-    "next_hint": "带着秘境钥匙前往沙漠古道深处的秘境入口。",
+    "min_level": 47,
+    "next_hint": "秘境之门已开，去见识埋了二十年的东西。",
     "objectives": [
       {
         "type": "talk",
         "target": "秘境守护者",
         "count": 1,
-        "label": "在秘境入口遇到守护者"
+        "label": "持钥匙在秘境入口见到守门老者"
       },
       {
         "type": "kill",
-        "target": "秘境守护者",
-        "count": 1,
-        "label": "击败秘境守护者"
+        "target": "沙匪",
+        "count": 3,
+        "label": "清掉秘境外的沙匪（沙漠古道）"
       }
     ],
     "rewards": {
-      "exp": 400,
+      "exp": 11000,
       "money": 200,
       "daode": 5,
       "items": {
         "item_dan": 2
       }
-    }
+    },
+    "auto_accept": true,
+    "next_quest": "q_west_treasure_4"
   },
   {
     "id": "q_west_treasure_4",
@@ -2019,7 +2075,7 @@
     "requires_completed": [
       "q_west_treasure_3"
     ],
-    "min_level": 5,
+    "min_level": 48,
     "objectives": [
       {
         "type": "talk",
@@ -2029,14 +2085,16 @@
       }
     ],
     "rewards": {
-      "exp": 600,
+      "exp": 8340,
       "money": 400,
       "daode": 6,
       "items": {
         "item_desert_gem": 1,
         "item_desert_blade": 1
       }
-    }
+    },
+    "auto_accept": true,
+    "next_quest": "q_main_court_shadow"
   },
   {
     "id": "q_mojiao_1",
@@ -2059,7 +2117,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 100,
       "daode": 3,
       "items": {
@@ -2093,7 +2151,7 @@
       }
     ],
     "rewards": {
-      "exp": 240,
+      "exp": 1400,
       "money": 120,
       "daode": 3,
       "items": {
@@ -2126,7 +2184,7 @@
       }
     ],
     "rewards": {
-      "exp": 320,
+      "exp": 1900,
       "money": 160,
       "daode": 4,
       "items": {
@@ -2161,7 +2219,7 @@
       }
     ],
     "rewards": {
-      "exp": 450,
+      "exp": 2700,
       "money": 250,
       "daode": 5,
       "items": {
@@ -2196,7 +2254,7 @@
       }
     ],
     "rewards": {
-      "exp": 600,
+      "exp": 3600,
       "money": 400,
       "daode": 6,
       "items": {
@@ -2228,7 +2286,7 @@
       }
     ],
     "rewards": {
-      "exp": 800,
+      "exp": 4800,
       "money": 600,
       "daode": 8,
       "items": {
@@ -2264,7 +2322,7 @@
       }
     ],
     "rewards": {
-      "exp": 150,
+      "exp": 900,
       "money": 80,
       "daode": 2
     },
@@ -2288,7 +2346,7 @@
       }
     ],
     "rewards": {
-      "exp": 200,
+      "exp": 1200,
       "money": 100,
       "daode": 3,
       "items": {
@@ -2314,7 +2372,7 @@
       }
     ],
     "rewards": {
-      "exp": 250,
+      "exp": 1500,
       "money": 120,
       "daode": 4
     }
@@ -2336,7 +2394,7 @@
       }
     ],
     "rewards": {
-      "exp": 350,
+      "exp": 2100,
       "money": 200,
       "daode": 5,
       "items": {
@@ -2366,7 +2424,7 @@
       }
     ],
     "rewards": {
-      "exp": 120,
+      "exp": 700,
       "money": 80,
       "daode": 2
     },
@@ -2396,7 +2454,7 @@
       }
     ],
     "rewards": {
-      "exp": 180,
+      "exp": 1100,
       "money": 100,
       "daode": 3
     },
@@ -2426,7 +2484,7 @@
       }
     ],
     "rewards": {
-      "exp": 250,
+      "exp": 1500,
       "money": 150,
       "daode": 4,
       "items": {
@@ -2458,7 +2516,7 @@
       }
     ],
     "rewards": {
-      "exp": 400,
+      "exp": 2400,
       "money": 300,
       "daode": 5,
       "items": {
@@ -2488,7 +2546,7 @@
       }
     ],
     "rewards": {
-      "exp": 100,
+      "exp": 600,
       "money": 60,
       "daode": 2,
       "items": {
@@ -2515,7 +2573,7 @@
       }
     ],
     "rewards": {
-      "exp": 200,
+      "exp": 1200,
       "money": 100,
       "daode": 3
     }
@@ -2537,7 +2595,7 @@
       }
     ],
     "rewards": {
-      "exp": 300,
+      "exp": 1800,
       "money": 150,
       "daode": 4,
       "items": {

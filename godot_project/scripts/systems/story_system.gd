@@ -65,6 +65,11 @@ func get_current_active_chapter() -> Dictionary:
 	# 全部完成则返回最后一章
 	var chapters := GameData.get_all_story_chapters()
 	if not chapters.is_empty():
+		# 旧版此处直接返回最后一章：玩家在第二章等级不足于第三章时，HUD 会显示「终章」，
+		# 让人以为剧情跳章了。改为返回「下一个尚未完成的章节」，即玩家正在走向的那一章。
+		for chapter in chapters:
+			if not _is_chapter_completed(str(chapter.get("id", ""))):
+				return chapter
 		return chapters[chapters.size() - 1]
 	return {}
 
@@ -305,8 +310,13 @@ func _apply_c4_aftermath() -> void:
 	_apply_region_story_state("luoyang", {"mood": "重建", "authority": "武林盟"})
 	_apply_region_story_state("changan", {"mood": "平静", "authority": "武林盟与朝廷分治"})
 	_apply_region_story_state("qinghe", {"mood": "安宁"})
-	# 触发结局判定
-	_state.trigger_ending()
+	# 旧版：章节完成即 _state.trigger_ending()，玩家还没做终局抉择就被判定结局。
+	# 现在改成「终局之门打开」：旧案已封，等玩家在苏梦瑶/陈天行面前落下最后一子（见 EXTRA_STORY_CHOICES）。
+	_state.game_flags["story_finale_open"] = true
+	_state.append_world_event("story", "最后一子",
+		"旧案终册已封，江湖暂时安静下来。苏梦瑶在洛阳等一个答案，陈天行也是——你怎么处置这二十年，就是江湖往后二十年的样子。",
+		"luoyang", 5)
+	EventBus.emit_toast("旧案已封 —— 去洛阳寻苏梦瑶或陈天行，落最后一子")
 
 
 func apply_region_story_state(region_id: String, changes: Dictionary) -> void:
@@ -429,6 +439,10 @@ func on_quest_completed(quest_id: String) -> void:
 		return
 	_dispatch_trigger("quest_completed", quest_id)
 	_advance_quest_chain(quest_id)
+	# 尾声任务完成 = 玩家已走完所有分支，这时候才真正结算结局。
+	# 旧版这里没有触发，只有章节完成时才会 trigger_ending()，导致尾声任务完成后毫无反应。
+	if GameState.EPILOGUE_QUEST_IDS.has(quest_id):
+		trigger_ending()
 
 
 ## 玩家与 NPC 对话时调用
@@ -596,6 +610,11 @@ func _string_array(value) -> Array[String]:
 # 保留的原有功能（道德、门派等，通过 GameState 委托）
 # ============================================================
 
+## 武学「臻于化境」的判定等级（旧版误用不存在的 GameData.get_skill_max_level）
+const SKILL_MASTER_LEVEL := 5
+## 商贾结局所需银两：必须高于主线的全部收入，才算「刻意走商道」
+const MERCHANT_ENDING_MONEY := 12000
+
 const DAODE_MIN := -100
 const DAODE_MAX := 100
 const DAODE_TIER_LABELS := {
@@ -661,7 +680,7 @@ const STORY_CHOICE_DEFINITIONS := [
 		"event_title": "倒戈投敌",
 		"event_description": "你把断令证据暗送暗影司，换得一笔横财与一门邪功，七派明面上的信任再无从谈起。",
 		"memory": "你选择倒戈投敌，把断令证据卖给了暗影司。",
-		"daode": -10,
+		"daode": -60,
 		"money": 300,
 		"items": {"item_shengji": 2}
 	},
@@ -712,9 +731,46 @@ const STORY_CHOICE_DEFINITIONS := [
 		"event_title": "赶尽杀绝",
 		"event_description": "你下令连根拔起，知情者无论首从一并灭口，江湖一时噤声，血债却记在了你头上。",
 		"memory": "你选择赶尽杀绝，连知情百姓也不放过。",
-		"daode": -15,
+		"daode": -175,
 		"money": 400,
 		"items": {"item_dan": 2, "item_shengji": 1}
+	},
+	{
+		"id": "choice_court_oath",
+		"group": "finale_path",
+		"flag": "story_court_oath",
+		"npcs": ["陈天行", "赵无极", "老夫子"],
+		"title": "投效朝廷",
+		"description": "把账册与沙漠之心一并呈上户部，换一纸六扇门的令牌。旧案到此为止，你成了庙堂插在江湖里的那根钉子。",
+		"requires_completed": ["q_main_old_case_closure"],
+		"blocks_completed": ["q_main_epilogue_mercy", "q_main_epilogue_reckoning"],
+		"region_id": "luoyang",
+		"event_title": "铁令在手",
+		"event_description": "你把旧案的所有卷宗封进官箱，换上六扇门的腰牌。从此江湖的规矩，要让位于庙堂的律令。",
+		"memory": "你投效朝廷，把旧案卷宗交了出去。",
+		"daode": -30,
+		"money": 1500,
+		"items": {"item_shengji": 2},
+		"joined_court": true,
+		"immediate_ending": true
+	},
+	{
+		"id": "choice_epilogue_walkaway",
+		"group": "epilogue_path",
+		"flag": "story_epilogue_walkaway",
+		"npcs": ["逍遥子", "苏梦瑶", "赵无极"],
+		"title": "事了拂衣",
+		"description": "旧案既封，你不领功、不追剿，也不投庙堂，把剑埋进青冥山的松土里，从此江湖只传你的名字。",
+		"requires_completed": ["q_main_old_case_closure"],
+		"blocks_completed": ["q_main_epilogue_mercy", "q_main_epilogue_reckoning"],
+		"region_id": "luoyang",
+		"event_title": "事了拂衣",
+		"event_description": "你把终册副本留在武林盟，自己空手走出洛阳城门。没人拦你，也没人送行。",
+		"memory": "你选择事了拂衣，把功劳和仇怨都留在洛阳。",
+		"daode": 0,
+		"money": 0,
+		"items": {},
+		"immediate_ending": true
 	}
 ]
 
@@ -862,11 +918,73 @@ func choose_story_branch(choice_id: String) -> bool:
 	for item_id in items.keys():
 		_state.add_item(str(item_id), int(items[item_id]))
 	_state._apply_story_choice_memory(choice)
+	if bool(choice.get("joined_court", false)):
+		_state.game_flags["joined_court"] = true
 	_state.append_world_event("story_choice", str(choice.get("event_title", choice.get("title", "剧情抉择"))), str(choice.get("event_description", choice.get("description", ""))), str(choice.get("region_id", _state.current_region_id)), 4)
 	EventBus.player_changed.emit(_state.player)
 	EventBus.quests_changed.emit()
 	EventBus.emit_toast("剧情抉择：%s" % str(choice.get("title", choice_id)))
+	# 抉择之后必须有人接续：或立刻结算结局，或开启对应的尾声任务。
+	apply_choice_followup(choice_id)
 	return true
+
+
+## 抉择结算：把「选择」变成「下一步」
+## 旧版的死结：剧情抉择只写 flag，没有任何代码去接尾声任务，
+## 于是 q_main_epilogue_mercy / q_main_epilogue_reckoning 永远停在未接取，结局判不出来。
+func apply_choice_followup(choice_id: String) -> void:
+	var choice := _story_choice_by_id(choice_id)
+	if choice.is_empty():
+		# 该抉择由 GameState.STORY_CHOICE_DEFINITIONS 定义（本系统只镜像了一部分），
+		# 所以退回到 flags 判定，避免两条定义表不同步导致抉择空转。
+		choice = {}
+	if bool(choice.get("immediate_ending", false)):
+		trigger_finale_ending()
+		return
+	var quest_id := str(choice.get("start_quest", ""))
+	if quest_id.is_empty():
+		if bool(_state.game_flags.get("story_epilogue_mercy", false)):
+			quest_id = "q_main_epilogue_mercy"
+		elif bool(_state.game_flags.get("story_epilogue_reckoning", false)):
+			quest_id = "q_main_epilogue_reckoning"
+		elif bool(_state.game_flags.get("story_epilogue_massacre", false)) or bool(_state.game_flags.get("story_court_oath", false)) or bool(_state.game_flags.get("story_epilogue_walkaway", false)):
+			trigger_finale_ending()
+			return
+	if quest_id.is_empty():
+		return
+	if _state.completed_quests.has(quest_id) or _state.active_quests.has(quest_id):
+		return
+	if bool(_state.can_accept_quest(quest_id)):
+		_state.accept_quest(quest_id)
+	else:
+		# 尾声任务是必经之路：等级/条件若差一点，也必须让玩家拿到（否则故事断在这里）
+		_state._start_quest_silently(quest_id)
+		EventBus.emit_toast("尾声：【%s】已记入任务日志" % str(GameData.get_quest(quest_id).get("title", quest_id)))
+	EventBus.quests_changed.emit()
+
+
+## 终局结算：不依赖 is_main_story_completed()，
+## 因为「投效朝廷 / 赶尽杀绝」这两条路是当场给出结局，而不是再跑一个尾声任务。
+func trigger_finale_ending() -> void:
+	if bool(_state.game_flags.get("ending_triggered", false)):
+		return
+	_state.game_flags["ending_triggered"] = true
+	var ending := get_ending()
+	_state.save_ng_plus_snapshot()
+	_state.set_mode(GameState.Mode.ENDING)
+	EventBus.emit_toast("结局：%s" % str(ending.get("title", "")))
+	EventBus.ending_triggered.emit(ending)
+
+
+## 终局是否还有事可做（给 HUD / 对话框做可发现性提示）
+func get_finale_attention_line() -> String:
+	if bool(_state.game_flags.get("ending_triggered", false)):
+		return ""
+	if not bool(_state.game_flags.get("story_finale_open", false)):
+		return ""
+	if bool(_state.game_flags.get("story_choice_epilogue_path", "")) or not str(_state.game_flags.get("story_choice_epilogue_path", "")).is_empty():
+		return "尾声进行中：去寻苏梦瑶或陈天行交代最后一程"
+	return "旧案已封 —— 去洛阳寻苏梦瑶或陈天行落最后一子"
 
 
 func get_story_choice_status_lines() -> Array[String]:
@@ -1025,12 +1143,17 @@ func is_main_story_completed() -> bool:
 func get_ending() -> Dictionary:
 	var daode := int(_state.player.get("daode", 0))
 	var money := int(_state.player.get("money", 0))
+	# 判定顺序即「优先级」：只有真正与众不同的路线才该压过道德结局。
 	if bool(_state.game_flags.get("joined_court", false)):
 		return ENDING_DEFINITIONS[5]
-	if money >= 10000:
-		return ENDING_DEFINITIONS[6]
+	# 玩家在终局明说「事了拂衣去」，就不再让道德数字替他决定（中立结局的可达路径）
+	if bool(_state.game_flags.get("story_epilogue_walkaway", false)):
+		return ENDING_DEFINITIONS[2]
 	if _all_skills_mastered():
 		return ENDING_DEFINITIONS[7]
+	# 商贾结局排在道德之前，但门槛按「把支线生意做满」定（主线只有 7100~8700 两，支线全清约 14800 两），
+	# 避免旧版 10000 门槛被主线单线收入击穿、把所有人的结局都吃成商贾。
+	if money >= MERCHANT_ENDING_MONEY: return ENDING_DEFINITIONS[6]
 	if daode >= 80: return ENDING_DEFINITIONS[0]
 	if daode >= 50: return ENDING_DEFINITIONS[1]
 	if daode <= -80: return ENDING_DEFINITIONS[4]
@@ -1048,8 +1171,10 @@ func _all_skills_mastered() -> bool:
 		if level <= 0:
 			continue
 		learned_count += 1
-		var max_level: int = GameData.get_skill_max_level(str(skill_id))
-		if max_level > 0 and level >= max_level:
+		# 旧版这里调用了 GameData.get_skill_max_level()——该函数全仓库不存在，
+		# 一旦走到 get_ending() 就会抛 Invalid call，结局永远出不来。
+		# 改为本地阈值：任一武学练到 SKILL_MASTER_LEVEL 级即算「臻于化境」。
+		if level >= SKILL_MASTER_LEVEL:
 			mastered_count += 1
 	if learned_count == 0:
 		return false
