@@ -1933,6 +1933,13 @@ func _spawn_npc(npc_data: Dictionary) -> void:
 	if current_mode == "region" and side_view_stage_enabled:
 		var tile := Vector2i(int(npc_data.get("pos_x", map_width / 2)), int(npc_data.get("pos_y", map_height / 2)))
 		var world_position := tile_to_world(tile)
+		# 街上的人原本精度一致地踩在同一条线上、按 2 格等距排开，
+		# 看起来像列队点名。这里按 NPC 名字做稳定抖动：
+		# 横向 ±12px 打散等距感，纵深 ±20px 制造前后错落，
+		# 幅度都控制在一个立绘宽度内，仍然贴在同一条画好的街面上。
+		var jitter_key := absi(str(npc_data.get("name", "")).hash())
+		world_position.x += float(jitter_key % 25) - 12.0
+		world_position.y += float((jitter_key / 7) % 41) - 20.0
 		npc_data["map_actor_scale"] = get_actor_depth_scale(world_position) * LOCAL_NPC_SCALE
 		npc_data["stage_actor"] = true
 		npc_data["stage_facing_side"] = get_stage_actor_facing_side(world_position)
@@ -2344,11 +2351,13 @@ const STREET_SLOTS := [
 	# 左右交替、每格 2 tiles（约 96px，正好是一个立绘的宽度间隔）：
 	# 之前的 4 格间距让 19 个居民铺到 ±40 格，镜头一次只看 27 格，
 	# 街上只能同时看到三四个人，像空镇。
-	Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-4, 0), Vector2i(4, 0),
-	Vector2i(-6, 0), Vector2i(6, 0), Vector2i(-8, 0), Vector2i(8, 0),
-	Vector2i(-10, 0), Vector2i(10, 0), Vector2i(-12, 0), Vector2i(12, 0),
-	Vector2i(-14, 0), Vector2i(14, 0), Vector2i(-16, 0), Vector2i(16, 0),
-	Vector2i(-18, 0), Vector2i(18, 0), Vector2i(-20, 0), Vector2i(20, 0)
+	# 第二项是「站得靠里还是靠外」：0 最前排，-1 站在檐下，+1 靠近街心。
+	# 全部给 0 会让所有居民精度一致地排在一条水平线上，像点名。
+	Vector2i(-2, 0), Vector2i(2, 1), Vector2i(-4, -1), Vector2i(4, 0),
+	Vector2i(-6, 1), Vector2i(6, -1), Vector2i(-8, 0), Vector2i(8, 1),
+	Vector2i(-10, -1), Vector2i(10, 0), Vector2i(-12, 1), Vector2i(12, -1),
+	Vector2i(-14, 0), Vector2i(14, 1), Vector2i(-16, -1), Vector2i(16, 0),
+	Vector2i(-18, 1), Vector2i(18, -1), Vector2i(-20, 0), Vector2i(20, 1)
 ]
 
 func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:
@@ -2368,13 +2377,13 @@ func _quiet_anchor(index: int) -> Vector2i:
 	return _band_anchor(index + 5, 0)
 
 func _edge_anchor(index: int) -> Vector2i:
-	return _band_anchor(index + 9, 1)
+	return _band_anchor(index + 9, 0)
 
 func _story_anchor(index: int) -> Vector2i:
 	return _band_anchor(index, 0)
 
 func _civic_anchor(index: int) -> Vector2i:
-	return _band_anchor(index + 3, 1)
+	return _band_anchor(index + 3, 0)
 
 func _civilian_anchor(index: int) -> Vector2i:
 	return _band_anchor(index + 7, 0)

@@ -71,7 +71,9 @@ func generate_ambient_npc_line(npc_data: Dictionary, distance_to_player: float =
 	]
 	var index: int = abs(hash(seed_text)) % variants.size()
 	var line := str(variants[index]).strip_edges()
-	if emphasized and not event_hint.is_empty():
+	# 事件描述多半是旁白级的散文（「青冥山的轮廓在身后渐渐淡成一笔淡墨」），
+	# 让街边居民原样念出来很怪。只有短到像一句街谈的才让它接管台词。
+	if emphasized and not event_hint.is_empty() and event_hint.length() <= 24:
 		line = event_hint
 	return _trim_ambient_line(line)
 
@@ -253,13 +255,34 @@ func _relation_line(npc_name: String) -> String:
 		return "%s记得你的冒犯，话里仍带着冷意。" % npc_name
 	return "%s已经记住你来过，态度比初见时稳了一些。" % npc_name
 
+## 事件描述里常带「旁白：」「村长：」这类台词前缀，被当成 NPC 的环境台词
+## 直接念出来时，街上的居民会开口讲旁白的散文（「初踏江湖，旁白：你沿
+## 山路下行……」）。这里统一剥掉说话人前缀，并压缩到一句街谈的长度。
+func _sanitize_event_text(text: String) -> String:
+	var cleaned := text.strip_edges()
+	var colon := cleaned.find("：")
+	if colon > 0 and colon <= 6:
+		cleaned = cleaned.substr(colon + 1).strip_edges()
+	var comma := cleaned.find("，")
+	if comma > 0 and comma <= 6:
+		cleaned = cleaned.substr(comma + 1).strip_edges()
+	if cleaned.length() > 22:
+		# 尽量断在句读上，避免出现「淡墨。旁…」这种半截话
+		var clipped := cleaned.substr(0, 22)
+		for mark in ["。", "，", "、", "；"]:
+			var cut := clipped.rfind(mark)
+			if cut >= 8:
+				return clipped.substr(0, cut)
+		cleaned = "%s…" % clipped
+	return cleaned
+
 func _recent_event_hint() -> String:
 	var events: Array = GameState.get_recent_world_events(3)
 	if events.is_empty():
 		return ""
 	var event: Dictionary = events[events.size() - 1]
 	var title := str(event.get("title", ""))
-	var description := str(event.get("description", ""))
+	var description := _sanitize_event_text(str(event.get("description", "")))
 	if title.is_empty():
 		return description
 	if description.is_empty():

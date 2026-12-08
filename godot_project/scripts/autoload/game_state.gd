@@ -2385,7 +2385,9 @@ func get_active_story_quest_hint() -> String:
 	var detail := _objective_hint(objective)
 	if detail.is_empty():
 		detail = label
-	return "下一步：%s · %s" % [str(quest.get("title", quest_id)), detail]
+	# 任务标题已经在「目标」行出现了，这里再重复一遍会让两行读起来一模一样。
+	# 「下一步」只留可执行的那半句：去哪儿、找谁。
+	return "下一步：%s" % detail
 
 func _primary_active_quest_id() -> String:
 	for quest_id in active_quests.keys():
