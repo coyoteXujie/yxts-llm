@@ -2,6 +2,8 @@ extends Node2D
 class_name NpcActor
 
 const StageVisualProfile = preload("res://scripts/shared/stage_visual_profile.gd")
+## 立绘统一调色/墨线着色器（见 shaders/npc_grade.gdshader 顶部说明）
+const NPC_GRADE_SHADER = preload("res://shaders/npc_grade.gdshader")
 
 var data: Dictionary = {}
 var highlighted := false
@@ -402,7 +404,9 @@ func _refresh_sprite_asset() -> void:
 	# 同名立绘被多个 NPC 复用时，用稳定的色相/明度偏移区分开，
 	# 否则一条街上会出现三四个一模一样的「蓝衣剑客」。
 	sprite_node.modulate = _sprite_variant_tint()
+	sprite_node.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	var texture_size: Vector2 = texture.get_size()
+	_apply_grade_material(sprite_node, texture_size, _sprite_variant_tint())
 	var target_height := BASE_SPRITE_HEIGHT
 	var target_width := BASE_SPRITE_WIDTH
 	if is_master():
@@ -439,6 +443,10 @@ func _refresh_sprite_asset() -> void:
 	sprite_node.scale = sprite_base_scale
 	sprite_node.position = sprite_base_position
 	sprite_node.visible = true
+	# 墨线宽度按"屏幕像素"归一：不同立绘素材分辨率差得很远（chibi 多是
+	# 1024 长图，写实的只有 512），按贴图像素写死会让大头娃娃得到一根
+	# 头发丝细的线、写实角色得到一根粗黑边，反而更不统一。
+	_set_grade_ink_width(sprite_node, factor)
 	# 立绘脚底在工作区里的绝对 y（供阴影/地面标记对齐，避免人物浮空）
 	sprite_foot_offset = sprite_base_position.y + drawn_size.y * 0.5
 	# 立绘头顶，用于把名字牌稳定压在头顶上方
@@ -1461,3 +1469,27 @@ func _color(value, fallback: Color) -> Color:
 	if typeof(value) == TYPE_ARRAY and value.size() >= 3:
 		return Color(float(value[0]), float(value[1]), float(value[2]), float(value[3]) if value.size() >= 4 else 1.0)
 	return fallback
+
+
+## 所有立绘共用一套"手绘统一层"：墨线 + 降饱和 + 暗部暖墨 + 顶光 + 纸纹。
+## chibi 平涂与厚涂写实并存时，只有这种统一后期能把两种画风捏进同一幅画。
+func _apply_grade_material(target: Sprite2D, texture_size: Vector2, tint: Color) -> void:
+	if target == null:
+		return
+	var mat: ShaderMaterial = target.material as ShaderMaterial
+	if mat == null or mat.shader != NPC_GRADE_SHADER:
+		mat = ShaderMaterial.new()
+		mat.shader = NPC_GRADE_SHADER
+		target.material = mat
+	mat.set_shader_parameter("tex_size", texture_size)
+	mat.set_shader_parameter("tint", tint)
+
+
+## 墨线宽度 = 1.5 屏幕像素换算回贴图像素（factor 是贴图→世界的缩放）。
+func _set_grade_ink_width(target: Sprite2D, factor: float) -> void:
+	if target == null or factor <= 0.0001:
+		return
+	var mat: ShaderMaterial = target.material as ShaderMaterial
+	if mat == null:
+		return
+	mat.set_shader_parameter("ink_width", clampf(1.5 / factor, 0.9, 7.0))
