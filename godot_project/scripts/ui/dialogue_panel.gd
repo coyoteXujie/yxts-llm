@@ -8,6 +8,7 @@ var title_label: Label
 var body_label: Label
 var meta_label: Label
 var action_hint_label: Label
+var next_step_label: Label
 var relation_label: Label
 var favor_bar: ProgressBar
 var memory_label: Label
@@ -39,6 +40,12 @@ const STANDARD_BG_COLOR := Color(0.12, 0.10, 0.08, 0.80)
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
+	# 剧情引擎自举：StorySystemNode 在旧版本里没有任何实例化点，
+	# 导致 region_enter / npc_talk / quest_completed 剧情、章节推进、结局全都不运行。
+	# 对话面板在主场景启动时一定被创建，用它做幂等自举。
+	var story_node_script: Variant = load("res://scripts/systems/story_system_node.gd")
+	if story_node_script != null and get_tree() != null and story_node_script.has_method("ensure_instance"):
+		story_node_script.call("ensure_instance", get_tree())
 	_build()
 	_build_story_glow()
 	_build_auto_dialogue_timer()
@@ -55,6 +62,7 @@ func show_npc(data: Dictionary) -> void:
 	_set_portrait()
 	_refresh_action_buttons()
 	_clear_story_choice_buttons()
+	_refresh_next_step()
 	_set_next_line()
 	show()
 
@@ -69,7 +77,7 @@ func _build() -> void:
 	panel.anchor_right = 0.95
 	panel.anchor_bottom = 1.0
 	panel.offset_left = 0
-	panel.offset_top = -320
+	panel.offset_top = -372
 	panel.offset_right = 0
 	panel.offset_bottom = -20
 	panel.add_theme_stylebox_override("panel", _panel_style())
@@ -109,10 +117,18 @@ func _build() -> void:
 	box.add_child(meta_label)
 
 	body_label = Label.new()
-	body_label.custom_minimum_size = Vector2(560, 126)
+	body_label.custom_minimum_size = Vector2(560, 112)
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UI_ART.apply_body_label(body_label, 20)
 	box.add_child(body_label)
+
+	# 「接下来做什么」——对话里必须始终有个明确的路标，否则玩家只剩空转
+	next_step_label = Label.new()
+	next_step_label.custom_minimum_size = Vector2(560, 40)
+	next_step_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UI_ART.apply_body_label(next_step_label, 15)
+	next_step_label.add_theme_color_override("font_color", Color(0.86, 0.78, 0.52))
+	box.add_child(next_step_label)
 
 	story_choice_box = HBoxContainer.new()
 	story_choice_box.add_theme_constant_override("separation", 8)
@@ -247,13 +263,70 @@ func _talk() -> void:
 	_update_meta()
 	_set_next_line()
 
+## 对话里的「下一步」路标：告诉玩家此刻该去做什么、这个 NPC 有什么用
+func _refresh_next_step() -> void:
+	if next_step_label == null:
+		return
+	var npc_name := str(npc_data.get("name", ""))
+	var lines: Array[String] = []
+	var involvement := _npc_objective_involvement()
+	if bool(involvement.get("is_target", false)):
+		lines.append("▶ 眼前就是线索：%s——%s" % [str(involvement.get("quest_title", "")), str(involvement.get("action", ""))])
+	var acceptable: Array[String] = []
+	for quest in GameData.get_quests_for_npc(npc_name):
+		if typeof(quest) != TYPE_DICTIONARY:
+			continue
+		var qid := str(quest.get("id", ""))
+		if qid.is_empty():
+			continue
+		if bool(GameState.can_accept_quest(qid)):
+			acceptable.append("【%s】" % str(quest.get("title", qid)))
+	if not acceptable.is_empty():
+		var shown: Array[String] = acceptable
+		if shown.size() > 2:
+			shown = shown.slice(0, 2)
+		lines.append("▶ 可接：%s 点「任务」接下" % "、".join(shown))
+	if not bool(involvement.get("is_target", false)):
+		var story_hint := GameState.get_active_story_quest_hint()
+		if not story_hint.is_empty():
+			lines.append("▶ %s" % story_hint)
+	if lines.is_empty():
+		lines.append("▶ 下一步：找村长或捕快问清镇上的事，再按 J 看任务日志。")
+	next_step_label.text = "\n".join(lines)
+
+## 这个 NPC 是不是当前任务的未完成目标
+func _npc_objective_involvement() -> Dictionary:
+	var npc_name := str(npc_data.get("name", ""))
+	var result := {"is_target": false, "quest_title": "", "action": ""}
+	if npc_name.is_empty():
+		return result
+	for quest_id in GameState.active_quests.keys():
+		var quest: Dictionary = GameData.get_quest(str(quest_id))
+		if quest.is_empty():
+			continue
+		var progress: Dictionary = (GameState.active_quests[quest_id] as Dictionary).get("progress", {})
+		for objective in quest.get("objectives", []):
+			if typeof(objective) != TYPE_DICTIONARY:
+				continue
+			if str(objective.get("target", "")) != npc_name:
+				continue
+			var key := "%s:%s" % [str(objective.get("type", "")), npc_name]
+			if int(progress.get(key, 0)) >= int(objective.get("count", 1)):
+				continue
+			result["is_target"] = true
+			result["quest_title"] = str(quest.get("title", quest_id))
+			result["action"] = str(objective.get("label", ""))
+			return result
+	return result
+
+
 func _set_next_line() -> void:
 	_clear_story_choice_buttons()
 	var lines := GameData.get_dialogue_lines(str(npc_data.get("name", "")))
 	var director_line := LLMDirector.generate_npc_line(npc_data, talk_index)
 	LLMDirector.request_live_npc_line(npc_data)
 	if lines.is_empty():
-		body_label.text = director_line if not director_line.is_empty() else "江湖路远，少侠保重。"
+		body_label.text = _fit_body_text(director_line if not director_line.is_empty() else "江湖路远，少侠保重。")
 		talk_index += 1
 		return
 	var line := str(lines[talk_index % lines.size()])
@@ -263,15 +336,52 @@ func _set_next_line() -> void:
 		var memory_line := _opening_memory_line()
 		if not memory_line.is_empty():
 			line = "%s\n%s" % [memory_line, line]
-	body_label.text = line
+	body_label.text = _fit_body_text(line)
 	talk_index += 1
+
+
+## 正文有固定高度（面板 372px 内要挤下标题/近况/正文/下一步/按钮），
+## 一句长「风声」就可能把按钮挤出屏幕。这里按「可视行」做预算：每行约 28 字，
+## 总共最多 4 行，超出的台词软截断，保证任何文本都不会撑破版面。
+const BODY_CHARS_PER_VISUAL_LINE := 28
+const BODY_MAX_VISUAL_LINES := 4
+
+func _fit_body_text(raw: String) -> String:
+	if raw.is_empty():
+		return raw
+	var logical: Array[String] = []
+	for raw_line in raw.split("\n"):
+		var text := raw_line.strip_edges()
+		if not text.is_empty():
+			logical.append(text)
+	if logical.is_empty():
+		return raw.substr(0, BODY_CHARS_PER_VISUAL_LINE - 1) + "…"
+	# 从最后一行往前装：NPC 自己说的话永远优先保住，「风声/心绪」这类点缀先让位。
+	var budget := BODY_MAX_VISUAL_LINES
+	var kept: Array[String] = []
+	for i in range(logical.size() - 1, -1, -1):
+		var text := logical[i]
+		var need := int(ceil(float(text.length()) / float(BODY_CHARS_PER_VISUAL_LINE)))
+		if need > budget:
+			var room := budget * BODY_CHARS_PER_VISUAL_LINE - 1
+			if room <= 4:
+				break
+			text = text.substr(0, room) + "…"
+			need = budget
+		kept.push_front(text)
+		budget -= need
+		if budget <= 0:
+			break
+	if kept.is_empty():
+		return raw.substr(0, BODY_CHARS_PER_VISUAL_LINE - 1) + "…"
+	return "\n".join(kept)
 
 func _on_director_line_ready(npc_name: String, line: String) -> void:
 	if not visible or body_label == null:
 		return
 	if npc_name != str(npc_data.get("name", "")) or line.strip_edges().is_empty():
 		return
-	body_label.text = line.strip_edges()
+	body_label.text = _fit_body_text(line.strip_edges())
 
 func _update_meta() -> void:
 	if meta_label == null:
@@ -486,6 +596,7 @@ func _quest() -> void:
 		GameState.record_npc_interaction(npc_data, "quest_accept")
 		_update_meta()
 		_refresh_action_buttons()
+		_refresh_next_step()
 		body_label.text = GameState.get_quest_brief_text(quest_id, "接下任务")
 		return
 	if not blocked_lines.is_empty():

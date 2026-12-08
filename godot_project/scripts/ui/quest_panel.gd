@@ -173,6 +173,8 @@ func _refresh_summary() -> void:
 	var hint := GameState.get_active_story_quest_hint()
 	if tracker.is_empty():
 		tracker = "自由探索江湖"
+	if GameState.active_quests.is_empty():
+		hint = _fallback_next_step()
 	if hint.is_empty():
 		hint = "下一步：打开舆图寻找任务标记，或与附近 NPC 交谈。"
 	_guide_title.text = tracker
@@ -190,6 +192,28 @@ func _refresh_summary() -> void:
 		var region := GameData.get_region(target_id)
 		var region_name := str(region.get("name", target_id)) if not region.is_empty() else target_id
 		_region_chip_row.add_child(PK.chip("目的地：%s" % region_name, PK.GOLD, 12))
+
+## 没有进行中的任务时，直接列出「现在就能接」的委托，别让玩家空转
+func _fallback_next_step() -> String:
+	var candidates: Array[String] = []
+	for quest in GameData.get_available_quests():
+		if typeof(quest) != TYPE_DICTIONARY:
+			continue
+		var quest_id := str(quest.get("id", ""))
+		if quest_id.is_empty():
+			continue
+		if GameState.completed_quests.has(quest_id) or GameState.active_quests.has(quest_id):
+			continue
+		if not bool(GameState.can_accept_quest(quest_id)):
+			continue
+		candidates.append("【%s】找%s" % [str(quest.get("title", quest_id)), str(quest.get("giver", "NPC"))])
+	if candidates.is_empty():
+		return "下一步：打开舆图寻找任务标记，或与附近 NPC 交谈。"
+	var shown := candidates
+	if shown.size() > 3:
+		shown = shown.slice(0, 3)
+	return "下一步：现在就能接的委托 —— %s" % "、".join(shown)
+
 
 func _target_summary_text() -> String:
 	var target_summary := GameState.get_map_target_summary()
@@ -292,6 +316,32 @@ func _quest_card(quest_id: String, quest: Dictionary, is_main: bool) -> PanelCon
 		row.add_child(PK.spacer())
 		row.add_child(PK.progress_bar(progress_value, required, PK.OK if done else accent, 88, 5))
 		row.add_child(PK.label("完成" if done else "%d/%d" % [progress_value, required], 12, PK.OK if done else PK.TEXT_FAINT))
+
+	# 下一步去哪 —— 任务卡上必须写死方向，不然玩家只能翻描述瞎猜
+	var next_lines: Array[String] = []
+	var next_hint := str(quest.get("next_hint", ""))
+	if not next_hint.is_empty():
+		next_lines.append("下一步：%s" % next_hint)
+	var next_quest_id := str(quest.get("next_quest", ""))
+	if not next_quest_id.is_empty():
+		var next_quest := GameData.get_quest(next_quest_id)
+		if not next_quest.is_empty():
+			var next_title := str(next_quest.get("title", next_quest_id))
+			var block_reason := GameState.get_quest_block_reason(next_quest_id)
+			if GameState.active_quests.has(next_quest_id):
+				# 已经在任务日志里（多线并行时可读性更好）
+				next_lines.append("并行：【%s】进行中" % next_title)
+			elif block_reason.is_empty():
+				next_lines.append("后续：【%s】已在任务日志，随时可接" % next_title)
+			elif bool(next_quest.get("auto_accept", false)) and block_reason.contains(str(quest.get("title", quest_id))):
+				# 只差本任务这一环 → 完成后会自动接上，不要让玩家以为还要手动跑一趟
+				next_lines.append("后续：【%s】（完成本任务后自动接取）" % next_title)
+			else:
+				next_lines.append("后续：【%s】——%s" % [next_title, block_reason])
+	if not next_lines.is_empty():
+		var next_label := PK.label("\n".join(next_lines), 12, Color(0.86, 0.78, 0.52, 0.95))
+		next_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(next_label)
 
 	# 奖励
 	var rewards := GameState.get_quest_reward_lines(quest_id)

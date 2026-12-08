@@ -3,20 +3,20 @@
     "id": "q_intro_town",
     "title": "初入平安镇",
     "giver": "村长",
-    "description": "村长让你先熟悉镇上的人情，去和客栈掌柜、捕快打听消息。",
-    "next_hint": "去找捕快接下【镇东除恶】，再准备出镇。",
+    "description": "平安镇说大不大，说小不小。村长让你先认两个人：客栈的平阿四知道镇上所有的风声，捕快知道镇上所有的麻烦。",
+    "next_hint": "捕快说镇东伊洛河谷盘着一伙流氓，去把流氓头揪出来。",
     "objectives": [
       {
         "type": "talk",
         "target": "平阿四",
         "count": 1,
-        "label": "拜访平阿四"
+        "label": "在客栈向平阿四打听镇上的风声"
       },
       {
         "type": "talk",
         "target": "捕快",
         "count": 1,
-        "label": "拜访捕快"
+        "label": "向捕快报到，问清镇东的麻烦"
       }
     ],
     "rewards": {
@@ -26,29 +26,25 @@
       "items": {
         "item_yao": 1
       }
-    }
+    },
+    "next_quest": "q_clear_thugs",
+    "auto_accept": true
   },
   {
     "id": "q_clear_thugs",
     "title": "镇东除恶",
     "giver": "捕快",
-    "description": "捕快请你清理镇东滋事的流氓。",
+    "description": "捕快说镇东伊洛河谷盘着一伙流氓，为首的流氓头手里有刀，镇上没人敢管。你若肯出手，镇上百姓感激不尽。",
     "requires_completed": [
       "q_intro_town"
     ],
-    "next_hint": "镇东余党背后还有人，回去找捕快追问。",
+    "next_hint": "回镇上报给捕快：采花大盗昨夜掠过平安镇，捕快正缺人手查这条线。",
     "objectives": [
-      {
-        "type": "kill",
-        "target": "流氓",
-        "count": 1,
-        "label": "击败流氓"
-      },
       {
         "type": "kill",
         "target": "流氓头",
         "count": 1,
-        "label": "击败流氓头"
+        "label": "出镇东门，在伊洛河谷击败流氓头"
       }
     ],
     "rewards": {
@@ -58,7 +54,9 @@
       "items": {
         "item_shengji": 1
       }
-    }
+    },
+    "next_quest": "q_flower_thief",
+    "auto_accept": true
   },
   {
     "id": "q_first_reading",
@@ -105,7 +103,8 @@
       "items": {
         "item_wine": 1
       }
-    }
+    },
+    "next_quest": "q_deliver_goods"
   },
   {
     "id": "q_bagua_entry",
@@ -132,7 +131,8 @@
       "skills": {
         "kf_youlong": 1
       }
-    }
+    },
+    "next_quest": "q_bagua_patrol"
   },
   {
     "id": "q_bagua_patrol",
@@ -168,7 +168,8 @@
       "skills": {
         "kf_bagua_palm": 1
       }
-    }
+    },
+    "next_quest": "q_bagua_array_trial"
   },
   {
     "id": "q_bagua_array_trial",
@@ -232,7 +233,8 @@
       "skills": {
         "kf_meihua": 1
       }
-    }
+    },
+    "next_quest": "q_flower_whispers"
   },
   {
     "id": "q_flower_whispers",
@@ -274,7 +276,8 @@
       "skills": {
         "kf_huatuan": 1
       }
-    }
+    },
+    "next_quest": "q_flower_thief_trace"
   },
   {
     "id": "q_flower_thief_trace",
@@ -337,7 +340,8 @@
       "skills": {
         "kf_taizu": 1
       }
-    }
+    },
+    "next_quest": "q_honglian_embers"
   },
   {
     "id": "q_honglian_embers",
@@ -379,7 +383,8 @@
       "skills": {
         "kf_pifeng": 1
       }
-    }
+    },
+    "next_quest": "q_honglian_oath"
   },
   {
     "id": "q_honglian_oath",
@@ -443,7 +448,8 @@
       "skills": {
         "kf_wuying": 1
       }
-    }
+    },
+    "next_quest": "q_naja_scout"
   },
   {
     "id": "q_naja_scout",
@@ -479,7 +485,8 @@
       "skills": {
         "kf_wufa": 1
       }
-    }
+    },
+    "next_quest": "q_naja_shadow"
   },
   {
     "id": "q_naja_shadow",
@@ -542,7 +549,8 @@
       "skills": {
         "kf_wanliu": 1
       }
-    }
+    },
+    "next_quest": "q_taiji_medicine"
   },
   {
     "id": "q_taiji_medicine",
@@ -578,7 +586,8 @@
       "skills": {
         "kf_taiji_force": 1
       }
-    }
+    },
+    "next_quest": "q_taiji_balance"
   },
   {
     "id": "q_taiji_balance",
@@ -599,9 +608,9 @@
       },
       {
         "type": "kill",
-        "target": "魔化和尚",
+        "target": "魔教密探",
         "count": 1,
-        "label": "击败魔化和尚"
+        "label": "击败洛阳城中的魔教密探"
       }
     ],
     "rewards": {
@@ -641,7 +650,8 @@
       "skills": {
         "kf_xueshan_sword": 1
       }
-    }
+    },
+    "next_quest": "q_xueshan_patrol"
   },
   {
     "id": "q_xueshan_patrol",
@@ -677,7 +687,8 @@
       "skills": {
         "kf_xueshang": 1
       }
-    }
+    },
+    "next_quest": "q_xueshan_ice"
   },
   {
     "id": "q_xueshan_ice",
@@ -740,7 +751,8 @@
       "skills": {
         "kf_lingbo": 1
       }
-    }
+    },
+    "next_quest": "q_xiaoyao_old_route"
   },
   {
     "id": "q_xiaoyao_old_route",
@@ -777,7 +789,8 @@
         "kf_beiming": 1,
         "kf_liuyang": 1
       }
-    }
+    },
+    "next_quest": "q_xiaoyao_beiming"
   },
   {
     "id": "q_xiaoyao_beiming",
@@ -819,17 +832,29 @@
     "id": "q_flower_thief",
     "title": "追捕采花大盗",
     "giver": "捕快",
-    "description": "流氓背后还有采花大盗出没，捕快请你继续追查。",
+    "description": "采花大盗昨夜掠过平安镇，只在墙上留下一朵血红的花。捕快追不上他的轻功，只能先查线索：王婆见过他的脸，小童见过他的影子。",
     "requires_completed": [
       "q_clear_thugs"
     ],
-    "next_hint": "大侠想试你的身手，去镇上找他。",
+    "next_hint": "把线索交回捕快；大侠在镇上等你，说要亲自试试你的身手。",
     "objectives": [
       {
-        "type": "kill",
-        "target": "采花大盗",
+        "type": "talk",
+        "target": "王婆",
         "count": 1,
-        "label": "击败采花大盗"
+        "label": "向王婆打听采花大盗的形貌"
+      },
+      {
+        "type": "talk",
+        "target": "小童",
+        "count": 1,
+        "label": "向小童问昨夜看到的黑影"
+      },
+      {
+        "type": "talk",
+        "target": "捕快",
+        "count": 1,
+        "label": "回禀捕快：线索已经拼齐"
       }
     ],
     "rewards": {
@@ -839,24 +864,32 @@
       "items": {
         "item_fine_cloth": 1
       }
-    }
+    },
+    "next_quest": "q_hero_trial",
+    "auto_accept": true
   },
   {
     "id": "q_hero_trial",
     "title": "英雄试炼",
     "giver": "大侠",
-    "description": "大侠发现镇外神秘人暗中搅动江湖，请你前去试探并击败他。",
+    "description": "大侠说：不是所有江湖事都能靠一剑了结。先把自己的底子练结实，再来试招——他会在镇口的空地上等你。",
     "requires_completed": [
       "q_flower_thief"
     ],
     "min_level": 2,
-    "next_hint": "平安镇的事暂告一段落，可以去洛阳寻找苏梦瑶。",
+    "next_hint": "去洛阳找苏梦瑶，洛阳旧火的事该有个说法了。",
     "objectives": [
       {
-        "type": "kill",
-        "target": "神秘人",
+        "type": "skill",
+        "target": "kf_basic_bare",
+        "count": 2,
+        "label": "在修炼面板把「基础拳脚」练到 2 层"
+      },
+      {
+        "type": "talk",
+        "target": "大侠",
         "count": 1,
-        "label": "击败神秘人"
+        "label": "回镇口找大侠试招受评"
       }
     ],
     "rewards": {
@@ -866,7 +899,9 @@
       "items": {
         "item_dan": 2
       }
-    }
+    },
+    "next_quest": "q_main_luoyang_ashes",
+    "auto_accept": true
   },
   {
     "id": "q_main_luoyang_ashes",
@@ -898,7 +933,10 @@
       "items": {
         "item_dan": 1
       }
-    }
+    },
+    "min_level": 3,
+    "next_quest": "q_main_shadow_letters",
+    "auto_accept": true
   },
   {
     "id": "q_main_shadow_letters",
@@ -930,7 +968,9 @@
       "items": {
         "item_shengji": 1
       }
-    }
+    },
+    "next_quest": "q_main_sect_warnings",
+    "auto_accept": true
   },
   {
     "id": "q_main_sect_warnings",
@@ -968,7 +1008,9 @@
       "items": {
         "item_fine_cloth": 1
       }
-    }
+    },
+    "next_quest": "q_main_shadow_watchers",
+    "auto_accept": true
   },
   {
     "id": "q_main_shadow_watchers",
@@ -1008,7 +1050,9 @@
         "item_dan": 1,
         "item_dagger": 1
       }
-    }
+    },
+    "next_quest": "q_main_broken_token",
+    "auto_accept": true
   },
   {
     "id": "q_main_broken_token",
@@ -1040,7 +1084,9 @@
       "items": {
         "item_shengji": 1
       }
-    }
+    },
+    "next_quest": "q_main_wulin_conclave",
+    "auto_accept": true
   },
   {
     "id": "q_main_wulin_conclave",
@@ -1086,7 +1132,9 @@
         "item_dan": 2,
         "item_fine_cloth": 1
       }
-    }
+    },
+    "next_quest": "q_main_hidden_master",
+    "auto_accept": true
   },
   {
     "id": "q_main_hidden_master",
@@ -1126,7 +1174,9 @@
         "item_dan": 2,
         "item_shengji": 1
       }
-    }
+    },
+    "next_quest": "q_main_blood_moon",
+    "auto_accept": true
   },
   {
     "id": "q_main_blood_moon",
@@ -1166,7 +1216,9 @@
         "item_dan": 2,
         "item_shengji": 1
       }
-    }
+    },
+    "next_quest": "q_main_shadow_citadel",
+    "auto_accept": true
   },
   {
     "id": "q_main_shadow_citadel",
@@ -1207,7 +1259,9 @@
         "item_shengji": 2,
         "item_hetun_blade": 1
       }
-    }
+    },
+    "next_quest": "q_main_after_shadow",
+    "auto_accept": true
   },
   {
     "id": "q_main_after_shadow",
@@ -1217,7 +1271,7 @@
     "requires_completed": [
       "q_main_shadow_citadel"
     ],
-    "min_level": 8,
+    "min_level": 7,
     "next_hint": "余烬未灭，去找赵无极把旧案终册交入武林盟。",
     "objectives": [
       {
@@ -1247,7 +1301,9 @@
         "item_dan": 1,
         "item_shengji": 1
       }
-    }
+    },
+    "next_quest": "q_main_old_case_closure",
+    "auto_accept": true
   },
   {
     "id": "q_main_old_case_closure",
@@ -1306,7 +1362,7 @@
     "requires_flags": [
       "story_epilogue_mercy"
     ],
-    "min_level": 9,
+    "min_level": 8,
     "next_hint": "你选择为江湖留灯，旧案暂歇；后续仍需扩展真正的多结局、声望和长期世界变化。",
     "objectives": [
       {
@@ -1355,7 +1411,7 @@
     "requires_flags": [
       "story_epilogue_reckoning"
     ],
-    "min_level": 9,
+    "min_level": 8,
     "next_hint": "你选择清剿残影，暗影司余党暂退；后续仍需扩展真正的多结局、声望和长期世界变化。",
     "objectives": [
       {
@@ -1435,7 +1491,8 @@
       "items": {
         "item_yao": 1
       }
-    }
+    },
+    "next_quest": "q_medicine_delivery"
   },
   {
     "id": "q_hunt_beast",
@@ -1543,7 +1600,8 @@
       "exp": 150,
       "money": 80,
       "daode": 3
-    }
+    },
+    "next_quest": "q_sect_trial"
   },
   {
     "id": "q_protect_merchant",
@@ -1566,7 +1624,8 @@
       "exp": 150,
       "money": 120,
       "daode": 2
-    }
+    },
+    "next_quest": "q_trade_route"
   },
   {
     "id": "q_gather_herbs",
@@ -1590,7 +1649,8 @@
       "items": {
         "item_dan": 1
       }
-    }
+    },
+    "next_quest": "q_rare_herb"
   },
   {
     "id": "q_deliver_goods",
@@ -1730,7 +1790,8 @@
       "items": {
         "item_dan": 1
       }
-    }
+    },
+    "next_quest": "q_hunt_master"
   },
   {
     "id": "q_rare_herb",
@@ -1802,7 +1863,8 @@
       "exp": 300,
       "money": 250,
       "daode": 5
-    }
+    },
+    "next_quest": "q_final_trial"
   },
   {
     "id": "q_secret_pass",
@@ -1836,9 +1898,9 @@
     "objectives": [
       {
         "type": "kill",
-        "target": "魔化和尚",
+        "target": "魔教精英",
         "count": 1,
-        "label": "击败魔化和尚"
+        "label": "击败盘踞魔教分坛的魔教精英"
       }
     ],
     "rewards": {
@@ -1878,7 +1940,8 @@
         "item_ancient_map": 1,
         "item_map_frag_1": 1
       }
-    }
+    },
+    "next_quest": "q_west_treasure_2"
   },
   {
     "id": "q_west_treasure_2",
@@ -1912,7 +1975,8 @@
         "item_map_frag_2": 1,
         "item_map_frag_3": 1
       }
-    }
+    },
+    "next_quest": "q_west_treasure_3"
   },
   {
     "id": "q_west_treasure_3",
@@ -2001,7 +2065,8 @@
       "items": {
         "item_mojiao_letter": 1
       }
-    }
+    },
+    "next_quest": "q_mojiao_2"
   },
   {
     "id": "q_mojiao_2",
@@ -2034,7 +2099,8 @@
       "items": {
         "item_dan": 1
       }
-    }
+    },
+    "next_quest": "q_mojiao_3"
   },
   {
     "id": "q_mojiao_3",
@@ -2067,7 +2133,8 @@
         "item_mojiao_token": 1,
         "item_shengji": 1
       }
-    }
+    },
+    "next_quest": "q_mojiao_4"
   },
   {
     "id": "q_mojiao_4",
@@ -2101,7 +2168,8 @@
         "item_evidence_list": 1,
         "item_mojiao_armor": 1
       }
-    }
+    },
+    "next_quest": "q_mojiao_5"
   },
   {
     "id": "q_mojiao_5",
@@ -2199,7 +2267,8 @@
       "exp": 150,
       "money": 80,
       "daode": 2
-    }
+    },
+    "next_quest": "q_yaowang_2"
   },
   {
     "id": "q_yaowang_2",
@@ -2225,7 +2294,8 @@
       "items": {
         "item_yaowang_robe": 1
       }
-    }
+    },
+    "next_quest": "q_yaowang_3"
   },
   {
     "id": "q_yaowang_3",
@@ -2299,7 +2369,8 @@
       "exp": 120,
       "money": 80,
       "daode": 2
-    }
+    },
+    "next_quest": "q_thief_2"
   },
   {
     "id": "q_thief_2",
@@ -2328,7 +2399,8 @@
       "exp": 180,
       "money": 100,
       "daode": 3
-    }
+    },
+    "next_quest": "q_thief_3"
   },
   {
     "id": "q_thief_3",
@@ -2422,7 +2494,8 @@
       "items": {
         "item_mystery_scroll": 1
       }
-    }
+    },
+    "next_quest": "q_painting_2"
   },
   {
     "id": "q_painting_2",

@@ -420,43 +420,15 @@ func _get_favor_line(npc_name: String, favor: int) -> String:
 func on_region_enter(region_id: String) -> void:
 	if region_id.is_empty():
 		return
-	# 检查是否有章节事件因进入区域而触发
-	for chapter in GameData.get_all_story_chapters():
-		var events: Array = chapter.get("events", [])
-		for event in events:
-			if typeof(event) != TYPE_DICTIONARY:
-				continue
-			var trigger: Dictionary = event.get("trigger", {})
-			if str(trigger.get("kind", "")) != "region_enter":
-				continue
-			if str(trigger.get("id", "")) != region_id:
-				continue
-			var event_id := str(event.get("id", ""))
-			if _state.game_flags.has("story_event_%s" % event_id):
-				continue
-			trigger_chapter_event(event_id)
-			return
+	_dispatch_trigger("region_enter", region_id)
 
 
 ## 玩家完成任务时调用
 func on_quest_completed(quest_id: String) -> void:
 	if quest_id.is_empty():
 		return
-	for chapter in GameData.get_all_story_chapters():
-		var events: Array = chapter.get("events", [])
-		for event in events:
-			if typeof(event) != TYPE_DICTIONARY:
-				continue
-			var trigger: Dictionary = event.get("trigger", {})
-			if str(trigger.get("kind", "")) != "quest_completed":
-				continue
-			if str(trigger.get("id", "")) != quest_id:
-				continue
-			var event_id := str(event.get("id", ""))
-			if _state.game_flags.has("story_event_%s" % event_id):
-				continue
-			trigger_chapter_event(event_id)
-			return
+	_dispatch_trigger("quest_completed", quest_id)
+	_advance_quest_chain(quest_id)
 
 
 ## 玩家与 NPC 对话时调用
@@ -464,63 +436,114 @@ func on_npc_talk(npc_name: String) -> void:
 	if npc_name.is_empty():
 		return
 	_state.game_flags["talked_%s" % npc_name] = true
-	for chapter in GameData.get_all_story_chapters():
-		var events: Array = chapter.get("events", [])
-		for event in events:
-			if typeof(event) != TYPE_DICTIONARY:
-				continue
-			var trigger: Dictionary = event.get("trigger", {})
-			if str(trigger.get("kind", "")) != "npc_talk":
-				continue
-			if str(trigger.get("id", "")) != npc_name:
-				continue
-			var event_id := str(event.get("id", ""))
-			if _state.game_flags.has("story_event_%s" % event_id):
-				continue
-			trigger_chapter_event(event_id)
-			return
+	_dispatch_trigger("npc_talk", npc_name)
 
 
 ## 获得物品时调用
 func on_item_obtained(item_id: String) -> void:
 	if item_id.is_empty():
 		return
-	for chapter in GameData.get_all_story_chapters():
-		var events: Array = chapter.get("events", [])
-		for event in events:
-			if typeof(event) != TYPE_DICTIONARY:
-				continue
-			var trigger: Dictionary = event.get("trigger", {})
-			if str(trigger.get("kind", "")) != "item_obtained":
-				continue
-			if str(trigger.get("id", "")) != item_id:
-				continue
-			var event_id := str(event.get("id", ""))
-			if _state.game_flags.has("story_event_%s" % event_id):
-				continue
-			trigger_chapter_event(event_id)
-			return
+	_dispatch_trigger("item_obtained", item_id)
 
 
 ## 战斗胜利时调用（由 CombatSystem 调用）
 func on_battle_won(enemy_id: String) -> void:
 	if enemy_id.is_empty():
 		return
+	_dispatch_trigger("battle_won", enemy_id)
+
+
+## 玩家升级时调用（level_reach 事件没有信号源，必须在这里兜住）
+func on_level_up(new_level: int) -> void:
+	_state.game_flags["reached_level_%d" % new_level] = true
+	_dispatch_trigger("level_reach", "")
+
+
+## 统一事件派发：同一次信号触发「所有」匹配事件。
+## 旧版每个处理器找到第一个匹配事件就 return，同 trigger 的第二个事件永远不触发。
+func _dispatch_trigger(kind: String, target_id: String) -> void:
 	for chapter in GameData.get_all_story_chapters():
 		var events: Array = chapter.get("events", [])
 		for event in events:
 			if typeof(event) != TYPE_DICTIONARY:
 				continue
 			var trigger: Dictionary = event.get("trigger", {})
-			if str(trigger.get("kind", "")) != "battle_won":
+			if str(trigger.get("kind", "")) != kind:
 				continue
-			if str(trigger.get("id", "")) != enemy_id:
+			if not target_id.is_empty() and str(trigger.get("id", "")) != target_id:
 				continue
 			var event_id := str(event.get("id", ""))
 			if _state.game_flags.has("story_event_%s" % event_id):
 				continue
 			trigger_chapter_event(event_id)
-			return
+	poll_story_events()
+
+
+## 全局补偿轮询：flag_set / level_reach / always 这类「状态型」触发条件没有任何信号源，
+## 旧版从不轮询，因此所有依赖 flag 的链式剧情（终章三连、片尾）永远不会触发。
+## 每次最多推进 max_events 个事件以免刷屏，剩下的等下一次轮询继续。
+func poll_story_events(max_events: int = 6) -> int:
+	if _state == null or max_events <= 0:
+		return 0
+	# 防重入：触发事件内部会 emit quests_changed，可能再次回到本函数
+	if bool(_state.game_flags.get("story_polling", false)):
+		return 0
+	_state.game_flags["story_polling"] = true
+	var triggered := 0
+	# 事件之间存在 flag 链（如 c4_court_reveal → c4_old_man_choice → … → c4_epilogue），
+	# 单轮遍历只能推进一层，因此反复扫描直到没有新事件可触发（或触及上限）。
+	var progressed := true
+	while progressed and triggered < max_events:
+		progressed = false
+		for chapter in GameData.get_all_story_chapters():
+			if triggered >= max_events:
+				break
+			var chapter_id := str(chapter.get("id", ""))
+			# 未解锁的章节保持沉默：避免还没走到就提前剧透后续章节
+			if not bool(check_chapter_prerequisites(chapter_id).get("ok", false)):
+				continue
+			var events: Array = chapter.get("events", [])
+			for event in events:
+				if triggered >= max_events:
+					break
+				if typeof(event) != TYPE_DICTIONARY:
+					continue
+				var event_id := str(event.get("id", ""))
+				if _state.game_flags.has("story_event_%s" % event_id):
+					continue
+				if not _check_event_trigger(event):
+					continue
+				if trigger_chapter_event(event_id):
+					triggered += 1
+					progressed = true
+	_state.game_flags["story_polling"] = false
+	return triggered
+
+
+## 数据驱动接续：任务完成后读 quests.json 的 next_quest 推进任务链。
+## 旧版接续是 game_state.gd 里的硬编码字典（story_chain），这里与它幂等共存：
+## 字典先跑，本函数发现目标已在进行中就直接跳过，不会重复接任务。
+func _advance_quest_chain(quest_id: String) -> void:
+	var quest := GameData.get_quest(quest_id)
+	if quest.is_empty():
+		return
+	var next_id := str(quest.get("next_quest", ""))
+	if next_id.is_empty():
+		return
+	var next_quest := GameData.get_quest(next_id)
+	if next_quest.is_empty():
+		push_warning("[story] next_quest 指向不存在的任务：%s -> %s" % [quest_id, next_id])
+		return
+	if _state.active_quests.has(next_id) or _state.completed_quests.has(next_id):
+		return
+	var next_title := str(next_quest.get("title", next_id))
+	if bool(next_quest.get("auto_accept", false)):
+		if bool(_state.can_accept_quest(next_id)):
+			_state.accept_quest(next_id)
+		else:
+			EventBus.emit_toast("新线索：【%s】——%s" % [next_title, _state.get_quest_block_reason(next_id)])
+	else:
+		EventBus.emit_toast("新线索：【%s】（可在任务日志中查看）" % next_title)
 
 
 # ============================================================
@@ -529,7 +552,35 @@ func on_battle_won(enemy_id: String) -> void:
 
 func _emit_event_details(event: Dictionary) -> void:
 	var title := str(event.get("title", "事件"))
-	EventBus.emit_toast("剧情事件：%s" % title)
+	# 旧版事件台词只弹一条「剧情事件：标题」就丢了 —— 26 段剧情全是白写的。
+	# 现在把台词落进「江湖风声」（可随时回看），并用 toast 提示首句，让剧情真正发生。
+	var lines := _dialogue_lines(event.get("dialogue", []))
+	if lines.is_empty():
+		EventBus.emit_toast("剧情事件：%s" % title)
+		return
+	var region_id := str(_state.current_region_id)
+	if _state.has_method("append_world_event"):
+		# 江湖风声里的描述会被 NPC 的「风声」台词引用，太长会撑破对话框，取前两句即可
+		var summary_lines := lines.slice(0, mini(2, lines.size()))
+		_state.append_world_event("story", title, " ".join(summary_lines), region_id, 4)
+	EventBus.emit_toast("剧情：%s" % title)
+	EventBus.emit_toast(str(lines[0]))
+
+
+## 把事件台词（[{speaker,text}]）压成「说话人：台词」行，供江湖风声回看
+func _dialogue_lines(value) -> Array[String]:
+	var result: Array[String] = []
+	if typeof(value) != TYPE_ARRAY:
+		return result
+	for entry in value:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var text := str(entry.get("text", "")).strip_edges()
+		if text.is_empty():
+			continue
+		var speaker := str(entry.get("speaker", "")).strip_edges()
+		result.append(text if speaker.is_empty() else "%s：%s" % [speaker, text])
+	return result
 
 
 func _string_array(value) -> Array[String]:
