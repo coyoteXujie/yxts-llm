@@ -23,7 +23,9 @@ func show_ending(ending: Dictionary) -> void:
 	decision_label.text = _build_decision_echo()
 	epitaph_label.text = str(ending.get("epitaph", ""))
 	if ng_plus_button != null:
-		ng_plus_button.visible = GameState.has_ng_plus_snapshot()
+		# 旧版调用 GameState.has_ng_plus_snapshot()——该方法不存在，结局面板一弹出就 SCRIPT ERROR，
+		# 直接看 flags 里有没有 NG+ 快照即可（save_ng_plus_snapshot 写入的就是 game_flags["ng_plus_snapshot"]）。
+		ng_plus_button.visible = GameState.game_flags.has("ng_plus_snapshot")
 	PANEL_ANIM.open(self)
 	GameState.set_mode(GameState.Mode.ENDING)
 

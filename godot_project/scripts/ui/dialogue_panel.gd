@@ -290,6 +290,11 @@ func _refresh_next_step() -> void:
 		var story_hint := GameState.get_active_story_quest_hint()
 		if not story_hint.is_empty():
 			lines.append("▶ %s" % story_hint)
+	var story = _story_system()
+	if story != null and story.has_method("get_finale_attention_line"):
+		var finale_line := str(story.get_finale_attention_line())
+		if not finale_line.is_empty() and not _get_merged_story_choices(npc_name).is_empty():
+			lines.append("▶ 此刻可做抉择：%s（点「抉择」）" % finale_line)
 	if lines.is_empty():
 		lines.append("▶ 下一步：找村长或捕快问清镇上的事，再按 J 看任务日志。")
 	next_step_label.text = "\n".join(lines)
@@ -414,7 +419,7 @@ func _refresh_action_buttons() -> void:
 	if quest_enabled:
 		available_actions.append("任务")
 
-	var story_choices := GameState.get_available_story_choices(str(npc_data.get("name", "")))
+	var story_choices := _get_merged_story_choices(str(npc_data.get("name", "")))
 	var has_story_choice := not story_choices.is_empty()
 	_set_button_state(story_button, has_story_choice, "可做剧情抉择" if has_story_choice else "暂无剧情抉择")
 	if has_story_choice:
@@ -618,7 +623,7 @@ func _quest() -> void:
 	]
 
 func _story_choice() -> void:
-	var choices := GameState.get_available_story_choices(str(npc_data.get("name", "")))
+	var choices := _get_merged_story_choices(str(npc_data.get("name", "")))
 	if choices.is_empty():
 		_clear_story_choice_buttons()
 		body_label.text = "%s 低声道：眼下还没有必须落子的抉择。" % str(npc_data.get("name", "对方"))
@@ -644,12 +649,52 @@ func _choose_story_choice(choice_id: String) -> void:
 	if choice_id.is_empty():
 		return
 	var accepted := GameState.choose_story_branch(choice_id)
+	var story = _story_system()
+	if story != null and not accepted:
+		# 「投效朝廷 / 赶尽杀绝 / 倒戈投敌」只在 StorySystem 里定义
+		accepted = bool(story.choose_story_branch(choice_id))
+	elif story != null and accepted:
+		# GameState 版本只写 flag，不接尾声任务 —— 由 StorySystem 补上这半环
+		story.apply_choice_followup(choice_id)
 	_clear_story_choice_buttons()
 	_update_meta()
+	_refresh_action_buttons()
+	_refresh_next_step()
 	if accepted:
 		body_label.text = "你做出了抉择。\n%s" % GameState.get_world_event_summary(1)
 	else:
 		body_label.text = "这一步已经无从更改。"
+
+
+## 合并两处剧情抉择定义，按 id 去重（GameState 优先，它是玩家面板的主表）
+func _get_merged_story_choices(npc_name: String) -> Array:
+	var merged: Array = []
+	var seen := {}
+	for choice in GameState.get_available_story_choices(npc_name):
+		var cid := str((choice as Dictionary).get("id", ""))
+		if seen.has(cid):
+			continue
+		seen[cid] = true
+		merged.append(choice)
+	var story = _story_system()
+	if story != null:
+		for choice in story.get_available_story_choices(npc_name):
+			var cid := str((choice as Dictionary).get("id", ""))
+			if seen.has(cid):
+				continue
+			seen[cid] = true
+			merged.append(choice)
+	return merged
+
+
+## StorySystem 是 RefCounted（不是 Node），这里不能标 Node 返回类型，否则 return 时会类型报错
+func _story_system():
+	if GameState == null:
+		return null
+	var node = GameState.get("story_system_node_ref")
+	if node == null or not node.has_method("get_story_system"):
+		return null
+	return node.get_story_system()
 
 func _shop() -> void:
 	_clear_story_choice_buttons()

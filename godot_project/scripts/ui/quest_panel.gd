@@ -177,6 +177,13 @@ func _refresh_summary() -> void:
 		hint = _fallback_next_step()
 	if hint.is_empty():
 		hint = "下一步：打开舆图寻找任务标记，或与附近 NPC 交谈。"
+	# 终局阶段：任务日志必须自己说清楚「现在该去找谁落最后一子」，
+	# 否则玩家打完旧案会以为游戏已经结束（旧版结局要靠等级/完成度暗判，玩家完全看不出来）。
+	var story = _story_system()
+	if story != null and story.has_method("get_finale_attention_line"):
+		var finale_line := str(story.get_finale_attention_line())
+		if not finale_line.is_empty():
+			hint = "▶ %s" % finale_line
 	_guide_title.text = tracker
 	_hint_label.text = hint
 	_guide_body.text = "所在地：%s   ·   %s" % [GameState.current_region_name, _target_summary_text()]
@@ -192,6 +199,16 @@ func _refresh_summary() -> void:
 		var region := GameData.get_region(target_id)
 		var region_name := str(region.get("name", target_id)) if not region.is_empty() else target_id
 		_region_chip_row.add_child(PK.chip("目的地：%s" % region_name, PK.GOLD, 12))
+
+## StorySystem 是 RefCounted，不是 Node；这里只能弱取，取不到就当没有
+func _story_system():
+	if GameState == null:
+		return null
+	var node = GameState.get("story_system_node_ref")
+	if node == null or not node.has_method("get_story_system"):
+		return null
+	return node.get_story_system()
+
 
 ## 没有进行中的任务时，直接列出「现在就能接」的委托，别让玩家空转
 func _fallback_next_step() -> String:
@@ -255,7 +272,9 @@ func _build_quest_tab() -> void:
 		var quest := GameData.get_quest(quest_id)
 		if quest.is_empty():
 			continue
-		var is_main := quest_id.begins_with("q_main")
+		# 新手链（初入平安镇 → 镇东除恶 → 追捕采花大盗 → 英雄试炼）也是主线，
+		# 旧版只按 "q_main" 前缀判定，序章四个任务在任务页里被错标成「江湖」支线。
+		var is_main := _is_mainline_quest(quest_id)
 		if is_main:
 			main_count += 1
 		_list_box.add_child(_quest_card(quest_id, quest, is_main))
@@ -277,6 +296,21 @@ func _build_quest_tab() -> void:
 			row.add_child(PK.spacer())
 			row.add_child(PK.label("已完成", 12, PK.TEXT_FAINT))
 			_list_box.add_child(card)
+
+## 主线判定：q_main* 前缀 + 序章四连（GameState.STORY_QUEST_PRIORITY）+ 当前章 critical_quests
+func _is_mainline_quest(quest_id: String) -> bool:
+	if quest_id.begins_with("q_main"):
+		return true
+	if GameState.STORY_QUEST_PRIORITY.has(quest_id):
+		return true
+	for cid in ["prologue", "chapter1", "chapter2", "chapter3", "chapter4"]:
+		var chapter := GameData.get_story_chapter(cid)
+		if chapter.is_empty():
+			continue
+		if (chapter.get("critical_quests", []) as Array).has(quest_id):
+			return true
+	return false
+
 
 func _quest_card(quest_id: String, quest: Dictionary, is_main: bool) -> PanelContainer:
 	var accent := PK.STORY if is_main else PK.SIDE
