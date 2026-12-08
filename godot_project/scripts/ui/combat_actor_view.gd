@@ -8,7 +8,7 @@ extends Control
 # ─────────────────────────────────────────────────────────────
 
 const ACTOR_SHADER := preload("res://shaders/combat_actor.gdshader")
-const AFTERIMAGE_BASE_ALPHA := 0.13
+const AFTERIMAGE_BASE_ALPHA := 0.095
 
 var _material: ShaderMaterial
 var _texture: Texture2D

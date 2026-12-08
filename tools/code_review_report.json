@@ -1,9 +1,9 @@
 {
   "summary": {
-    "total_files_scanned": 81,
-    "total_issues": 67,
+    "total_files_scanned": 82,
+    "total_issues": 68,
     "errors": 0,
-    "warnings": 62,
+    "warnings": 63,
     "info": 5,
     "fatal": false,
     "passed": false
@@ -32,7 +32,7 @@
     },
     {
       "file": "scripts/autoload/game_data.gd",
-      "line": 1491,
+      "line": 1512,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
@@ -74,7 +74,7 @@
     },
     {
       "file": "scripts/entities/player.gd",
-      "line": 206,
+      "line": 227,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_draw' 有 128 行 (阈值 100)"
@@ -200,7 +200,7 @@
     },
     {
       "file": "scripts/systems/story_system.gd",
-      "line": 535,
+      "line": 586,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_string_array' 有 246 行 (阈值 100)"
@@ -256,10 +256,17 @@
     },
     {
       "file": "scripts/ui/combat_panel.gd",
-      "line": 169,
+      "line": 180,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build_top_hud' 有 117 行 (阈值 100)"
+      "message": "函数 '_build_top_hud' 有 118 行 (阈值 100)"
+    },
+    {
+      "file": "scripts/ui/combat_panel.gd",
+      "line": 298,
+      "severity": "warning",
+      "code": "LONG_FUNCTION",
+      "message": "函数 '_build_bottom_hud' 有 140 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/combat_stage.gd",
@@ -270,7 +277,7 @@
     },
     {
       "file": "scripts/ui/combat_stage.gd",
-      "line": 696,
+      "line": 862,
       "severity": "info",
       "code": "MISSING_RETURN_TYPE",
       "message": "函数 '_update_actor_view' 缺少返回类型标注"
@@ -284,10 +291,10 @@
     },
     {
       "file": "scripts/ui/dialogue_panel.gd",
-      "line": 65,
+      "line": 73,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 179 行 (阈值 100)"
+      "message": "函数 '_build' 有 187 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/discovery_panel.gd",
@@ -438,7 +445,7 @@
     },
     {
       "file": "scripts/world/local_area_map.gd",
-      "line": 457,
+      "line": 458,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 'get_stage_scene_profile' 有 140 行 (阈值 100)"
@@ -508,7 +515,7 @@
       },
       {
         "file": "scripts/autoload/game_data.gd",
-        "line": 1491,
+        "line": 1512,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
@@ -558,7 +565,7 @@
       },
       {
         "file": "scripts/entities/player.gd",
-        "line": 206,
+        "line": 227,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_draw' 有 128 行 (阈值 100)"
@@ -716,7 +723,7 @@
     "scripts/systems/story_system.gd": [
       {
         "file": "scripts/systems/story_system.gd",
-        "line": 535,
+        "line": 586,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_string_array' 有 246 行 (阈值 100)"
@@ -784,10 +791,17 @@
       },
       {
         "file": "scripts/ui/combat_panel.gd",
-        "line": 169,
+        "line": 180,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build_top_hud' 有 117 行 (阈值 100)"
+        "message": "函数 '_build_top_hud' 有 118 行 (阈值 100)"
+      },
+      {
+        "file": "scripts/ui/combat_panel.gd",
+        "line": 298,
+        "severity": "warning",
+        "code": "LONG_FUNCTION",
+        "message": "函数 '_build_bottom_hud' 有 140 行 (阈值 100)"
       }
     ],
     "scripts/ui/combat_stage.gd": [
@@ -800,7 +814,7 @@
       },
       {
         "file": "scripts/ui/combat_stage.gd",
-        "line": 696,
+        "line": 862,
         "severity": "info",
         "code": "MISSING_RETURN_TYPE",
         "message": "函数 '_update_actor_view' 缺少返回类型标注"
@@ -816,10 +830,10 @@
       },
       {
         "file": "scripts/ui/dialogue_panel.gd",
-        "line": 65,
+        "line": 73,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 179 行 (阈值 100)"
+        "message": "函数 '_build' 有 187 行 (阈值 100)"
       }
     ],
     "scripts/ui/discovery_panel.gd": [
@@ -1004,7 +1018,7 @@
     "scripts/world/local_area_map.gd": [
       {
         "file": "scripts/world/local_area_map.gd",
-        "line": 457,
+        "line": 458,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 'get_stage_scene_profile' 有 140 行 (阈值 100)"

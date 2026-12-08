@@ -2341,11 +2341,14 @@ func _street_center_tile() -> Vector2i:
 ## 只沿横向铺开，才不会有人站到屋檐/招牌/半空里。
 ## x 间距保持 ≥2 格（96px），避免两个立绘叠在一起像「穿模」。
 const STREET_SLOTS := [
-	Vector2i(-4, 0), Vector2i(4, 0), Vector2i(-8, 0), Vector2i(8, 0),
-	Vector2i(-12, 0), Vector2i(12, 0), Vector2i(-16, 0), Vector2i(16, 0),
-	Vector2i(-20, 0), Vector2i(20, 0), Vector2i(-24, 0), Vector2i(24, 0),
-	Vector2i(-28, 0), Vector2i(28, 0), Vector2i(-32, 0), Vector2i(32, 0),
-	Vector2i(-36, 0), Vector2i(36, 0), Vector2i(-40, 0), Vector2i(40, 0)
+	# 左右交替、每格 2 tiles（约 96px，正好是一个立绘的宽度间隔）：
+	# 之前的 4 格间距让 19 个居民铺到 ±40 格，镜头一次只看 27 格，
+	# 街上只能同时看到三四个人，像空镇。
+	Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-4, 0), Vector2i(4, 0),
+	Vector2i(-6, 0), Vector2i(6, 0), Vector2i(-8, 0), Vector2i(8, 0),
+	Vector2i(-10, 0), Vector2i(10, 0), Vector2i(-12, 0), Vector2i(12, 0),
+	Vector2i(-14, 0), Vector2i(14, 0), Vector2i(-16, 0), Vector2i(16, 0),
+	Vector2i(-18, 0), Vector2i(18, 0), Vector2i(-20, 0), Vector2i(20, 0)
 ]
 
 func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:

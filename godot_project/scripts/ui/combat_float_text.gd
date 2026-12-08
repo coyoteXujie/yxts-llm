@@ -12,7 +12,7 @@ var _items: Array[Dictionary] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	z_index = 6
+	z_index = 24
 	set_process(false)
 
 
@@ -76,14 +76,24 @@ func _draw() -> void:
 		var width := maxf(64.0, float(text.length()) * float(font_size) * 0.78)
 		var draw_pos := pos + Vector2(-width * 0.5 + drift, -rise)
 		# 墨色描边（八向）+ 暖光底 + 本体，保证在深色背景上也清晰可读
-		for dir in [Vector2(2,0), Vector2(-2,0), Vector2(0,2), Vector2(0,-2),
-				Vector2(2,2), Vector2(-2,2), Vector2(2,-2), Vector2(-2,-2)]:
-			draw_string(ThemeDB.fallback_font, draw_pos + dir, text,
+		var font := UiTheme.body_font()
+		var outline := 1.4 + float(font_size) / 42.0
+		for dir in [Vector2(outline,0), Vector2(-outline,0), Vector2(0,outline), Vector2(0,-outline),
+				Vector2(outline,outline), Vector2(-outline,outline), Vector2(outline,-outline), Vector2(-outline,-outline)]:
+			draw_string(font, draw_pos + dir, text,
 				HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
-				Color(0.03, 0.018, 0.008, 0.92 * alpha))
-		draw_string(ThemeDB.fallback_font, draw_pos + Vector2(0.0, 1.0), text,
-			HORIZONTAL_ALIGNMENT_CENTER, width, int(font_size * 1.18),
-			Color(color.r, color.g, color.b, 0.16 * alpha))
-		draw_string(ThemeDB.fallback_font, draw_pos, text,
+				Color(0.03, 0.018, 0.008, 0.94 * alpha))
+		# 外扩暖光：让数字在黄昏色背景上「亮起来」
+		draw_string(font, draw_pos + Vector2(0.0, 2.0), text,
+			HORIZONTAL_ALIGNMENT_CENTER, width, int(font_size * 1.30),
+			Color(color.r, color.g, color.b, 0.26 * alpha))
+		draw_string(font, draw_pos + Vector2(0.0, 1.0), text,
+			HORIZONTAL_ALIGNMENT_CENTER, width, int(font_size * 1.12),
+			Color(1.0, 0.95, 0.80, 0.18 * alpha))
+		draw_string(font, draw_pos, text,
 			HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
 			Color(color.r, color.g, color.b, alpha))
+		# 顶部高光：数字上沿提亮一线，像墨未干时的反光
+		draw_string(font, draw_pos + Vector2(0.0, -1.0), text,
+			HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
+			Color(1.0, 0.97, 0.88, 0.30 * alpha))

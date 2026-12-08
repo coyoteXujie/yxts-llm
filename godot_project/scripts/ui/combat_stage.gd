@@ -31,15 +31,15 @@ const CONTACT_GLOW_ALPHA := 0.18
 const DAMAGE_NUMBER_RISE := 28.0
 const COMBAT_EVENT_DURATION := 0.72
 const FLOAT_TEXT_LIFE := 1.7
-const HIT_SHAKE_PIXELS := 5.5
-const HEAVY_HIT_SHAKE_PIXELS := 8.0
+const HIT_SHAKE_PIXELS := 7.0
+const HEAVY_HIT_SHAKE_PIXELS := 10.5
 const HIT_FREEZE_WINDOW := 0.17
 const IMPACT_SPEED_LINE_COUNT := 9
 const GROUND_CRACK_COUNT := 5
-const ACTOR_LUNGE_PIXELS := 32.0
-const ACTOR_WINDUP_PIXELS := 11.0
+const ACTOR_LUNGE_PIXELS := 38.0
+const ACTOR_WINDUP_PIXELS := 12.0
 const ACTOR_RECOVER_PIXELS := 8.0
-const ACTOR_HURT_RECOIL_PIXELS := 17.0
+const ACTOR_HURT_RECOIL_PIXELS := 19.0
 const ACTOR_ATTACK_STRETCH := 0.08
 const ACTOR_HURT_SQUASH := 0.12
 const HURT_FLASH_ALPHA := 0.42
@@ -95,6 +95,10 @@ var pulse := 0.0
 
 # 由 CombatPanel 置为 true：背景交给面板的 combat_stage_backdrop.gdshader
 var panel_backdrop := false
+# 入场：双方从画外疾步入位（1 → 0），配合面板的墨迹渐显/推镜
+var intro := 0.0
+var entry_zoom := 1.0
+var _entry_zoom_applied := 1.0
 var _player_view: Control
 var _enemy_view: Control
 var _float_layer: Control
@@ -136,6 +140,12 @@ func _build_render_layers() -> void:
 
 func _process(delta: float) -> void:
 	pulse += delta
+	if intro > 0.0:
+		intro = maxf(0.0, intro - delta * 1.55)
+	if not is_equal_approx(entry_zoom, _entry_zoom_applied):
+		_entry_zoom_applied = entry_zoom
+		pivot_offset = size * 0.5
+		scale = Vector2(_entry_zoom_applied, _entry_zoom_applied)
 	if event_timer > 0.0:
 		event_timer = maxf(0.0, event_timer - delta)
 	elif not _event_queue.is_empty():
@@ -147,6 +157,7 @@ func _process(delta: float) -> void:
 
 func setup(enemy_data: Dictionary) -> void:
 	enemy = enemy_data.duplicate(true)
+	intro = 1.0
 	snapshot = {}
 	_event_queue.clear()
 	last_event_id = 0
@@ -310,15 +321,15 @@ func _play_next_event() -> void:
 	queue_redraw()
 
 func _event_anchor(target: String) -> Vector2:
-	var ground_y := size.y * 0.64
+	var ground_y := size.y * 0.585
 	if target == "player":
-		return Vector2(size.x * 0.28, ground_y - 52.0)
-	return Vector2(size.x * 0.72, ground_y - 62.0)
+		return Vector2(size.x * 0.28, ground_y - 96.0)
+	return Vector2(size.x * 0.72, ground_y - 122.0)
 
 func _spawn_event_float() -> void:
 	if _float_layer == null:
 		return
-	var anchor := _event_anchor(event_target) - Vector2(0.0, 18.0)
+	var anchor := _event_anchor(event_target) - Vector2(0.0, 8.0)
 	var color := _event_color(event_kind, event_target)
 	var text := ""
 	var font_size := 28
@@ -415,6 +426,9 @@ func _update_vfx() -> void:
 	_vfx_material.set_shader_parameter("is_heavy_hit", 1 if _is_heavy_hit() else 0)
 	_vfx_last_type = kind_type
 
+func set_entry_zoom(zoom_value: float) -> void:
+	entry_zoom = clampf(zoom_value, 0.90, 1.12)
+
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	if rect.size.x < 100.0 or rect.size.y < 80.0:
@@ -432,6 +446,7 @@ func _draw() -> void:
 	_draw_painted_floor(rect)
 	_draw_stage_mid_props(rect)
 	_draw_combatants(rect)
+	_draw_impact_dust(rect)
 	_draw_foreground(rect)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_impact_overlay(rect)
@@ -550,6 +565,9 @@ func _draw_stage_back_life(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
 	var rail_y := ground_y - 64.0
 	var rail_color := Color(0.02, 0.016, 0.012, COMBAT_STAGE_BACK_RAIL_ALPHA)
+	# 远处塔影：给左右两侧一点纵深，不再是一张纸剪影
+	_draw_far_pagoda(Vector2(rect.position.x + rect.size.x * 0.108, rail_y + 12.0), 1.0, Color(0.045, 0.036, 0.028, 0.52))
+	_draw_far_pagoda(Vector2(rect.position.x + rect.size.x * 0.888, rail_y + 7.0), 0.78, Color(0.038, 0.031, 0.024, 0.44))
 	draw_line(Vector2(rect.position.x + 30.0, rail_y), Vector2(rect.position.x + rect.size.x - 30.0, rail_y - 6.0), rail_color, 3.0)
 	draw_line(Vector2(rect.position.x + 44.0, rail_y + 15.0), Vector2(rect.position.x + rect.size.x - 44.0, rail_y + 9.0), Color(accent_color.r, accent_color.g, accent_color.b, COMBAT_STAGE_BACK_RAIL_ALPHA * 0.54), 1.4)
 	for i in range(COMBAT_STAGE_SPECTATOR_COUNT):
@@ -559,22 +577,73 @@ func _draw_stage_back_life(rect: Rect2) -> void:
 		var y := rail_y + 13.0 + float(i % 3) * 2.4 + bob
 		var alpha := 0.18 + float(i % 3) * 0.018
 		_draw_stage_spectator(Vector2(x, y), 0.62 + float(i % 2) * 0.08, alpha)
+	# 立幡：横杆挑出布幡，比原来的小三角旗更有仪式感
 	for i in range(4):
-		var x := rect.position.x + rect.size.x * (0.16 + float(i) * 0.22)
-		var top := rail_y - 42.0 - float(i % 2) * 7.0
-		var sway := sin(pulse * 0.65 + float(i)) * 4.0
-		draw_line(Vector2(x, rail_y + 11.0), Vector2(x, top), Color(0.05, 0.034, 0.020, 0.40), 2.0)
-		draw_polygon(PackedVector2Array([
-			Vector2(x, top + 2.0),
-			Vector2(x + 24.0 + sway, top + 11.0),
-			Vector2(x + 20.0 + sway, top + 42.0),
-			Vector2(x, top + 34.0)
-		]), PackedColorArray([
-			Color(accent_color.r, accent_color.g, accent_color.b, 0.20),
-			Color(accent_color.r, accent_color.g, accent_color.b, 0.13),
-			Color(0.06, 0.035, 0.026, 0.22),
-			Color(0.04, 0.026, 0.018, 0.24)
-		]))
+		var x := rect.position.x + rect.size.x * (0.20 + float(i) * 0.20)
+		_draw_stage_banner(Vector2(x, rail_y + 12.0), rail_y - 96.0 - float(i % 2) * 8.0, i)
+
+func _draw_far_pagoda(base: Vector2, scale: float, color: Color) -> void:
+	var s := scale
+	# 塔身
+	draw_rect(Rect2(base + Vector2(-9.0, -44.0) * s, Vector2(18.0, 46.0) * s), color, true)
+	# 三层飞檐
+	for i in range(3):
+		var y := base.y - (48.0 + float(i) * 24.0) * s
+		var w := (36.0 - float(i) * 7.0) * s
+		var eave := PackedVector2Array([
+			Vector2(base.x - w, y),
+			Vector2(base.x - w * 0.42, y - 5.0 * s),
+			Vector2(base.x, y - 13.0 * s),
+			Vector2(base.x + w * 0.42, y - 5.0 * s),
+			Vector2(base.x + w, y),
+			Vector2(base.x + w * 0.74, y + 6.0 * s),
+			Vector2(base.x, y + 3.0 * s),
+			Vector2(base.x - w * 0.74, y + 6.0 * s)
+		])
+		draw_polygon(eave, PackedColorArray([color, color, color, color, color, color.darkened(0.35), color.darkened(0.35), color.darkened(0.35)]))
+	# 塔刹
+	draw_line(Vector2(base.x, base.y - 48.0 * s), Vector2(base.x, base.y - 96.0 * s), color, 1.8 * s)
+	draw_circle(Vector2(base.x, base.y - 96.0 * s), 2.6 * s, Color(accent_color.r, accent_color.g, accent_color.b, 0.34))
+
+func _draw_stage_banner(base: Vector2, top_y: float, index: int) -> void:
+	var sway := sin(pulse * 0.55 + float(index) * 0.9)
+	var pole_color := Color(0.042, 0.028, 0.016, 0.58)
+	var pole_x := base.x
+	# 幡杆
+	draw_line(Vector2(pole_x, base.y), Vector2(pole_x, top_y), pole_color, 3.2)
+	draw_line(Vector2(pole_x - 1.0, base.y), Vector2(pole_x - 6.0, base.y + 3.0), pole_color, 2.0)
+	draw_line(Vector2(pole_x + 1.0, base.y), Vector2(pole_x + 6.0, base.y + 3.0), pole_color, 2.0)
+	# 横杆
+	var arm := 40.0
+	draw_line(Vector2(pole_x - 5.0, top_y + 3.0), Vector2(pole_x + arm, top_y + 6.0 + sway * 0.5), pole_color, 2.0)
+	# 顶饰
+	draw_circle(Vector2(pole_x, top_y - 2.0), 2.8, Color(accent_color.r, accent_color.g, accent_color.b, 0.52))
+	# 垂布
+	var cloth_top := Vector2(pole_x + 7.0, top_y + 7.0)
+	var cloth_w := 32.0 + float(index % 2) * 6.0
+	var cloth_h := 66.0 + float(index % 3) * 9.0
+	var wave := sway * 3.2
+	var cloth := PackedVector2Array([
+		cloth_top,
+		cloth_top + Vector2(cloth_w, -1.0 + sway * 0.5),
+		cloth_top + Vector2(cloth_w * 0.86 + wave * 0.5, cloth_h),
+		cloth_top + Vector2(cloth_w * 0.46 + wave, cloth_h + 6.0),
+		cloth_top + Vector2(wave, cloth_h - 2.0)
+	])
+	draw_polygon(cloth, PackedColorArray([
+		Color(0.60, 0.38, 0.17, 0.46),
+		Color(0.72, 0.47, 0.20, 0.40),
+		Color(0.36, 0.21, 0.10, 0.34),
+		Color(0.26, 0.15, 0.07, 0.30),
+		Color(0.44, 0.27, 0.12, 0.36)
+	]))
+	# 布面折痕 + 下缘墨线
+	draw_line(cloth[1], cloth[2], Color(0.90, 0.72, 0.42, 0.22), 1.2)
+	draw_line(cloth_top + Vector2(cloth_w * 0.34, 2.0), cloth_top + Vector2(cloth_w * 0.30 + wave, cloth_h - 4.0), Color(0.22, 0.12, 0.05, 0.30), 1.2)
+	draw_line(cloth_top + Vector2(cloth_w * 0.62, 2.0), cloth_top + Vector2(cloth_w * 0.58 + wave, cloth_h - 3.0), Color(0.92, 0.74, 0.44, 0.16), 1.0)
+	draw_line(cloth[2], cloth[3], Color(0.18, 0.10, 0.04, 0.34), 1.4)
+	# 飘带
+	draw_line(cloth_top + Vector2(5.0, cloth_h), cloth_top + Vector2(3.0 + sway * 5.0, cloth_h + 16.0), Color(0.66, 0.40, 0.18, 0.32), 1.6)
 
 func _draw_stage_spectator(pos: Vector2, scale: float, alpha: float) -> void:
 	var body_color := Color(0.018, 0.014, 0.010, alpha)
@@ -587,64 +656,109 @@ func _draw_stage_spectator(pos: Vector2, scale: float, alpha: float) -> void:
 
 func _draw_stage_mid_props(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
-	for i in range(COMBAT_STAGE_DEPTH_PROP_COUNT):
-		var t := float(i) / float(maxi(1, COMBAT_STAGE_DEPTH_PROP_COUNT - 1))
-		var x := lerpf(rect.position.x + 34.0, rect.position.x + rect.size.x - 38.0, t)
-		var y := ground_y - 21.0 + float(i % 2) * 7.0
-		if i % 3 == 0:
-			_draw_stage_weapon_rack(Vector2(x, y), 0.76)
-		elif i % 3 == 1:
-			_draw_stage_floor_lantern(Vector2(x, y + 2.0), 0.68 + sin(pulse * 1.2 + float(i)) * 0.08)
-		else:
-			_draw_stage_battle_crate(Vector2(x, y + 11.0), 0.76)
+	# 两侧摆件：形成左右配重，中间留给打斗
+	_draw_stage_weapon_rack(Vector2(rect.position.x + rect.size.x * 0.132, ground_y + 26.0), 1.45)
+	_draw_stage_battle_crate(Vector2(rect.position.x + rect.size.x * 0.083, ground_y + 52.0), 1.34)
+	_draw_stage_floor_lantern(Vector2(rect.position.x + rect.size.x * 0.186, ground_y + 16.0), 1.30)
+	_draw_stage_floor_lantern(Vector2(rect.position.x + rect.size.x * 0.842, ground_y + 10.0), 1.38)
+	_draw_stage_weapon_rack(Vector2(rect.position.x + rect.size.x * 0.906, ground_y + 22.0), 1.32)
+	_draw_stage_battle_crate(Vector2(rect.position.x + rect.size.x * 0.952, ground_y + 50.0), 1.28)
+	# 地面碎石与草簇：补足前景材质
+	_draw_ground_pebbles(rect, ground_y)
+
+func _draw_ground_pebbles(rect: Rect2, ground_y: float) -> void:
+	var spots := [
+		Vector2(0.048, 40.0), Vector2(0.106, 58.0), Vector2(0.152, 74.0),
+		Vector2(0.238, 68.0), Vector2(0.842, 70.0), Vector2(0.902, 56.0),
+		Vector2(0.948, 42.0), Vector2(0.70, 78.0), Vector2(0.34, 80.0)
+	]
+	for i in range(spots.size()):
+		var spot: Vector2 = spots[i]
+		var p := Vector2(rect.position.x + rect.size.x * spot.x, ground_y + spot.y)
+		var w := 20.0 + float(i % 3) * 8.0
+		_draw_ellipse(p + Vector2(2.0, 5.0), Vector2(w * 0.9, w * 0.28), Color(0.0, 0.0, 0.0, 0.24))
+		_draw_ellipse(p, Vector2(w * 0.5, w * 0.20), Color(0.075, 0.060, 0.042, 0.62))
+		_draw_ellipse(p - Vector2(0.0, 1.6), Vector2(w * 0.34, w * 0.11), Color(0.20, 0.165, 0.115, 0.50))
+		draw_line(p - Vector2(w * 0.30, 0.0), p - Vector2(w * 0.06, 5.0), Color(0.30, 0.25, 0.17, 0.22), 1.2)
+	# 零散草簇
+	for i in range(6):
+		var x := rect.position.x + rect.size.x * (0.06 + float(i) * 0.176)
+		var base := Vector2(x, ground_y + 58.0 + float(i % 2) * 8.0)
+		_draw_grass_tuft(base, 12.0 + float(i % 3) * 4.0, Color(0.10, 0.11, 0.055, 0.34))
+
+func _draw_grass_tuft(base: Vector2, height: float, color: Color) -> void:
+	for i in range(5):
+		var lean := (float(i) - 2.0) * 2.4 + sin(pulse * 1.1 + float(i)) * 0.8
+		var tip := base + Vector2(lean * 1.6, -height * (0.62 + float(i % 3) * 0.16))
+		draw_line(base + Vector2(lean * 0.3, 0.0), tip, color, 1.3)
 
 func _draw_stage_weapon_rack(pos: Vector2, scale: float) -> void:
-	var alpha := 0.23
-	draw_line(pos + Vector2(-11.0, 20.0) * scale, pos + Vector2(-4.0, -20.0) * scale, Color(0.028, 0.018, 0.012, alpha), 2.0 * scale)
-	draw_line(pos + Vector2(12.0, 20.0) * scale, pos + Vector2(4.0, -20.0) * scale, Color(0.028, 0.018, 0.012, alpha), 2.0 * scale)
-	draw_line(pos + Vector2(-17.0, -9.0) * scale, pos + Vector2(17.0, -11.0) * scale, Color(accent_color.r, accent_color.g, accent_color.b, alpha * 0.68), 1.4 * scale)
+	var alpha := 0.56
+	# 架身
+	draw_line(pos + Vector2(-11.0, 20.0) * scale, pos + Vector2(-4.0, -20.0) * scale, Color(0.028, 0.018, 0.012, alpha), 2.4 * scale)
+	draw_line(pos + Vector2(12.0, 20.0) * scale, pos + Vector2(4.0, -20.0) * scale, Color(0.028, 0.018, 0.012, alpha), 2.4 * scale)
+	draw_line(pos + Vector2(-17.0, -9.0) * scale, pos + Vector2(17.0, -11.0) * scale, Color(accent_color.r, accent_color.g, accent_color.b, alpha * 0.60), 1.6 * scale)
+	draw_line(pos + Vector2(-12.0, 19.0) * scale, pos + Vector2(13.0, 18.0) * scale, Color(0.02, 0.014, 0.009, alpha * 0.9), 2.0 * scale)
+	# 架上的枪与刀
 	for i in range(3):
 		var x := (-8.0 + float(i) * 8.0) * scale
-		draw_line(pos + Vector2(x, 13.0 * scale), pos + Vector2(x + 7.0 * scale, -31.0 * scale), Color(0.78, 0.74, 0.58, alpha * 0.78), 1.1 * scale)
+		draw_line(pos + Vector2(x, 13.0 * scale), pos + Vector2(x + 7.0 * scale, -31.0 * scale), Color(0.80, 0.76, 0.60, alpha * 0.72), 1.2 * scale)
+		draw_line(pos + Vector2(x + 7.0 * scale, -31.0 * scale), pos + Vector2(x + 13.0 * scale, -40.0 * scale), Color(0.90, 0.84, 0.66, alpha * 0.62), 1.0 * scale)
+		draw_circle(pos + Vector2(x + 13.0 * scale, -40.0 * scale), 1.4 * scale, Color(0.86, 0.72, 0.44, alpha * 0.5))
 
 func _draw_stage_floor_lantern(pos: Vector2, scale: float) -> void:
-	var alpha := 0.24
+	var alpha := 0.62
 	# 灯杆
-	draw_line(pos + Vector2(0.0, 12.0) * scale, pos + Vector2(0.0, -14.0) * scale, Color(0.05, 0.032, 0.018, alpha), 1.4 * scale)
+	draw_line(pos + Vector2(0.0, 12.0) * scale, pos + Vector2(0.0, -14.0) * scale, Color(0.05, 0.032, 0.018, alpha), 1.8 * scale)
 	# 暖光晕（避免出现刺眼红点）
-	draw_circle(pos + Vector2(0.0, -6.0) * scale, 26.0 * scale, Color(1.0, 0.62, 0.26, 0.030))
-	draw_circle(pos + Vector2(0.0, -6.0) * scale, 13.0 * scale, Color(1.0, 0.70, 0.34, 0.045))
+	draw_circle(pos + Vector2(0.0, -6.0) * scale, 34.0 * scale, Color(1.0, 0.62, 0.26, 0.045))
+	draw_circle(pos + Vector2(0.0, -6.0) * scale, 16.0 * scale, Color(1.0, 0.70, 0.34, 0.070))
 	# 灯笼纸罩：暖黄纸面 + 上下墨框
-	draw_rect(Rect2(pos + Vector2(-5.0, -11.0) * scale, Vector2(10.0, 11.0) * scale), Color(0.94, 0.68, 0.34, alpha * 0.62), true)
+	draw_rect(Rect2(pos + Vector2(-5.0, -11.0) * scale, Vector2(10.0, 11.0) * scale), Color(0.94, 0.68, 0.34, alpha * 0.70), true)
 	draw_rect(Rect2(pos + Vector2(-5.5, -11.5) * scale, Vector2(11.0, 12.0) * scale), Color(0.10, 0.06, 0.03, alpha * 0.9), false, 1.0 * scale)
 	draw_line(pos + Vector2(-5.0, -6.0) * scale, pos + Vector2(5.0, -6.0) * scale, Color(0.10, 0.06, 0.03, alpha * 0.7), 1.0 * scale)
+	# 底座
+	draw_line(pos + Vector2(-4.0, 12.0) * scale, pos + Vector2(4.0, 12.0) * scale, Color(0.03, 0.02, 0.012, alpha), 2.0 * scale)
 
 func _draw_stage_battle_crate(pos: Vector2, scale: float) -> void:
 	var size := Vector2(26.0, 16.0) * scale
 	var rect := Rect2(pos - size * 0.5, size)
-	draw_rect(rect, Color(0.055, 0.036, 0.022, 0.24), true)
-	draw_rect(rect, Color(0.0, 0.0, 0.0, 0.22), false, 1.1 * scale)
-	draw_line(rect.position + Vector2(3.0, size.y * 0.5), rect.position + Vector2(size.x - 3.0, size.y * 0.45), Color(accent_color.r, accent_color.g, accent_color.b, 0.12), 1.0 * scale)
+	draw_rect(rect, Color(0.075, 0.050, 0.030, 0.62), true)
+	draw_rect(rect, Color(0.0, 0.0, 0.0, 0.34), false, 1.2 * scale)
+	draw_line(rect.position + Vector2(3.0, size.y * 0.5), rect.position + Vector2(size.x - 3.0, size.y * 0.45), Color(accent_color.r, accent_color.g, accent_color.b, 0.24), 1.2 * scale)
+	draw_line(rect.position + Vector2(size.x * 0.5, 2.0), rect.position + Vector2(size.x * 0.5, size.y - 2.0), Color(0.0, 0.0, 0.0, 0.28), 1.0 * scale)
 
 func _draw_lane(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
 	if panel_backdrop:
-		# shader 背景已铺好地面，这里只叠加墨迹/脚印/受光
-		# 场地圆环：之前两道亮环 + 深色椭圆叠在一起，像悬空的 U 盘，非常出戏。
-		# 改成一条几乎看不见的软环 + 极淡的中心压暗，只起到「这块地是场地」的暗示作用。
+		# shader 已铺好石板地面，这里叠加墨迹/脚印/浮尘/受光
 		var ring_center := Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 28.0)
 		_draw_ellipse(ring_center, Vector2(rect.size.x * 0.46, 46.0), Color(0.0, 0.0, 0.0, 0.07))
 		_draw_ellipse_ring(ring_center, Vector2(rect.size.x * 0.46, 46.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.075), 1.4)
-		for i in range(6):
-			var y := ground_y + 6.0 + float(i) * 17.0
-			var alpha := 0.15 - float(i) * 0.018
-			draw_line(Vector2(rect.position.x + 70.0 + i * 10.0, y),
-				Vector2(rect.position.x + rect.size.x - 90.0 - i * 8.0, y - 5.0),
-				Color(0.015, 0.012, 0.008, alpha), 1.2)
-		for i in range(9):
-			var x := rect.position.x + rect.size.x * (0.06 + float(i) * 0.11)
-			draw_line(Vector2(x, ground_y + 4.0), Vector2(x + (x - rect.position.x - rect.size.x * 0.5) * 0.10, rect.position.y + rect.size.y),
-				Color(0.02, 0.016, 0.011, 0.10), 1.4)
+		# 石板地面：程序化的透视线缝，保证 1280x720 下也能看见地面的材质
+		_draw_paved_ground(rect, ground_y)
+		# 扫帚痕：几道很淡的弧线，让地面“有被扫过”的质感
+		for i in range(5):
+			var y := ground_y + 8.0 + float(i) * 16.0
+			var sway := sin(pulse * 0.6 + float(i) * 0.7) * 2.0
+			var pts := PackedVector2Array()
+			for j in range(9):
+				var t := float(j) / 8.0
+				var x := lerpf(rect.position.x + 60.0, rect.position.x + rect.size.x - 60.0, t)
+				pts.append(Vector2(x, y + sin(t * PI * 1.6 + float(i)) * 3.0 + sway * t))
+			draw_polyline(pts, Color(0.016, 0.012, 0.008, 0.13 - float(i) * 0.014), 1.2)
+		# 双方站位的脚印（一前一后，指向对手）
+		_draw_footprint_trail(Vector2(rect.position.x + rect.size.x * 0.18, ground_y + 34.0), Vector2(rect.position.x + rect.size.x * 0.30, ground_y + 46.0), 4)
+		_draw_footprint_trail(Vector2(rect.position.x + rect.size.x * 0.82, ground_y + 30.0), Vector2(rect.position.x + rect.size.x * 0.70, ground_y + 44.0), 4)
+		# 缓慢上升的浮尘（暖光里能看见空气）
+		for i in range(24):
+			var seed := float(i)
+			var span := 150.0
+			var rise := fmod(seed * 37.0 + pulse * (7.0 + fmod(seed * 5.0, 6.0)), span)
+			var x := rect.position.x + fmod(seed * 113.0 + pulse * (3.0 + fmod(seed * 3.0, 4.0)), rect.size.x)
+			var y := ground_y + 52.0 - rise
+			var mote_alpha := (1.0 - rise / span) * 0.17
+			draw_circle(Vector2(x, y), 0.8 + fmod(seed, 2.0) * 0.7, Color(1.0, 0.90, 0.66, mote_alpha))
 		return
 	var lane_color := terrain_color.lightened(0.12)
 	var shadow_color := Color(0.0, 0.0, 0.0, 0.22)
@@ -662,10 +776,53 @@ func _draw_lane(rect: Rect2) -> void:
 	_draw_ellipse(Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 56.0), Vector2(rect.size.x * 0.44, 30.0), shadow_color)
 	_draw_ellipse(Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 35.0), Vector2(rect.size.x * 0.32, 17.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.08))
 
+func _draw_paved_ground(rect: Rect2, ground_y: float) -> void:
+	var top := ground_y - 2.0
+	var bottom := rect.position.y + rect.size.y
+	var rows := 8
+	var y := top
+	for i in range(rows):
+		var depth := float(i) / float(rows)
+		var row_h := 9.0 + depth * 24.0
+		var next_y := minf(bottom, y + row_h)
+		# 横缝：下缘压墨、上缘受光，读起来像有厚度
+		draw_line(Vector2(rect.position.x + 6.0, y), Vector2(rect.position.x + rect.size.x - 6.0, y),
+			Color(0.028, 0.022, 0.014, 0.26), 1.5)
+		draw_line(Vector2(rect.position.x + 6.0, y - 1.2), Vector2(rect.position.x + rect.size.x - 6.0, y - 1.2),
+			Color(0.96, 0.84, 0.62, 0.065), 1.0)
+		# 竖缝：越靠前块越宽、错缝越明显
+		var cols := maxi(4, 13 - i)
+		var col_shift := 0.5 if i % 2 == 0 else 0.0
+		for c in range(cols + 1):
+			var t := (float(c) + col_shift) / float(cols)
+			var x := lerpf(rect.position.x + 8.0, rect.position.x + rect.size.x - 8.0, t)
+			var normalized := t - 0.5
+			draw_line(Vector2(x, y), Vector2(x + normalized * 18.0, next_y),
+				Color(0.028, 0.022, 0.014, 0.15 + depth * 0.08), 1.1)
+		y = next_y
+		if y >= bottom - 1.0:
+			break
+	# 中庭受光：舞台中央一块暖色亮带，把两名对手的站位衬出来
+	var lit_center := Vector2(rect.position.x + rect.size.x * 0.50, ground_y + 46.0)
+	_draw_ellipse(lit_center, Vector2(rect.size.x * 0.34, 30.0), Color(0.92, 0.70, 0.40, 0.055))
+
+func _draw_footprint_trail(from: Vector2, to: Vector2, count: int) -> void:
+	var dir := (to - from).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	for i in range(count):
+		var t := float(i) / float(maxi(1, count - 1))
+		var center := from.lerp(to, t)
+		var offset := side * (4.0 if i % 2 == 0 else -4.0)
+		var p := center + offset
+		var fade := 0.30 - t * 0.10
+		_draw_ellipse(p, Vector2(5.0, 2.1), Color(0.02, 0.015, 0.010, fade))
+		_draw_ellipse(p + Vector2(0.0, 1.0), Vector2(3.2, 1.2), Color(0.14, 0.11, 0.075, fade * 0.5))
+
 func _draw_combatants(rect: Rect2) -> void:
 	var ground_y := _ground_y(rect)
-	var player_foot := Vector2(rect.position.x + rect.size.x * 0.28, ground_y + 40.0)
-	var enemy_foot := Vector2(rect.position.x + rect.size.x * 0.72, ground_y + 35.0)
+	var intro_ease := intro * intro
+	var player_foot := Vector2(rect.position.x + rect.size.x * 0.28 - 128.0 * intro_ease, ground_y + 40.0 + intro_ease * 8.0)
+	var enemy_foot := Vector2(rect.position.x + rect.size.x * 0.72 + 128.0 * intro_ease, ground_y + 35.0 + intro_ease * 6.0)
 	var player_pose := _actor_pose("player", player_foot)
 	var enemy_pose := _actor_pose("enemy", enemy_foot)
 	var player_draw_foot: Vector2 = player_pose.get("foot", player_foot)
@@ -1157,57 +1314,51 @@ func _draw_impact_arc(start: Vector2, finish: Vector2, color: Color, alpha: floa
 			Color(1.0, 0.95, 0.78, 0.44 * alpha), 2.0)
 
 func _draw_blade_slash(start: Vector2, finish: Vector2, color: Color, alpha: float) -> void:
-	# 一刀水墨刀光：一条带弧度的墨笔横扫，穿过命中点，两端收尖
+	# 一刀：贴着命中点掠过的一道弧形墨刃（用逐段折线绘制，避免凹多边形三角化出错）
 	var dir := (finish - start).normalized()
 	var normal := Vector2(-dir.y, dir.x)
-	var a := start.lerp(finish, 0.46) + normal * 44.0 - Vector2(0.0, 26.0)
-	var b := start.lerp(finish, 1.02) - normal * 60.0 - Vector2(0.0, 26.0)
-	var steps := 16
-	var top := PackedVector2Array()
-	var bottom := PackedVector2Array()
-	var fade_in := 1.0
-	for i in range(steps + 1):
+	var intensity := _event_intensity()
+	var reach := 148.0 + intensity * 42.0
+	var trail := 68.0
+	var a := finish - dir * trail + normal * (34.0 + intensity * 10.0)
+	var b := finish + dir * reach - normal * (28.0 + intensity * 8.0)
+	var control := finish + normal * 30.0 - Vector2(0.0, 14.0)
+	var steps := 20
+	var prev := a
+	var prev_tangent := (b - a).normalized()
+	for i in range(1, steps + 1):
 		var t := float(i) / float(steps)
-		var base := a.lerp(b, t)
-		var curve := normal * sin(t * PI) * 26.0
-		var center := base + curve
-		var taper := sin(pow(t, 0.75) * PI)
-		var thickness := 3.0 + taper * 24.0
-		top.append(center + normal * thickness)
-		bottom.append(center - normal * thickness * 0.42)
-	# 主刀光（白芯 → 暖金）
-	var strip := PackedVector2Array()
-	var strip_colors := PackedColorArray()
-	for i in range(steps + 1):
-		strip.append(top[i])
-	for i in range(steps, -1, -1):
-		strip.append(bottom[i])
-	for i in range(steps + 1):
-		var t := float(i) / float(steps)
-		strip_colors.append(Color(1.0, 0.98, 0.90, 0.95 * alpha * sin(pow(t, 0.7) * PI)))
-	for i in range(steps, -1, -1):
-		var t := float(i) / float(steps)
-		strip_colors.append(Color(1.0, 0.74, 0.32, 0.30 * alpha * sin(pow(t, 0.7) * PI)))
-	draw_polygon(strip, strip_colors)
-	# 墨边（下缘一抹浓墨，模拟毛笔压笔）
-	var ink := PackedVector2Array()
-	var ink_colors := PackedColorArray()
-	for i in range(steps + 1):
-		ink.append(bottom[i])
-	for i in range(steps, -1, -1):
-		ink.append(bottom[i] + normal * 5.0)
-	for i in range(steps + 1):
-		ink_colors.append(Color(0.06, 0.04, 0.02, 0.0))
-	for i in range(steps + 1):
-		var t := float(i) / float(steps)
-		ink_colors.append(Color(0.05, 0.03, 0.015, 0.55 * alpha * sin(t * PI)))
-	draw_polygon(ink, ink_colors)
-	# 墨点飞溅
-	for i in range(6):
-		var t := 0.25 + float(i) * 0.12
-		var p := a.lerp(b, t) + normal * sin(t * PI) * 26.0 + normal * (14.0 + float(i % 3) * 9.0)
-		draw_circle(p, 2.6 - float(i % 2) * 0.8, Color(0.06, 0.04, 0.02, 0.38 * alpha))
-		draw_circle(p, 1.1 + float(i % 3) * 0.4, Color(1.0, 0.92, 0.70, 0.40 * alpha))
+		var p := a.lerp(b, t).lerp(control, sin(t * PI) * 0.34)
+		var tangent := (p - prev).normalized() if p.distance_to(prev) > 0.01 else prev_tangent
+		var taper := sin(pow(t - 0.5 / float(steps), 0.62) * PI)
+		var thick := 1.8 + taper * (13.0 + intensity * 6.0)
+		# 外晕：金
+		draw_line(prev, p, Color(1.0, 0.72, 0.30, 0.34 * alpha * taper), thick * 1.7, true)
+		# 刃身：白
+		draw_line(prev, p, Color(1.0, 0.99, 0.94, 0.96 * alpha * taper), thick, true)
+		# 墨压边：贴着刃的下侧压一条深墨
+		var side := Vector2(-tangent.y, tangent.x)
+		draw_line(prev - side * thick * 0.62, p - side * thick * 0.62, Color(0.05, 0.03, 0.015, 0.46 * alpha * taper), maxf(1.0, thick * 0.34), true)
+		prev = p
+		prev_tangent = tangent
+	# 第二道余刃：更短更淡，错开一点，让刀势有「拖尾」
+	var echo_a := a + normal * 14.0 - dir * 10.0
+	var echo_b := finish + dir * reach * 0.34 - normal * 4.0
+	for i in range(2):
+		var offset := normal * float(i + 1) * 8.0
+		draw_line(echo_a + offset, echo_b + offset, Color(1.0, 0.90, 0.66, (0.28 - float(i) * 0.09) * alpha), 2.2 - float(i) * 0.7, true)
+	# 命中爆点：三层暖白光斑，让「穿身」的一瞬有实感
+	var bloom := 0.55 + 0.45 * (1.0 - _event_life_ratio())
+	draw_circle(finish, 30.0 + intensity * 10.0, Color(1.0, 0.86, 0.52, 0.10 * alpha * bloom))
+	draw_circle(finish, 18.0 + intensity * 6.0, Color(1.0, 0.93, 0.74, 0.16 * alpha * bloom))
+	draw_circle(finish, 8.0 + intensity * 3.0, Color(1.0, 0.99, 0.95, 0.34 * alpha * bloom))
+	# 命中处：碎金与墨点飞溅
+	for i in range(9):
+		var ang := -0.9 + float(i) * 0.24 + pulse * 0.5
+		var dist := 16.0 + float((i * 7) % 17) + intensity * 6.0
+		var p := finish + Vector2(cos(ang), sin(ang)) * dist
+		draw_circle(p, 2.4 - float(i % 2) * 0.9, Color(0.06, 0.04, 0.02, 0.40 * alpha))
+		draw_circle(p + Vector2(0.0, -0.6), 1.2, Color(1.0, 0.93, 0.72, 0.58 * alpha))
 
 func _draw_sword_qi(start: Vector2, finish: Vector2, color: Color, alpha: float) -> void:
 	var dir := (finish - start).normalized()
@@ -1432,6 +1583,19 @@ func _status_short_label(status_id: String) -> String:
 		_: return status_id.left(1)
 
 func _draw_foreground(rect: Rect2) -> void:
+	# 顶部：与 HUD 之间做暖褐渐隐，去掉那条硬边
+	_draw_vertical_gradient(Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.22)),
+		Color(0.078, 0.058, 0.042, 0.42), Color(0.078, 0.058, 0.042, 0.0))
+	# 底部：向战况栏过渡的暖墨
+	_draw_vertical_gradient(Rect2(rect.position + Vector2(0.0, rect.size.y * 0.70), Vector2(rect.size.x, rect.size.y * 0.30)),
+		Color(0.055, 0.042, 0.030, 0.0), Color(0.030, 0.022, 0.016, 0.60))
+	# 左右侧墨气：把视线收回中间，同时压住画面边缘
+	_draw_horizontal_gradient(Rect2(rect.position, Vector2(rect.size.x * 0.060, rect.size.y)),
+		Color(0.035, 0.026, 0.019, 0.32), Color(0.035, 0.026, 0.019, 0.0))
+	_draw_horizontal_gradient(Rect2(rect.position + Vector2(rect.size.x * 0.940, 0.0), Vector2(rect.size.x * 0.060, rect.size.y)),
+		Color(0.035, 0.026, 0.019, 0.0), Color(0.035, 0.026, 0.019, 0.32))
+	# 前景芦苇：给舞台加上一层「镜头前」的遮挡
+	_draw_foreground_reeds(rect)
 	if panel_backdrop:
 		return
 	var bottom_fog := Color(0.90, 0.84, 0.70, 0.13 + sin(pulse * 0.7) * 0.025)
@@ -1453,6 +1617,47 @@ func _draw_foreground(rect: Rect2) -> void:
 		_draw_bamboo_cluster(rect, rect.position.y + rect.size.y * 0.40, rect.position.x + 28.0, Color(0.02, 0.09, 0.05, 0.46))
 		_draw_bamboo_cluster(rect, rect.position.y + rect.size.y * 0.42, rect.position.x + rect.size.x - 34.0, Color(0.02, 0.09, 0.05, 0.42))
 	_draw_combat_stage_texture_layer(stage_foreground_texture, rect, COMBAT_STAGE_FOREGROUND_ALPHA)
+
+func _draw_vertical_gradient(area: Rect2, top_color: Color, bottom_color: Color) -> void:
+	draw_polygon(PackedVector2Array([
+		area.position,
+		area.position + Vector2(area.size.x, 0.0),
+		area.position + area.size,
+		area.position + Vector2(0.0, area.size.y)
+	]), PackedColorArray([top_color, top_color, bottom_color, bottom_color]))
+
+func _draw_horizontal_gradient(area: Rect2, left_color: Color, right_color: Color) -> void:
+	draw_polygon(PackedVector2Array([
+		area.position,
+		area.position + Vector2(area.size.x, 0.0),
+		area.position + area.size,
+		area.position + Vector2(0.0, area.size.y)
+	]), PackedColorArray([left_color, right_color, right_color, left_color]))
+
+func _draw_foreground_reeds(rect: Rect2) -> void:
+	var ground_y := _ground_y(rect)
+	var bases := [
+		Vector2(0.026, 46.0), Vector2(0.056, 36.0), Vector2(0.092, 52.0),
+		Vector2(0.972, 40.0), Vector2(0.944, 50.0), Vector2(0.912, 34.0)
+	]
+	for i in range(bases.size()):
+		var base_spot: Vector2 = bases[i]
+		_draw_reed_clump(Vector2(rect.position.x + rect.size.x * base_spot.x, ground_y + base_spot.y), 1.0 + float(i % 3) * 0.16, i)
+
+func _draw_reed_clump(base: Vector2, scale: float, index: int) -> void:
+	var sway := sin(pulse * 0.75 + float(index) * 1.1) * 4.0
+	for i in range(7):
+		var offset := (float(i) - 3.0) * 6.2 * scale + sin(float(i) * 2.1 + float(index)) * 3.0
+		var height := (78.0 + float((i * 17) % 54)) * scale
+		var bend := sway + float((i * 5) % 7) - 3.0
+		var root := base + Vector2(offset, 0.0)
+		var mid := root + Vector2(bend * 0.30, -height * 0.55)
+		var tip := root + Vector2(bend, -height)
+		draw_line(root, mid, Color(0.030, 0.024, 0.016, 0.72), 2.0 * scale)
+		draw_line(mid, tip, Color(0.045, 0.036, 0.023, 0.62), 1.5 * scale)
+		# 穗子：细碎的一点暖色，避免整簇死黑
+		draw_line(tip, tip + Vector2(bend * 0.2 + 2.0, -11.0 * scale), Color(0.44, 0.33, 0.18, 0.30), 1.1 * scale)
+		draw_circle(tip + Vector2(bend * 0.2 + 2.0, -12.0 * scale), 1.2 * scale, Color(0.62, 0.46, 0.24, 0.26))
 
 func _draw_stage_foreground_pressure(rect: Rect2) -> void:
 	var alpha := COMBAT_STAGE_FOREGROUND_PRESSURE_ALPHA
@@ -1481,10 +1686,39 @@ func _draw_stage_foreground_pressure(rect: Rect2) -> void:
 		]))
 
 func _draw_frame(rect: Rect2) -> void:
-	draw_rect(rect, Color(0.92, 0.65, 0.32, 0.46), false, 2.0)
-	draw_rect(rect.grow(-3.0), Color(0.0, 0.0, 0.0, 0.28), false, 1.0)
+	draw_rect(rect, Color(0.92, 0.65, 0.32, 0.34), false, 1.6)
+	draw_rect(rect.grow(-3.0), Color(0.0, 0.0, 0.0, 0.22), false, 1.0)
+	if panel_backdrop:
+		# 交给 _draw_foreground 的渐变，这里不再压黑带（避免又出现硬边）
+		return
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.08)), Color(0.0, 0.0, 0.0, 0.22), true)
 	draw_rect(Rect2(rect.position + Vector2(0, rect.size.y * 0.86), Vector2(rect.size.x, rect.size.y * 0.14)), Color(0.0, 0.0, 0.0, 0.20), true)
+
+func _draw_impact_dust(rect: Rect2) -> void:
+	# 受击/落地扬尘：脚下一圈向外翻的土色尘，比纯闪白更有重量
+	if event_timer <= 0.0:
+		return
+	if event_kind != "damage" and event_kind != "stun" and event_kind != "phase":
+		return
+	var elapsed := 1.0 - _event_life_ratio()
+	if elapsed > 0.75:
+		return
+	var ground_y := _ground_y(rect)
+	var target_x := rect.position.x + rect.size.x * (0.72 if event_target == "enemy" else 0.28)
+	var foot := Vector2(target_x, ground_y + (35.0 if event_target == "enemy" else 40.0))
+	var spread := clampf(elapsed / 0.6, 0.0, 1.0)
+	var fade := (1.0 - spread) * 0.85
+	var heavy := 1.35 if _is_heavy_hit() else 1.0
+	for i in range(7):
+		var dir := -1.0 if i % 2 == 0 else 1.0
+		var t := float(i) / 6.0
+		var p := foot + Vector2(dir * (12.0 + t * 48.0) * spread * heavy, 2.0 - t * 6.0)
+		var radius := (7.0 + t * 12.0) * (0.5 + spread * 0.9) * heavy
+		_draw_ellipse(p, Vector2(radius, radius * 0.42), Color(0.62, 0.53, 0.38, 0.20 * fade))
+		_draw_ellipse(p + Vector2(0.0, 2.0), Vector2(radius * 0.8, radius * 0.3), Color(0.24, 0.19, 0.13, 0.16 * fade))
+	# 地面尘环
+	_draw_ellipse_ring(foot + Vector2(0.0, 3.0), Vector2(30.0 + spread * 62.0, 8.0 + spread * 12.0),
+		Color(0.86, 0.75, 0.55, 0.22 * fade), 2.0)
 
 func _draw_ellipse_ring(center: Vector2, radius: Vector2, color: Color, width: float) -> void:
 	var points := PackedVector2Array()
@@ -1513,7 +1747,7 @@ func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_polygon(points, colors)
 
 func _ground_y(rect: Rect2) -> float:
-	return rect.position.y + rect.size.y * 0.64
+	return rect.position.y + rect.size.y * 0.585
 
 func _event_life_ratio() -> float:
 	return clampf(event_timer / COMBAT_EVENT_DURATION, 0.0, 1.0)
@@ -1579,7 +1813,7 @@ func _event_color(kind: String, target: String) -> Color:
 		"stun":
 			return Color(0.64, 0.82, 1.0)
 		_:
-			return Color(1.0, 0.35, 0.22) if target == "player" else Color(1.0, 0.78, 0.34)
+			return Color(1.0, 0.42, 0.26) if target == "player" else Color(1.0, 0.86, 0.48)
 
 func _effect_style(kind: String, source: String) -> String:
 	if kind == "heal" or kind == "mp":

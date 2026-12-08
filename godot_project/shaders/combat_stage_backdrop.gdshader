@@ -15,17 +15,17 @@ uniform float aspect = 1.7777;
 
 uniform vec4 sky_top : source_color = vec4(0.105, 0.118, 0.150, 1.0);
 uniform vec4 sky_bottom : source_color = vec4(0.470, 0.358, 0.238, 1.0);
-uniform vec4 ridge_far : source_color = vec4(0.400, 0.398, 0.372, 1.0);
-uniform vec4 ridge_mid : source_color = vec4(0.205, 0.203, 0.176, 1.0);
-uniform vec4 ridge_near : source_color = vec4(0.078, 0.074, 0.060, 1.0);
+uniform vec4 ridge_far : source_color = vec4(0.315, 0.305, 0.272, 1.0);
+uniform vec4 ridge_mid : source_color = vec4(0.104, 0.098, 0.080, 1.0);
+uniform vec4 ridge_near : source_color = vec4(0.036, 0.032, 0.024, 1.0);
 uniform vec4 mist_color : source_color = vec4(0.840, 0.780, 0.640, 1.0);
-uniform vec4 ground_color : source_color = vec4(0.210, 0.172, 0.122, 1.0);
+uniform vec4 ground_color : source_color = vec4(0.168, 0.132, 0.092, 1.0);
 uniform vec4 accent : source_color = vec4(0.980, 0.700, 0.400, 1.0);
 uniform vec4 moon_color : source_color = vec4(0.985, 0.940, 0.810, 1.0);
 uniform float moon_x = 0.500;
 uniform float moon_y = 0.205;
 uniform float moon_radius = 0.046;
-uniform float horizon = 0.640;
+uniform float horizon = 0.585;
 uniform float grain = 0.035;
 uniform float vignette = 0.40;
 
@@ -88,7 +88,7 @@ vec4 mountain_layer(vec2 uv, float seed, float base, float amp, float freq,
 	rgb += mist_color.rgb * crack * 0.035;
 	// 山脚被雾吃掉
 	float fog = smoothstep(h + 0.015, h + 0.14, uv.y);
-	rgb = mix(rgb, mist_color.rgb * 0.94, fog * 0.62);
+	rgb = mix(rgb, mist_color.rgb * 0.88, fog * 0.34);
 	float alpha = body * density;
 	return vec4(rgb, alpha);
 }
@@ -98,8 +98,10 @@ float cliff_mask(vec2 uv, float side, float seed) {
 	float xd = side < 0.0 ? uv.x : (1.0 - uv.x);
 	float jag = fbm(vec2(uv.y * 6.5 + seed, seed * 3.0)) - 0.5;
 	float jag2 = fbm(vec2(uv.y * 21.0 + seed * 2.0, seed)) - 0.5;
-	float top = 0.520 + xd * 2.55 + jag * 0.075 + jag2 * 0.022;
-	return (1.0 - smoothstep(top - 0.006, top + 0.006, uv.y)) * step(0.0, xd);
+	// 崖顶自屏幕边缘向画面中央迅速下沉，形成下角取景框
+	float top = 0.625 + xd * 6.40 + jag * 0.050 + jag2 * 0.018;
+	float side_fade = 1.0 - smoothstep(0.018, 0.082, xd);
+	return smoothstep(top - 0.012, top + 0.012, uv.y) * side_fade;
 }
 
 vec4 cliff_layer(vec2 uv, float side, float seed, vec3 color) {
@@ -114,16 +116,16 @@ vec4 cliff_layer(vec2 uv, float side, float seed, vec3 color) {
 	// 靠外缘更黑，像一个取景框
 	rgb *= 0.55 + smoothstep(0.0, 0.12, xd) * 0.55;
 	// 崖顶一线暖光
-	float top = 0.520 + xd * 2.55;
-	float rim = exp(-abs(uv.y - top) * 150.0) * 0.55;
-	rgb += accent.rgb * rim * 0.20;
-	return vec4(rgb, m * 0.92);
+	float top = 0.625 + xd * 6.40;
+	float rim = exp(-abs(uv.y - top) * 130.0) * 0.55;
+	rgb += accent.rgb * rim * 0.26;
+	return vec4(rgb, m * 0.46);
 }
 
 // 地面：透视石板 + 砖缝 + 磨损 + 脚印尘痕
 vec3 stone_ground(vec2 uv) {
 	float depth = clamp((uv.y - horizon) / (1.0 - horizon), 0.0, 1.0);
-	vec3 base = ground_color.rgb * (0.58 + depth * 1.05);
+	vec3 base = ground_color.rgb * (0.46 + depth * 1.22);
 
 	// 透视石板：行高随深度增大
 	float row_f = depth * 7.4;
@@ -148,7 +150,7 @@ vec3 stone_ground(vec2 uv) {
 	float h_joint = 1.0 - smoothstep(0.0, joint_w, dist_h);
 	float v_joint = 1.0 - smoothstep(0.0, joint_w, dist_v);
 	float joints = max(h_joint, v_joint) * smoothstep(0.06, 0.30, depth);
-	base *= 1.0 - joints * 0.62;
+	base *= 1.0 - joints * 0.82;
 
 	// 中庭受光
 	float pool = exp(-pow((uv.x - 0.5) * 2.1, 2.0) * 2.2) * exp(-pow((uv.y - 0.79) * 7.0, 2.0));
@@ -158,11 +160,11 @@ vec3 stone_ground(vec2 uv) {
 	float foot_a = exp(-pow((uv.x - 0.285) * 12.0, 2.0)) * exp(-pow((uv.y - 0.80) * 7.5, 2.0));
 	float foot_b = exp(-pow((uv.x - 0.715) * 12.0, 2.0)) * exp(-pow((uv.y - 0.795) * 7.5, 2.0));
 	base += mist_color.rgb * (foot_a + foot_b) * 0.035;
-	float pocks = smoothstep(0.78, 1.0, fbm(vec2(uv.x * 70.0, uv.y * 140.0)));
-	base += vec3(0.05, 0.042, 0.03) * pocks * 0.55 * depth;
+	float pocks = smoothstep(0.72, 1.0, fbm(vec2(uv.x * 70.0, uv.y * 140.0)));
+	base += vec3(0.055, 0.046, 0.032) * pocks * 0.85 * depth;
 
 	// 远处地面接雾
-	base = mix(base, mist_color.rgb * 0.55, (1.0 - depth) * 0.55);
+	base = mix(base, mist_color.rgb * 0.46, (1.0 - depth) * 0.34);
 	return base;
 }
 
@@ -210,15 +212,16 @@ void fragment() {
 	col = mix(col, far_layer.rgb, far_layer.a);
 	// 远山雾带
 	float far_h = ridge_line(uv.x, 4.7, horizon - 0.085, 0.185, 4.0);
-	float far_fog = exp(-abs(uv.y - far_h) * 58.0) * 0.16;
+	float far_fog = exp(-abs(uv.y - far_h) * 46.0) * 0.10;
 	col = mix(col, mist_color.rgb, far_fog);
 
-	vec4 mid_layer = mountain_layer(uv, 11.3, horizon + 0.010, 0.140, 6.2,
-		ridge_mid, 0.68, 0.55);
+	vec4 mid_layer = mountain_layer(uv, 11.3, horizon + 0.006, 0.128, 6.2,
+		ridge_mid, 0.76, 0.62);
 	col = mix(col, mid_layer.rgb, mid_layer.a);
 
-	vec4 near_layer = mountain_layer(uv, 23.1, 0.975, 0.045, 3.0,
-		ridge_near, 0.94, 0.50);
+	// 近景一道树石剪影：压在地平线上，给中景一个实边
+	vec4 near_layer = mountain_layer(uv, 23.1, horizon - 0.034, 0.052, 8.6,
+		ridge_near, 0.88, 0.26);
 	col = mix(col, near_layer.rgb, near_layer.a);
 
 	// ── 地面：石板铺装 ──
@@ -229,6 +232,8 @@ void fragment() {
 	}
 
 	// ── 地面雾（把舞台和远山分开）──
+	float horizon_mist = mist_band(uv, horizon - 0.010, 0.014, 0.005, 5.0) * 0.14;
+	col = mix(col, mist_color.rgb, horizon_mist);
 	float ground_fog = mist_band(uv, horizon + 0.075, 0.030, 0.006, 3.0) * 0.16;
 	col = mix(col, mist_color.rgb, ground_fog);
 	float low_fog = mist_band(uv, horizon + 0.175, 0.055, -0.004, 8.0) * 0.10;

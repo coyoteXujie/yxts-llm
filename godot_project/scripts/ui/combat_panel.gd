@@ -51,6 +51,15 @@ var _backdrop: ColorRect
 var _backdrop_material: ShaderMaterial
 var _log_view: Control
 var _report_button: Button
+var _round_label: Label
+var _intent_label: Label
+var _pace_label: Label
+var _exchange_count := 0
+var _last_log_size := 0
+var _result_rows_box: VBoxContainer
+var _result_seal_panel: Panel
+var _result_seal_label: Label
+var _result_reveal_tween: Tween
 var _title_sub_label: Label
 var _enemy_name_label: Label
 var _entry_tween: Tween
@@ -84,6 +93,8 @@ func _process(delta: float) -> void:
 			_backdrop_material.set_shader_parameter("progress", eased)
 		if stage != null:
 			stage.modulate.a = clampf((_entry_progress - 0.10) / 0.45, 0.0, 1.0)
+			# 推镜：轻微收紧再落定，配合双方入位
+			stage.set_entry_zoom(0.958 + 0.042 * eased)
 		if _entry_progress >= 1.0:
 			_entry_active = false
 
@@ -179,6 +190,7 @@ func _build_top_hud() -> void:
 	top_panel.add_theme_stylebox_override("panel", _hud_frame_style())
 	add_child(top_panel)
 	_add_hud_gradient(top_panel, Color(0.105, 0.078, 0.056, 0.90), Color(0.030, 0.022, 0.017, 0.58), true)
+	_add_top_hud_soft_edge()
 
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 16)
@@ -298,17 +310,18 @@ func _build_bottom_hud() -> void:
 	_add_hud_gradient(bottom_panel, Color(0.085, 0.062, 0.045, 0.86), Color(0.026, 0.019, 0.014, 0.62), false)
 
 	var bottom_row := HBoxContainer.new()
-	bottom_row.add_theme_constant_override("separation", 18)
+	bottom_row.add_theme_constant_override("separation", 16)
 	bottom_panel.add_child(bottom_row)
 
+	# ── 左：滚动战况 ──
 	var log_box := VBoxContainer.new()
-	log_box.custom_minimum_size = Vector2(560, 120)
+	log_box.custom_minimum_size = Vector2(460, 124)
 	log_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	log_box.add_theme_constant_override("separation", 4)
+	log_box.add_theme_constant_override("separation", 3)
 	bottom_row.add_child(log_box)
 
 	var log_header := HBoxContainer.new()
-	log_header.add_theme_constant_override("separation", 10)
+	log_header.add_theme_constant_override("separation", 12)
 	log_box.add_child(log_header)
 
 	var log_title := Label.new()
@@ -317,6 +330,14 @@ func _build_bottom_hud() -> void:
 	log_title.add_theme_color_override("font_color", Color(0.96, 0.76, 0.44))
 	UI_ART.apply_label_shadow(log_title)
 	log_header.add_child(log_title)
+
+	_round_label = Label.new()
+	_round_label.text = "交锋 · 第一手"
+	_round_label.add_theme_font_override("font", UiTheme.body_font())
+	_round_label.add_theme_font_size_override("font_size", 12)
+	_round_label.add_theme_color_override("font_color", Color(0.82, 0.70, 0.48, 0.82))
+	_round_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	log_header.add_child(_round_label)
 
 	var log_spacer := Control.new()
 	log_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -331,7 +352,7 @@ func _build_bottom_hud() -> void:
 	log_header.add_child(_report_button)
 
 	_log_view = LOG_VIEW_SCRIPT.new()
-	_log_view.custom_minimum_size = Vector2(540, 96)
+	_log_view.custom_minimum_size = Vector2(440, 96)
 	_log_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_box.add_child(_log_view)
@@ -342,12 +363,104 @@ func _build_bottom_hud() -> void:
 	divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bottom_row.add_child(divider)
 
+	# ── 中：敌势 / 节奏提示 ──
+	var intent_box := VBoxContainer.new()
+	intent_box.custom_minimum_size = Vector2(236, 118)
+	intent_box.add_theme_constant_override("separation", 5)
+	bottom_row.add_child(intent_box)
+
+	var intent_head := HBoxContainer.new()
+	intent_head.add_theme_constant_override("separation", 8)
+	intent_box.add_child(intent_head)
+
+	var intent_title := Label.new()
+	intent_title.text = "敌势 · 察机"
+	intent_title.add_theme_font_override("font", UiTheme.title_font())
+	intent_title.custom_minimum_size = Vector2(120, 0)
+	intent_title.add_theme_font_size_override("font_size", 13)
+	intent_title.add_theme_color_override("font_color", Color(0.92, 0.72, 0.46))
+	UI_ART.apply_label_shadow(intent_title)
+	intent_head.add_child(intent_title)
+
+	var intent_spacer := Control.new()
+	intent_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intent_head.add_child(intent_spacer)
+
+	var intent_tag := Label.new()
+	intent_tag.text = "先手在我"
+	intent_tag.custom_minimum_size = Vector2(56, 0)
+	intent_tag.add_theme_font_override("font", UiTheme.body_font())
+	intent_tag.add_theme_font_size_override("font_size", 11)
+	intent_tag.add_theme_color_override("font_color", Color(0.76, 0.64, 0.44, 0.66))
+	intent_head.add_child(intent_tag)
+
+	_intent_label = Label.new()
+	_intent_label.custom_minimum_size = Vector2(236, 54)
+	_intent_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_intent_label.add_theme_font_override("font", UiTheme.body_font())
+	_intent_label.add_theme_font_size_override("font_size", 14)
+	_intent_label.add_theme_color_override("font_color", Color(0.95, 0.86, 0.68))
+	_intent_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.015, 0.01, 0.72))
+	_intent_label.add_theme_constant_override("shadow_offset_x", 1)
+	_intent_label.add_theme_constant_override("shadow_offset_y", 1)
+	_intent_label.text = "守中带攻，反击在即 —— 先发制人。"
+	intent_box.add_child(_intent_label)
+
+	_pace_label = Label.new()
+	_pace_label.custom_minimum_size = Vector2(236, 30)
+	_pace_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pace_label.add_theme_font_override("font", UiTheme.body_font())
+	_pace_label.add_theme_font_size_override("font_size", 12)
+	_pace_label.add_theme_color_override("font_color", Color(0.74, 0.68, 0.54, 0.80))
+	_pace_label.text = "气机尚足 —— 可试重手。"
+	intent_box.add_child(_pace_label)
+
+	# ── 右：招式 2x2 ──
+	var action_col := VBoxContainer.new()
+	action_col.custom_minimum_size = Vector2(272, 118)
+	action_col.add_theme_constant_override("separation", 6)
+	bottom_row.add_child(action_col)
+
 	action_grid = GridContainer.new()
-	action_grid.columns = COMBAT_ACTION_COLUMNS
-	action_grid.custom_minimum_size = Vector2(548, 112)
+	action_grid.columns = 2
+	action_grid.custom_minimum_size = Vector2(272, 96)
 	action_grid.add_theme_constant_override("h_separation", 8)
 	action_grid.add_theme_constant_override("v_separation", 8)
-	bottom_row.add_child(action_grid)
+	action_col.add_child(action_grid)
+
+	var action_hint := Label.new()
+	action_hint.text = "轻击续势 · 重手破防 · 调息养气"
+	action_hint.add_theme_font_size_override("font_size", 11)
+	action_hint.add_theme_color_override("font_color", Color(0.76, 0.66, 0.48, 0.60))
+	action_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_col.add_child(action_hint)
+
+func _add_top_hud_soft_edge() -> void:
+	# 顶部 HUD 下缘的柔化压影：让 HUD 和画面之间不再是一条硬边
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0.035, 0.026, 0.019, 0.62))
+	gradient.set_color(1, Color(0.035, 0.026, 0.019, 0.0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 8
+	texture.height = 64
+	texture.fill_from = Vector2(0.0, 0.0)
+	texture.fill_to = Vector2(0.0, 1.0)
+	var strip := TextureRect.new()
+	strip.texture = texture
+	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	strip.stretch_mode = TextureRect.STRETCH_SCALE
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.anchor_left = 0.0
+	strip.anchor_top = 0.0
+	strip.anchor_right = 1.0
+	strip.anchor_bottom = 0.0
+	strip.offset_left = 18.0
+	strip.offset_top = 16.0 + COMBAT_TOP_HUD_HEIGHT - 4.0
+	strip.offset_right = -18.0
+	strip.offset_bottom = 16.0 + COMBAT_TOP_HUD_HEIGHT + 30.0
+	add_child(strip)
+	move_child(strip, 1)
 
 func _on_report_pressed() -> void:
 	if _log_view == null:
@@ -429,6 +542,10 @@ func _on_combat_started(enemy: Dictionary) -> void:
 	_clear_victory_effects()
 	_clear_defeat_effects()
 
+	_exchange_count = 0
+	_last_log_size = 0
+	if _round_label != null:
+		_round_label.text = "交锋 · 第一手"
 	show()
 	_play_entry_animation()
 
@@ -491,8 +608,17 @@ func _on_combat_changed(snapshot: Dictionary) -> void:
 	status_label.text = "    ".join(status_parts)
 	_refresh_status_chips(snapshot)
 	var lines: Array = snapshot.get("log", [])
+	if lines.size() > _last_log_size:
+		_exchange_count += 1
+		_last_log_size = lines.size()
+		if _round_label != null:
+			_round_label.text = "交锋 · 第%s手" % _numeral(_exchange_count)
 	if _log_view != null:
 		_log_view.call("set_lines", lines)
+	if _intent_label != null:
+		_intent_label.text = _enemy_intent_text(enemy)
+	if _pace_label != null:
+		_pace_label.text = _pace_text(snapshot)
 	if stage != null:
 		stage.update_snapshot(snapshot)
 	_play_latest_event(snapshot)
@@ -543,25 +669,56 @@ func _build_result_panel() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.015, 0.012, 0.010, 0.54)
+	shade.color = Color(0.012, 0.009, 0.007, 0.62)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	result_panel.add_child(shade)
 
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -290.0
-	panel.offset_top = -186.0
-	panel.offset_right = 290.0
-	panel.offset_bottom = 186.0
-	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(34, 26, 34, 26)))
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -244.0
+	panel.offset_top = -232.0
+	panel.offset_right = 244.0
+	panel.offset_bottom = 232.0
+	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(40, 30, 40, 30)))
 	result_panel.add_child(panel)
 
+	# 实底：panel_texture_style 偏透，先垫一层近实心的墨纸底，保证印章与奖励行清晰
+	var backing := Panel.new()
+	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var backing_style := StyleBoxFlat.new()
+	backing_style.bg_color = Color(0.062, 0.047, 0.035, 0.94)
+	backing_style.set_corner_radius_all(6)
+	backing.add_theme_stylebox_override("panel", backing_style)
+	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(backing)
+
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
+
+	# 印章：方形朱印，略斜，压住标题上方，先声夺人
+	var seal_row := CenterContainer.new()
+	seal_row.custom_minimum_size = Vector2(0, 138)
+	box.add_child(seal_row)
+
+	_result_seal_panel = Panel.new()
+	_result_seal_panel.custom_minimum_size = Vector2(126, 126)
+	_result_seal_panel.rotation = -0.058
+	_result_seal_panel.pivot_offset = Vector2(63, 63)
+	_result_seal_panel.add_theme_stylebox_override("panel", _seal_style(Color(0.92, 0.36, 0.26, 0.86)))
+	seal_row.add_child(_result_seal_panel)
+
+	_result_seal_label = Label.new()
+	_result_seal_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_result_seal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_seal_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_result_seal_label.add_theme_font_override("font", UiTheme.title_font())
+	_result_seal_label.add_theme_font_size_override("font_size", 88)
+	_result_seal_label.add_theme_color_override("font_color", Color(0.96, 0.44, 0.32, 0.94))
+	_result_seal_label.add_theme_color_override("font_shadow_color", Color(0.10, 0.02, 0.01, 0.60))
+	_result_seal_label.add_theme_constant_override("shadow_offset_x", 2)
+	_result_seal_label.add_theme_constant_override("shadow_offset_y", 3)
+	_result_seal_panel.add_child(_result_seal_label)
 
 	result_title_label = Label.new()
 	result_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -569,26 +726,23 @@ func _build_result_panel() -> void:
 	box.add_child(result_title_label)
 
 	result_body_label = Label.new()
-	result_body_label.custom_minimum_size = Vector2(500, 82)
+	result_body_label.custom_minimum_size = Vector2(404, 48)
 	result_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	result_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI_ART.apply_body_label(result_body_label, 18)
+	UI_ART.apply_body_label(result_body_label, 15)
 	box.add_child(result_body_label)
 
-	result_rewards_label = Label.new()
-	result_rewards_label.custom_minimum_size = Vector2(500, 96)
-	result_rewards_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	result_rewards_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI_ART.apply_body_label(result_rewards_label, 17)
-	result_rewards_label.add_theme_color_override("font_color", Color(0.78, 0.93, 0.62))
-	box.add_child(result_rewards_label)
+	_result_rows_box = VBoxContainer.new()
+	_result_rows_box.custom_minimum_size = Vector2(404, 76)
+	_result_rows_box.add_theme_constant_override("separation", 5)
+	box.add_child(_result_rows_box)
 
 	result_next_label = Label.new()
-	result_next_label.custom_minimum_size = Vector2(500, 48)
+	result_next_label.custom_minimum_size = Vector2(404, 30)
 	result_next_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	result_next_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI_ART.apply_body_label(result_next_label, 16)
-	result_next_label.add_theme_color_override("font_color", Color(0.86, 0.78, 0.60))
+	UI_ART.apply_body_label(result_next_label, 13)
+	result_next_label.add_theme_color_override("font_color", Color(0.84, 0.75, 0.56))
 	box.add_child(result_next_label)
 
 	var actions := HBoxContainer.new()
@@ -596,12 +750,24 @@ func _build_result_panel() -> void:
 	box.add_child(actions)
 
 	var close_button := Button.new()
-	close_button.text = "继续前行"
-	close_button.custom_minimum_size = Vector2(220, 52)
+	close_button.text = "继续"
+	close_button.custom_minimum_size = Vector2(160, 46)
 	UI_ART.apply_button(close_button)
 	close_button.pressed.connect(close_result_panel)
 	actions.add_child(close_button)
 	result_close_button = close_button
+
+func _seal_style(border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.36, 0.10, 0.07, 0.16)
+	style.border_color = border
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 0
+	style.content_margin_right = 0
+	style.content_margin_top = 0
+	style.content_margin_bottom = 0
+	return style
 
 func _show_result_panel(result: Dictionary) -> void:
 	if result_panel == null:
@@ -610,33 +776,89 @@ func _show_result_panel(result: Dictionary) -> void:
 		return
 	var enemy: Dictionary = result.get("enemy", {})
 	var enemy_name := str(enemy.get("name", "敌人"))
-	if bool(result.get("victory", false)):
-		result_title_label.text = "战斗胜利"
-		result_body_label.text = "击败 %s。\n气血 %d/%d  内力 %d/%d" % [
+	var victory := bool(result.get("victory", false))
+	var escaped := bool(result.get("escaped", false))
+	var seal_char := "败"
+	var seal_color := Color(0.62, 0.36, 0.32)
+	var title_text := "一败涂地"
+	var body_text := ""
+	if victory:
+		seal_char = "胜"
+		seal_color = Color(0.94, 0.40, 0.28)
+		title_text = "尘埃落定"
+		body_text = "斩落 %s，衣衫未沾尘。\n气血 %d/%d · 内力 %d/%d" % [
 			enemy_name,
 			int(result.get("player_hp", 0)),
 			int(result.get("player_max_hp", 1)),
 			int(result.get("player_mp", 0)),
 			int(result.get("player_max_mp", 1))
 		]
-	elif bool(result.get("escaped", false)):
-		result_title_label.text = "脱离战斗"
-		result_body_label.text = "你从 %s 手下抽身，局势暂时缓了下来。" % enemy_name
+	elif escaped:
+		seal_char = "退"
+		seal_color = Color(0.88, 0.68, 0.34)
+		title_text = "全身而退"
+		body_text = "你从 %s 手下抽身，局势暂且缓了下来。" % enemy_name
 	else:
-		result_title_label.text = "战斗失利"
-		result_body_label.text = "你被送回客栈休养。\n气血 %d/%d  内力 %d/%d" % [
+		body_text = "你被送回客栈休养。\n气血 %d/%d · 内力 %d/%d" % [
 			int(result.get("player_hp", 0)),
 			int(result.get("player_max_hp", 1)),
 			int(result.get("player_mp", 0)),
 			int(result.get("player_max_mp", 1))
 		]
-	result_rewards_label.text = _result_reward_text(result)
+	if _result_seal_label != null:
+		_result_seal_label.text = seal_char
+		_result_seal_label.add_theme_color_override("font_color", Color(seal_color.r, seal_color.g * 0.92, seal_color.b * 0.90, 0.94))
+	if _result_seal_panel != null:
+		_result_seal_panel.add_theme_stylebox_override("panel", _seal_style(Color(seal_color.r, seal_color.g, seal_color.b, 0.86)))
+	result_title_label.text = title_text
+	result_body_label.text = body_text
 	result_next_label.text = _result_next_text(result)
 	result_panel.show()
+	result_panel.modulate.a = 0.0
+	if _result_seal_panel != null:
+		_result_seal_panel.scale = Vector2(1.34, 1.34)
+		if _result_reveal_tween != null and _result_reveal_tween.is_valid():
+			_result_reveal_tween.kill()
+		_result_reveal_tween = create_tween()
+		_result_reveal_tween.set_parallel(true)
+		_result_reveal_tween.tween_property(result_panel, "modulate:a", 1.0, 0.18)
+		_result_reveal_tween.tween_property(_result_seal_panel, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_reveal_result_rows(_result_reward_rows(result))
 	if result_close_button != null:
 		result_close_button.grab_focus()
 	# 结算面板是模态浮层，模式回到 EXPLORE，避免继续吃战斗输入
 	GameState.set_mode(GameState.Mode.EXPLORE)
+
+func _result_reward_rows(result: Dictionary) -> Array[String]:
+	var rows: Array[String] = []
+	for line in _result_reward_text(result).split("\n", false):
+		var trimmed := line.strip_edges()
+		if not trimmed.is_empty():
+			rows.append(trimmed)
+	return rows
+
+func _reveal_result_rows(rows: Array[String]) -> void:
+	if _result_rows_box == null:
+		return
+	for child in _result_rows_box.get_children():
+		child.queue_free()
+	for i in range(rows.size()):
+		var row := Label.new()
+		row.text = rows[i]
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_theme_font_override("font", UiTheme.body_font())
+		row.add_theme_font_size_override("font_size", 16)
+		row.add_theme_color_override("font_color", Color(0.82, 0.93, 0.66))
+		UI_ART.apply_label_shadow(row, 0.55)
+		row.modulate.a = 0.0
+		row.pivot_offset = Vector2(202, 10)
+		row.scale = Vector2(0.96, 0.96)
+		_result_rows_box.add_child(row)
+		var tw := create_tween()
+		tw.tween_interval(0.20 + 0.11 * float(i))
+		tw.set_parallel(true)
+		tw.tween_property(row, "modulate:a", 1.0, 0.26)
+		tw.tween_property(row, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _result_reward_text(result: Dictionary) -> String:
 	if bool(result.get("victory", false)):
@@ -675,6 +897,52 @@ func _result_next_text(result: Dictionary) -> String:
 	if tracker.is_empty():
 		tracker = "下一步：自由探索江湖"
 	return tracker
+
+func _numeral(value: int) -> String:
+	var digits := ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
+	if value <= 0:
+		return "一"
+	if value < 10:
+		return digits[value]
+	if value < 20:
+		return "十" + (digits[value - 10] if value % 10 != 0 else "")
+	var tens := value / 10
+	var ones := value % 10
+	return digits[tens] + "十" + (digits[ones] if ones != 0 else "")
+
+func _enemy_intent_text(enemy: Dictionary) -> String:
+	var style := str(enemy.get("combat_style", ""))
+	var hp := int(enemy.get("hp", 1))
+	var max_hp := maxi(1, int(enemy.get("max_hp", 1)))
+	var mp := int(enemy.get("mp", 0))
+	if hp * 100 / max_hp <= 28 and mp >= 12:
+		return "气息紊乱，欲吞药回气 —— 趁虚而入。"
+	match style:
+		"assassin":
+			return "身法飘忽，暗影连刺将至 —— 守势为上。"
+		"beast":
+			return "兽性躁动，或将猛扑撕咬 —— 侧身闪避。"
+		"brute", "bandit_boss":
+			return "蛮力蓄势，重劈随时落下 —— 稳住下盘。"
+		"boss":
+			return "气机深沉，连环杀招未出 —— 留一手内力。"
+		_:
+			return "守中带攻，反击在即 —— 先发制人。"
+
+func _pace_text(snapshot: Dictionary) -> String:
+	var hp := int(GameState.player.get("hp", 1))
+	var max_hp := maxi(1, int(GameState.player.get("max_hp", 1)))
+	var cooldowns: Dictionary = snapshot.get("cooldowns", {})
+	var any_cooling := false
+	for key in cooldowns.keys():
+		if int(cooldowns[key]) > 0:
+			any_cooling = true
+			break
+	if hp * 100 / max_hp <= 35:
+		return "气血见底 —— 可调息，或搏一线。"
+	if any_cooling:
+		return "招式未冷 —— 以普通攻击续势。"
+	return "气机尚足 —— 可试重手。"
 
 func _panel_style(_alpha: float = 0.94) -> StyleBox:
 	return UI_ART.panel_texture_style(Vector4(16, 14, 16, 14))
