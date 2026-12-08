@@ -441,11 +441,11 @@ func _opening_memory_line() -> String:
 func _set_portrait() -> void:
 	if portrait_texture == null:
 		return
-	var path := GameData.get_npc_portrait_path(str(npc_data.get("name", "")))
-	if path.is_empty():
+	var portrait_tex := GameData.get_npc_portrait_texture(str(npc_data.get("name", "")))
+	if portrait_tex == null:
 		portrait_texture.texture = null
 		return
-	portrait_texture.texture = GameData.load_texture(path)
+	portrait_texture.texture = portrait_tex
 
 func _teach() -> void:
 	_clear_story_choice_buttons()

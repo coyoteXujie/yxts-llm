@@ -1306,6 +1306,27 @@ func get_npc_sprite_path(npc_name: String) -> String:
 	# 非登记 NPC（野怪/临时敌人）也给出通用立绘，避免出现纯色色块
 	return str(NPC_SPRITE_FALLBACK_BY_PRESET.get("default", ""))
 
+## NPC 头像统一从「立绘头部」裁切。
+## assets/characters/npc/portraits/portrait_*.png 是扁平卡通脸（192x192 大色块），
+## 和世界里的水彩勾线立绘、以及 portraits_v2 的高精度写实头像都不是一套画风，
+## 对话/战斗 HUD 里出现就是玩家说的「人物建模奇怪」。这里改成从同一张立绘裁头，
+## 保证「街上长的样子」和「对话框里的样子」是同一张脸。
+func get_npc_portrait_texture(npc_name: String) -> Texture2D:
+	var sprite_path := get_npc_sprite_path(npc_name)
+	var sprite := load_texture(sprite_path, true) if not sprite_path.is_empty() else null
+	if sprite == null:
+		var legacy := get_npc_portrait_path(npc_name)
+		if legacy.is_empty():
+			return null
+		return load_texture(legacy, true)
+	var w := float(sprite.get_width())
+	var h := float(sprite.get_height())
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sprite
+	# 水彩立绘是大头比例：头部约在画布上方 40%，宽度约一半居中
+	atlas.region = Rect2(w * 0.24, h * 0.02, w * 0.52, h * 0.44)
+	return atlas
+
 func get_npc_portrait_path(npc_name: String) -> String:
 	var direct_path := str(npc_portrait_assets.get(npc_name, ""))
 	if not direct_path.is_empty():

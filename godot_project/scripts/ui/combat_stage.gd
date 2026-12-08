@@ -13,6 +13,8 @@ const PLAYER_STAGE_HEIGHT := 146.0
 const ENEMY_STAGE_HEIGHT := 154.0
 const COMBAT_STAGE_REFERENCE_HEIGHT := 334.0
 # 角色原图只有 96~168px，放大超过 1.3 倍就会明显发虚（「画质粗糙」的直接来源之一）
+## 主角战斗动作帧开关：动作帧是写实美术，与已统一的水彩勾线立绘冲突，默认关闭
+const PLAYER_COMBAT_ACTION_FRAMES_ENABLED := false
 const COMBAT_STAGE_ACTOR_MAX_SCALE := 1.30
 const COMBAT_STAGE_MOTION_MAX_SCALE := 1.45
 const COMBAT_STAGE_FOUNDATION_ENABLED := true
@@ -245,9 +247,15 @@ func _load_combat_stage_texture(layer_name: String) -> Texture2D:
 	return GameData.load_texture(path, true)
 
 func _refresh_combat_actor_frames() -> void:
-	player_action_frames = GameData.get_combat_actor_frames(player_frame_key)
-	if player_action_frames.is_empty() and player_frame_key != "player_male_none":
-		player_action_frames = GameData.get_combat_actor_frames("player_male_none")
+	# 战斗动作帧（actions/*.png）是写实高个那一套美术，而街面与主角立绘已经统一到
+	# 水彩勾线风格。两套混用会让同一个人「街上是矮个水彩、打起来变成高个写实」。
+	# 这里让主角只吃立绘 + 程序化动作（combat_actor_view 的刀光/受击/击退），不再叠动作帧。
+	if PLAYER_COMBAT_ACTION_FRAMES_ENABLED:
+		player_action_frames = GameData.get_combat_actor_frames(player_frame_key)
+		if player_action_frames.is_empty() and player_frame_key != "player_male_none":
+			player_action_frames = GameData.get_combat_actor_frames("player_male_none")
+	else:
+		player_action_frames = {}
 	enemy_action_frames = GameData.get_combat_actor_frames(enemy_frame_key)
 	player_frame_textures = _load_actor_frame_textures(player_action_frames)
 	enemy_frame_textures = _load_actor_frame_textures(enemy_action_frames)

@@ -700,22 +700,9 @@ func _portrait_style() -> StyleBoxFlat:
 func _set_enemy_portrait(enemy: Dictionary) -> void:
 	if enemy_portrait == null:
 		return
-	var path := GameData.get_npc_portrait_path(str(enemy.get("name", "")))
-	if not path.is_empty():
-		enemy_portrait.texture = GameData.load_texture(path)
-		return
-	# 没有登记头像时，从战斗立绘上裁出头像区域——比留空或显示低分辨率兜底图更自然
-	var sprite_path := GameData.get_npc_sprite_path(str(enemy.get("name", "")))
-	var sprite := GameData.load_texture(sprite_path, true) if not sprite_path.is_empty() else null
-	if sprite == null:
-		enemy_portrait.texture = null
-		return
-	var atlas := AtlasTexture.new()
-	atlas.atlas = sprite
-	var w := float(sprite.get_width())
-	var h := float(sprite.get_height())
-	atlas.region = Rect2(w * 0.22, h * 0.02, w * 0.56, h * 0.44)
-	enemy_portrait.texture = atlas
+	# 头像和立绘用同一张图裁头（GameData.get_npc_portrait_texture），
+	# 不再取 portraits/portrait_*.png 那套扁平卡通脸。
+	enemy_portrait.texture = GameData.get_npc_portrait_texture(str(enemy.get("name", "")))
 
 func _refresh_actions() -> void:
 	if action_grid == null:
