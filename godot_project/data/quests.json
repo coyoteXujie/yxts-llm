@@ -201,7 +201,7 @@
       }
     ],
     "rewards": {
-      "exp": 1600,
+      "exp": 2200,
       "money": 130,
       "daode": 3,
       "items": {
@@ -211,7 +211,8 @@
         "kf_bazhen": 1,
         "kf_hunyuan": 1
       }
-    }
+    },
+    "min_level": 15
   },
   {
     "id": "q_flower_entry",
@@ -318,7 +319,8 @@
       "skills": {
         "kf_sanhua": 1
       }
-    }
+    },
+    "min_level": 12
   },
   {
     "id": "q_honglian_entry",
@@ -426,7 +428,8 @@
         "kf_jiaoyi": 1,
         "kf_tongji": 1
       }
-    }
+    },
+    "min_level": 10
   },
   {
     "id": "q_naja_entry",
@@ -481,7 +484,7 @@
       }
     ],
     "rewards": {
-      "exp": 1100,
+      "exp": 2000,
       "money": 95,
       "daode": 1,
       "items": {
@@ -491,7 +494,8 @@
         "kf_wufa": 1
       }
     },
-    "next_quest": "q_naja_shadow"
+    "next_quest": "q_naja_shadow",
+    "min_level": 15
   },
   {
     "id": "q_naja_shadow",
@@ -518,7 +522,7 @@
       }
     ],
     "rewards": {
-      "exp": 1600,
+      "exp": 1700,
       "money": 140,
       "daode": 1,
       "items": {
@@ -527,7 +531,8 @@
       "skills": {
         "kf_yidao": 1
       }
-    }
+    },
+    "min_level": 13
   },
   {
     "id": "q_taiji_entry",
@@ -628,7 +633,8 @@
       "skills": {
         "kf_xuanxu": 1
       }
-    }
+    },
+    "min_level": 8
   },
   {
     "id": "q_xueshan_entry",
@@ -683,7 +689,7 @@
       }
     ],
     "rewards": {
-      "exp": 1100,
+      "exp": 1400,
       "money": 95,
       "daode": 2,
       "items": {
@@ -693,7 +699,8 @@
         "kf_xueshang": 1
       }
     },
-    "next_quest": "q_xueshan_ice"
+    "next_quest": "q_xueshan_ice",
+    "min_level": 10
   },
   {
     "id": "q_xueshan_ice",
@@ -729,7 +736,8 @@
       "skills": {
         "kf_xueying": 1
       }
-    }
+    },
+    "min_level": 14
   },
   {
     "id": "q_xiaoyao_entry",
@@ -822,7 +830,7 @@
       }
     ],
     "rewards": {
-      "exp": 1800,
+      "exp": 2600,
       "money": 160,
       "daode": 3,
       "items": {
@@ -831,7 +839,8 @@
       "skills": {
         "kf_xiaowuxiang": 1
       }
-    }
+    },
+    "min_level": 19
   },
   {
     "id": "q_flower_thief",
@@ -1567,7 +1576,8 @@
       "daode": 1
     },
     "next_hint": "顺着铜哨的纹路查下去",
-    "next_quest": "q_beast_lair_whistle"
+    "next_quest": "q_beast_lair_whistle",
+    "min_level": 6
   },
   {
     "id": "q_fish_event",
@@ -1607,12 +1617,13 @@
       }
     ],
     "rewards": {
-      "exp": 500,
+      "exp": 560,
       "money": 70,
       "daode": 2
     },
     "next_hint": "翻翻那本不该出现在货担里的账",
-    "next_quest": "q_merchant_hidden_ledger"
+    "next_quest": "q_merchant_hidden_ledger",
+    "min_level": 6
   },
   {
     "id": "q_teach_student",
@@ -1853,7 +1864,8 @@
         "item_dan": 1
       }
     },
-    "next_quest": "q_hunt_master"
+    "next_quest": "q_hunt_master",
+    "min_level": 12
   },
   {
     "id": "q_rare_herb",
@@ -1880,7 +1892,8 @@
       }
     },
     "next_hint": "去后山崖下守株待兔",
-    "next_quest": "q_lingzhi_guardian"
+    "next_quest": "q_lingzhi_guardian",
+    "min_level": 9
   },
   {
     "id": "q_defend_sect",
@@ -1905,7 +1918,8 @@
       "skills": {
         "kf_bazhen": 1
       }
-    }
+    },
+    "min_level": 9
   },
   {
     "id": "q_hunt_master",
@@ -1928,7 +1942,8 @@
       "money": 250,
       "daode": 5
     },
-    "next_quest": "q_final_trial"
+    "next_quest": "q_final_trial",
+    "min_level": 13
   },
   {
     "id": "q_secret_pass",
@@ -1976,7 +1991,8 @@
       "items": {
         "item_longsword": 1
       }
-    }
+    },
+    "min_level": 12
   },
   {
     "id": "q_west_treasure_1",
@@ -2143,7 +2159,8 @@
         "item_mojiao_letter": 1
       }
     },
-    "next_quest": "q_mojiao_2"
+    "next_quest": "q_mojiao_2",
+    "min_level": 8
   },
   {
     "id": "q_mojiao_2",
@@ -2203,7 +2220,7 @@
       }
     ],
     "rewards": {
-      "exp": 1900,
+      "exp": 2000,
       "money": 160,
       "daode": 4,
       "items": {
@@ -2211,7 +2228,8 @@
         "item_shengji": 1
       }
     },
-    "next_quest": "q_mojiao_4"
+    "next_quest": "q_mojiao_4",
+    "min_level": 10
   },
   {
     "id": "q_mojiao_4",
@@ -2221,7 +2239,7 @@
     "requires_completed": [
       "q_mojiao_3"
     ],
-    "min_level": 3,
+    "min_level": 10,
     "next_hint": "前往魔教分舵搜集阴谋证据。",
     "objectives": [
       {
@@ -2256,7 +2274,7 @@
     "requires_completed": [
       "q_mojiao_4"
     ],
-    "min_level": 4,
+    "min_level": 12,
     "next_hint": "带领武林盟弟子攻打魔教分舵。",
     "objectives": [
       {
@@ -2289,7 +2307,7 @@
     "requires_completed": [
       "q_mojiao_5"
     ],
-    "min_level": 5,
+    "min_level": 20,
     "objectives": [
       {
         "type": "kill",
@@ -2305,7 +2323,7 @@
       }
     ],
     "rewards": {
-      "exp": 4800,
+      "exp": 5200,
       "money": 600,
       "daode": 8,
       "items": {
@@ -2394,7 +2412,8 @@
       "exp": 1500,
       "money": 120,
       "daode": 4
-    }
+    },
+    "min_level": 5
   },
   {
     "id": "q_yaowang_4",
@@ -2503,13 +2522,14 @@
       }
     ],
     "rewards": {
-      "exp": 1500,
+      "exp": 2400,
       "money": 150,
       "daode": 4,
       "items": {
         "item_dan": 1
       }
-    }
+    },
+    "min_level": 17
   },
   {
     "id": "q_thief_4",
@@ -2519,7 +2539,7 @@
     "requires_completed": [
       "q_thief_3"
     ],
-    "min_level": 3,
+    "min_level": 17,
     "objectives": [
       {
         "type": "kill",
@@ -2535,7 +2555,7 @@
       }
     ],
     "rewards": {
-      "exp": 2400,
+      "exp": 2900,
       "money": 300,
       "daode": 5,
       "items": {
@@ -2595,7 +2615,8 @@
       "exp": 1200,
       "money": 100,
       "daode": 3
-    }
+    },
+    "min_level": 9
   },
   {
     "id": "q_painting_3",
@@ -2734,7 +2755,7 @@
     ],
     "next_hint": "兽窝里除了骨头，还有半张写着人名的纸，纸上第一个名字被血糊了。",
     "auto_accept": true,
-    "min_level": 5,
+    "min_level": 12,
     "objectives": [
       {
         "type": "kill",
@@ -2744,7 +2765,7 @@
       }
     ],
     "rewards": {
-      "exp": 940,
+      "exp": 1050,
       "money": 110,
       "daode": 3,
       "items": {
@@ -2762,7 +2783,7 @@
     ],
     "next_hint": "捕快把账本收进袖里：这案子，怕是得往洛阳递。",
     "auto_accept": true,
-    "min_level": 5,
+    "min_level": 9,
     "objectives": [
       {
         "type": "talk",
@@ -2796,7 +2817,7 @@
     ],
     "next_hint": "拳谱找回，缺的那页却被人照着抄了一遍——抄的人，字迹很熟。",
     "auto_accept": true,
-    "min_level": 6,
+    "min_level": 9,
     "objectives": [
       {
         "type": "kill",
@@ -2865,7 +2886,7 @@
     ],
     "next_hint": "药箱夹层里，藏着一张写着「药王谷」的封条。",
     "auto_accept": true,
-    "min_level": 7,
+    "min_level": 11,
     "objectives": [
       {
         "type": "kill",
@@ -2900,7 +2921,7 @@
     ],
     "next_hint": "官差招了：他递出去的不是信，是一份名单。",
     "auto_accept": true,
-    "min_level": 8,
+    "min_level": 12,
     "objectives": [
       {
         "type": "kill",
@@ -2934,7 +2955,7 @@
     ],
     "next_hint": "阎商塞给你一片龙鳞：提货的人认得这个，往后你走商路，没人敢拦。",
     "auto_accept": true,
-    "min_level": 8,
+    "min_level": 10,
     "objectives": [
       {
         "type": "talk",
@@ -3003,7 +3024,7 @@
     ],
     "next_hint": "你把断令残片收进怀里：这东西该给能看懂的人看。",
     "auto_accept": true,
-    "min_level": 10,
+    "min_level": 14,
     "objectives": [
       {
         "type": "kill",
@@ -3019,7 +3040,7 @@
       }
     ],
     "rewards": {
-      "exp": 1620,
+      "exp": 2200,
       "money": 300,
       "daode": 3,
       "items": {
