@@ -592,12 +592,14 @@ func _on_combat_changed(snapshot: Dictionary) -> void:
 	_player_hp_smooth = player_bar.value if player_bar != null else target_player_hp
 	if _hp_tween != null and _hp_tween.is_valid():
 		_hp_tween.kill()
+	# 时序对齐：血条在「刀光命中」之后再延迟 120ms 才动，避免数值先跳、刀光后到
+	var hp_delay := _hit_aligned_delay()
 	_hp_tween = create_tween()
 	_hp_tween.set_parallel(true)
-	_hp_tween.tween_method(func(v): enemy_bar.value = v, _enemy_hp_smooth, target_enemy_hp, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	_hp_tween.tween_method(func(v): enemy_bar.value = v, _enemy_hp_smooth, target_enemy_hp, 0.25).set_delay(hp_delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	if player_bar != null:
 		player_bar.max_value = max(1, int(GameState.player.get("max_hp", 1)))
-		_hp_tween.tween_method(func(v): player_bar.value = v, _player_hp_smooth, target_player_hp, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		_hp_tween.tween_method(func(v): player_bar.value = v, _player_hp_smooth, target_player_hp, 0.25).set_delay(hp_delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	var enemy_status := str(snapshot.get("enemy_status_text", "无"))
 	var player_status := str(snapshot.get("player_status_text", "无"))
 	var status_parts: Array[String] = []
@@ -1184,16 +1186,20 @@ func _play_latest_event(snapshot: Dictionary) -> void:
 	var mat := _ink_burst_overlay.material as ShaderMaterial
 	if mat != null:
 		if kind == "damage":
-			# 墨爆裂
+			# 墨爆裂（延迟 hitstop 时长，确保刀光/受击姿态先到位）
+			var ink_delay := 0.075
 			var is_player_hit := target == "player"
-			mat.set_shader_parameter("intensity", 1.0)
-			mat.set_shader_parameter("burst_color", Color(0.78, 0.05, 0.04, 0.7) if is_player_hit else Color(0.03, 0.02, 0.01, 0.6))
+			mat.set_shader_parameter("intensity", 0.0)  # 重置
 			if _ink_burst_tween != null:
 				_ink_burst_tween.kill()
 			_ink_burst_tween = create_tween()
+			_ink_burst_tween.tween_interval(ink_delay)
+			_ink_burst_tween.tween_callback(func():
+				mat.set_shader_parameter("intensity", 1.0)
+				mat.set_shader_parameter("burst_color", Color(0.78, 0.05, 0.04, 0.7) if is_player_hit else Color(0.03, 0.02, 0.01, 0.6)))
 			_ink_burst_tween.tween_method(func(v): mat.set_shader_parameter("intensity", v), 1.0, 0.0, 0.6).set_ease(Tween.EASE_OUT)
-			# 屏幕震动
-			_screen_shake(4.0 if is_player_hit else 2.5, 0.18)
+			# 屏幕震动（同样延迟 hitstop 时长）
+			_screen_shake(4.0 if is_player_hit else 2.5, 0.18, ink_delay)
 		elif kind == "miss":
 			mat.set_shader_parameter("intensity", 0.0)
 
@@ -1241,12 +1247,15 @@ func _effect_position(target: String) -> Vector2:
 		return Vector2(viewport_size.x * 0.22, viewport_size.y * 0.46)
 	return Vector2(viewport_size.x * 0.62, viewport_size.y * 0.42)
 
-func _screen_shake(amount: float, duration: float) -> void:
+func _screen_shake(amount: float, duration: float, delay: float = 0.0) -> void:
 	var orig := position
 	var shake_tween := create_tween()
+	if delay > 0.0:
+		shake_tween.tween_interval(delay)
 	shake_tween.tween_method(func(v: Vector2): position = v, orig, orig + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount, duration * 0.15).set_ease(Tween.EASE_IN)
 	shake_tween.tween_method(func(v: Vector2): position = v, orig, orig + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount * 0.5, duration * 0.15).set_ease(Tween.EASE_IN)
 	shake_tween.tween_method(func(v: Vector2): position = v, orig, orig + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount * 0.3, duration * 0.15).set_ease(Tween.EASE_IN)
+	shake_tween.tween_property(self, "position", orig, duration * 0.55).set_ease(Tween.EASE_OUT)
 	shake_tween.tween_callback(func(): position = orig)
 
 # ── 胜利金色粒子特效 ──
@@ -1357,3 +1366,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 		close_result_panel()
 		get_viewport().set_input_as_handled()
+
+
+# ── 时序对齐辅助 ──────────────────────────────────
+## HP 条延迟 0.12s 才开始动画，与 CombatStage 命中时刻对齐
+func _hit_aligned_delay() -> float:
+	return 0.12

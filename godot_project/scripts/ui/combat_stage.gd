@@ -36,10 +36,20 @@ const HEAVY_HIT_SHAKE_PIXELS := 10.5
 const HIT_FREEZE_WINDOW := 0.17
 const IMPACT_SPEED_LINE_COUNT := 9
 const GROUND_CRACK_COUNT := 5
-const ACTOR_LUNGE_PIXELS := 38.0
+const ACTOR_LUNGE_PIXELS := 24.0
 const ACTOR_WINDUP_PIXELS := 12.0
 const ACTOR_RECOVER_PIXELS := 8.0
-const ACTOR_HURT_RECOIL_PIXELS := 19.0
+const ACTOR_HURT_RECOIL_PIXELS := 12.0
+
+# ── 打击感（2026-12-10）────────────────────────────
+## 命中瞬间：事件播放到「刀光峰值」时冻结 60~90ms（内部时间冻结，不动 Engine.time_scale）
+const HITSTOP_DURATION := 0.075
+## 刀光命中在事件进度（elapsed 比例）上的位置：与 _pose_window(elapsed,0.48,...) 的
+## drive 中心对齐，也就是 sin(impact*PI) 的峰值。
+const HIT_MOMENT_RATIO := 0.48
+## 浮字晚于刀光 40ms、血条晚于刀光 120ms（时序对齐）
+const FLOAT_TEXT_DELAY_AFTER_HIT := 0.04
+const HP_BAR_DELAY_AFTER_HIT := 0.12
 const ACTOR_ATTACK_STRETCH := 0.08
 const ACTOR_HURT_SQUASH := 0.12
 const HURT_FLASH_ALPHA := 0.42
@@ -93,6 +103,11 @@ var _event_queue: Array = []
 var _freeze_started := false
 var pulse := 0.0
 
+# 打击感：命中冻结与浮字延迟（每个事件独立重置）
+var _hitstop_remaining := 0.0
+var _hitstop_fired := false
+var _float_fired := false
+
 # 由 CombatPanel 置为 true：背景交给面板的 combat_stage_backdrop.gdshader
 var panel_backdrop := false
 # 入场：双方从画外疾步入位（1 → 0），配合面板的墨迹渐显/推镜
@@ -140,6 +155,24 @@ func _build_render_layers() -> void:
 
 func _process(delta: float) -> void:
 	pulse += delta
+
+	# ── 命中冻结（hitstop）──────────────────────────
+	if _hitstop_remaining > 0.0:
+		_hitstop_remaining = maxf(0.0, _hitstop_remaining - delta)
+		# 冻结期间跳过 event_timer 递减，但保持 pulse 增量（冻结只是视觉暂停）
+		if _hitstop_remaining > 0.0:
+			_update_vfx()
+			queue_redraw()
+			return
+
+	# ── 延迟浮字触发 ─────────────────────────────────
+	if _float_fired and event_timer > 0.0:
+		var elapsed := 1.0 - _event_life_ratio()
+		# 浮字在刀光之后 FLOAT_TEXT_DELAY_AFTER_HIT 秒浮现
+		if elapsed >= HIT_MOMENT_RATIO + FLOAT_TEXT_DELAY_AFTER_HIT / COMBAT_EVENT_DURATION:
+			_spawn_event_float()
+			_float_fired = false
+
 	if intro > 0.0:
 		intro = maxf(0.0, intro - delta * 1.55)
 	if not is_equal_approx(entry_zoom, _entry_zoom_applied):
@@ -147,7 +180,13 @@ func _process(delta: float) -> void:
 		pivot_offset = size * 0.5
 		scale = Vector2(_entry_zoom_applied, _entry_zoom_applied)
 	if event_timer > 0.0:
-		event_timer = maxf(0.0, event_timer - delta)
+		# 命中瞬间触发一次 hitstop：冻结 60~90ms，让刀光「咬住」再放开
+		var progressed := 1.0 - _event_life_ratio()
+		if _should_hitstop() and not _hitstop_fired and progressed >= HIT_MOMENT_RATIO:
+			_hitstop_fired = true
+			_hitstop_remaining = HITSTOP_DURATION
+		else:
+			event_timer = maxf(0.0, event_timer - delta)
 	elif not _event_queue.is_empty():
 		_play_next_event()
 	if OS.has_environment("YCTS_FREEZE_EVENT") and event_timer > 0.0:
@@ -317,8 +356,17 @@ func _play_next_event() -> void:
 	effect_style = _effect_style(event_kind, event_source)
 	event_shake_strength = _event_shake_strength(event_kind, effect_style, event_amount)
 	event_timer = COMBAT_EVENT_DURATION
-	_spawn_event_float()
+	# 命中类事件：浮字延迟到刀光之后（时序对齐），冻结在命中峰值触发
+	_hitstop_fired = false
+	_hitstop_remaining = 0.0
+	_float_fired = true
 	queue_redraw()
+
+## 只有「真实的打击命中」才做 hitstop，闪避/回气/格挡不做
+func _should_hitstop() -> bool:
+	if event_kind == "damage" or event_kind == "phase" or event_kind == "stun":
+		return true
+	return false
 
 func _event_anchor(target: String) -> Vector2:
 	var ground_y := size.y * 0.585
@@ -992,8 +1040,9 @@ func _actor_pose(side: String, base_foot: Vector2) -> Dictionary:
 		var settle := recover * ACTOR_RECOVER_PIXELS * motion_scale
 		var attack_foot: Vector2 = pose["foot"]
 		pose["foot"] = attack_foot + Vector2(direction * (lunge - windback - settle), (-drive * 4.0 + windup * 1.5) * motion_scale)
-		pose["scale_x"] = float(pose["scale_x"]) + drive * ACTOR_ATTACK_STRETCH - windup * 0.03
-		pose["scale_y"] = float(pose["scale_y"]) + windup * 0.05 - drive * 0.04
+		# 前摇 = 蓄力压缩（蹲身蓄劲）：横向略收、纵向压低；出手时再拉开前冲
+		pose["scale_x"] = float(pose["scale_x"]) + drive * ACTOR_ATTACK_STRETCH + windup * 0.035
+		pose["scale_y"] = float(pose["scale_y"]) - windup * 0.065 - drive * 0.03
 		pose["action"] = clampf(maxf(drive, windup * 0.55) + hit_hold * 0.20, 0.0, 1.0)
 		pose["afterimage"] = clampf(drive + hit_hold * 0.35, 0.0, 1.0)
 		pose["afterimage_x"] = -direction * (24.0 + lunge * 0.65)

@@ -4,6 +4,14 @@ class_name PanelAnim
 ## 统一面板动画入口
 ## 提供多种动画类型：缩放弹入、滑入/滑出、淡入淡出
 ## 支持 Toast、背景遮罩
+##
+## == 转场曲线统一（2026-12-10）==
+## 地图切换、面板开关、战斗入场共用同一套曲线参数：
+##   - 开启：EASE_OUT_BACK（带弹性微过冲） 0.28s
+##   - 关闭：EASE_IN_QUAD （平滑收敛）      0.22s
+##   - 战斗入场：EASE_OUT_BACK 20% overshoot 0.32s
+##   - Fade 类：EASE_OUT_QUAD（平滑不跳）    0.28s/0.22s
+## 所有常量集中在此，方便统一调参。
 
 ## 动画类型枚举
 enum EaseType {
@@ -13,15 +21,30 @@ enum EaseType {
 	FADE_ONLY,     # 仅透明度变化
 }
 
-const OPEN_DURATION := 0.18
-const CLOSE_DURATION := 0.14
-const OPEN_SCALE_FROM := Vector2(0.80, 0.80)  # 从0.8弹入
-const OPEN_SCALE_FROM_FADE := Vector2(0.94, 0.94)
-const CLOSE_SCALE_TO := Vector2(0.90, 0.90)  # 缩小到0.9
+# ── 统一曲线参数 ────────────────────────────
+## 面板开启/关闭（SCALE_FADE, SLIDE_*）
+const OPEN_DURATION := 0.28
+const CLOSE_DURATION := 0.22
 const OPEN_EASE := Tween.EASE_OUT
-const OPEN_TRANS := Tween.TRANS_CUBIC
+const OPEN_TRANS := Tween.TRANS_BACK    # 弹性微过冲
 const CLOSE_EASE := Tween.EASE_IN
-const CLOSE_TRANS := Tween.TRANS_QUAD
+const CLOSE_TRANS := Tween.TRANS_QUAD   # 平滑收敛
+
+## 战斗入场专用（更重的弹性感）
+const COMBAT_ENTRY_DURATION := 0.32
+const COMBAT_ENTRY_EASE := Tween.EASE_OUT
+const COMBAT_ENTRY_TRANS := Tween.TRANS_BACK
+
+## Fade 类
+const FADE_IN_DURATION := 0.28
+const FADE_OUT_DURATION := 0.22
+const FADE_EASE := Tween.EASE_OUT
+const FADE_TRANS := Tween.TRANS_QUAD
+
+## 缩放
+const OPEN_SCALE_FROM := Vector2(0.80, 0.80)
+const OPEN_SCALE_FROM_FADE := Vector2(0.94, 0.94)
+const CLOSE_SCALE_TO := Vector2(0.90, 0.90)
 const SLIDE_DISTANCE := 80.0
 
 # Toast 常量
@@ -30,6 +53,9 @@ const TOAST_HOLD_DURATION := 2.0
 
 # 遮罩常量
 const MASK_COLOR := Color(0.0, 0.0, 0.0, 0.50)
+
+# 弹性 overshoot 参数（可调）
+const BACK_AMOUNT := 1.7  # TRANS_BACK elasticity; 1.0=标准, >1=更强弹跳
 
 
 static func _kill_existing(control: Control) -> void:
@@ -76,7 +102,7 @@ static func close_panel(control: Control, anim_type: EaseType = EaseType.SCALE_F
 			fade_out(control, duration)
 
 
-## 缩放弹入动画 (0.8→1.0 + ease_out_back 弹跳)
+## 缩放弹入动画 (0.8→1.0 + EASE_OUT_BACK 弹性)
 static func _open_scale_fade(control: Control, duration: float) -> void:
 	_kill_existing(control)
 	control.show()
@@ -86,9 +112,9 @@ static func _open_scale_fade(control: Control, duration: float) -> void:
 	control.mouse_filter = Control.MOUSE_FILTER_STOP
 	var t := control.create_tween()
 	t.set_parallel(true)
-	t.tween_property(control, "modulate:a", 1.0, duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	# 使用 ease_out_back 实现弹跳效果
-	t.tween_property(control, "scale", Vector2.ONE, duration * 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	t.tween_property(control, "modulate:a", 1.0, duration * 0.72).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	# 统一曲线：EASE_OUT_BACK，纯 duration（不再 *1.3）
+	t.tween_property(control, "scale", Vector2.ONE, duration).set_ease(OPEN_EASE).set_trans(OPEN_TRANS)
 	control.set_meta("_panel_tween", t)
 
 
@@ -118,8 +144,9 @@ static func _open_slide(control: Control, direction: float, duration: float) -> 
 	t.set_parallel(true)
 	var start_pos := Vector2(direction * SLIDE_DISTANCE, 0.0)
 	control.position = start_pos
-	t.tween_property(control, "position", Vector2.ZERO, duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	t.tween_property(control, "modulate:a", 1.0, duration * 0.5).set_ease(Tween.EASE_OUT)
+	# 统一曲线：EASE_OUT_BACK（滑入末端有轻微回弹）
+	t.tween_property(control, "position", Vector2.ZERO, duration).set_ease(OPEN_EASE).set_trans(OPEN_TRANS)
+	t.tween_property(control, "modulate:a", 1.0, duration * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	control.set_meta("_panel_tween", t)
 
 
@@ -131,8 +158,8 @@ static func _close_slide(control: Control, anim_type: EaseType, duration: float)
 	var dir := 1.0 if anim_type == EaseType.SLIDE_LEFT else -1.0
 	var t := control.create_tween()
 	t.set_parallel(true)
-	t.tween_property(control, "position", Vector2(dir * SLIDE_DISTANCE * -1.0, 0.0), duration).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
-	t.tween_property(control, "modulate:a", 0.0, duration).set_ease(Tween.EASE_IN)
+	t.tween_property(control, "position", Vector2(dir * SLIDE_DISTANCE * -1.0, 0.0), duration).set_ease(CLOSE_EASE).set_trans(CLOSE_TRANS)
+	t.tween_property(control, "modulate:a", 0.0, duration).set_ease(CLOSE_EASE).set_trans(CLOSE_TRANS)
 	t.chain().tween_callback(func():
 		control.position = Vector2.ZERO
 		control.hide()
@@ -141,24 +168,24 @@ static func _close_slide(control: Control, anim_type: EaseType, duration: float)
 
 
 ## 淡入 (保留原接口)
-static func fade_in(control: Control, duration: float = 0.22) -> void:
+static func fade_in(control: Control, duration: float = FADE_IN_DURATION) -> void:
 	if control == null:
 		return
 	_kill_existing(control)
 	control.show()
 	control.modulate.a = 0.0
 	var t := control.create_tween()
-	t.tween_property(control, "modulate:a", 1.0, duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(control, "modulate:a", 1.0, duration).set_ease(FADE_EASE).set_trans(FADE_TRANS)
 	control.set_meta("_panel_tween", t)
 
 
 ## 淡出 (保留原接口)
-static func fade_out(control: Control, duration: float = 0.18) -> void:
+static func fade_out(control: Control, duration: float = FADE_OUT_DURATION) -> void:
 	if control == null or not control.visible:
 		return
 	_kill_existing(control)
 	var t := control.create_tween()
-	t.tween_property(control, "modulate:a", 0.0, duration).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(control, "modulate:a", 0.0, duration).set_ease(CLOSE_EASE).set_trans(FADE_TRANS)
 	t.chain().tween_callback(func():
 		control.hide()
 		control.modulate.a = 1.0)
