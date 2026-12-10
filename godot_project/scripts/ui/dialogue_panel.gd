@@ -348,7 +348,7 @@ func _set_next_line() -> void:
 				daode_line = ss.get_daode_reactive_line(npc_data)
 			if ss.has_method("get_story_choice_acknowledgment"):
 				choice_ack = ss.get_story_choice_acknowledgment(npc_name)
-	var director_line := LLMDirector.generate_npc_line(npc_data, talk_index)
+	var director_line := _sanitize_director_line(LLMDirector.generate_npc_line(npc_data, talk_index), npc_name)
 	LLMDirector.request_live_npc_line(npc_data)
 	if story_lines.is_empty():
 		body_label.text = _fit_body_text(director_line if not director_line.is_empty() else "江湖路远，少侠保重。")
@@ -407,12 +407,49 @@ func _fit_body_text(raw: String) -> String:
 		return raw.substr(0, BODY_CHARS_PER_VISUAL_LINE - 1) + "…"
 	return "\n".join(kept)
 
+
+## LLMDirector 的【风声】是拿世界事件拼出来的街谈：
+## 「平安镇天色尚明，有人从洛阳城带来消息：初踏江湖，青冥山的轮廓在身后渐渐淡成一笔淡墨。」
+## 前半是天气、后半是旁白散文（世界事件的 description），两个信息源挤在一句里，玩家读到的像故障文本。
+## 这里把【风声】整行换成传闻表里的一条（StorySystem.get_rumor_hint，≤24 字、带地区），
+## 【心绪】/【旧识】这类由 LLMDirector 按 NPC 手写的行保持不动。
+const RUMOR_LINE_MAX := 24
+
+func _sanitize_director_line(raw: String, npc_name: String) -> String:
+	if raw.is_empty():
+		return raw
+	var kept: Array[String] = []
+	var hint := ""
+	var ss_node := GameState.story_system_node_ref
+	if ss_node != null and ss_node.has_method("get_story_system"):
+		var ss = ss_node.get_story_system()
+		if ss != null and ss.has_method("get_rumor_hint"):
+			hint = str(ss.get_rumor_hint("%s:%d:%s" % [npc_name, talk_index, GameState.current_region_id]))
+	for raw_line in raw.split("\n"):
+		var text := raw_line.strip_edges()
+		if text.is_empty():
+			continue
+		if text.begins_with("【风声】"):
+			if hint.is_empty():
+				continue
+			kept.append("【风声】%s" % hint.left(RUMOR_LINE_MAX))
+			continue
+		# 兜底：没带前缀但仍是「A，有人从B带来消息：C。」这种拼接句，直接丢
+		if text.contains("带来消息：") and text.length() > RUMOR_LINE_MAX:
+			continue
+		kept.append(text)
+	return "\n".join(kept)
+
 func _on_director_line_ready(npc_name: String, line: String) -> void:
 	if not visible or body_label == null:
 		return
 	if npc_name != str(npc_data.get("name", "")) or line.strip_edges().is_empty():
 		return
-	body_label.text = _fit_body_text(line.strip_edges())
+	# 实时 LLM 行同样要过一遍：它也会带【风声】拼接句
+	var cleaned := _sanitize_director_line(line.strip_edges(), npc_name)
+	if cleaned.is_empty():
+		return
+	body_label.text = _fit_body_text(cleaned)
 
 func _update_meta() -> void:
 	if meta_label == null:
