@@ -24,7 +24,7 @@ var transition_overlay: ColorRect
 
 ## --- 常量 ---
 const WORLD_CAMERA_ZOOM := Vector2(0.92, 0.92)
-const LOCAL_CAMERA_ZOOM := Vector2(0.98, 0.98)
+const LOCAL_CAMERA_ZOOM := Vector2(1.10, 1.10)
 const WORLD_CAMERA_SMOOTHING_SPEED := 10.0
 const LOCAL_CAMERA_SMOOTHING_ENABLED := false
 const LOCAL_CAMERA_SMOOTHING_SPEED := 28.0
