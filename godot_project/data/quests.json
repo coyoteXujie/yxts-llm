@@ -64,7 +64,7 @@
     "id": "q_first_reading",
     "title": "识字入门",
     "giver": "老夫子",
-    "description": "老夫子认为读书是习武根基，让你认真请教学问。",
+    "description": "老夫子说读书是习武的根，先让你把《千字文》认全，再抄一遍苏家旧账剩下的残页。抄到第三页，焦痕里露出一个你不认得的字。",
     "objectives": [
       {
         "type": "skill",
@@ -80,7 +80,10 @@
       "items": {
         "item_dan": 1
       }
-    }
+    },
+    "next_hint": "回私塾把焦页给老夫子看",
+    "next_quest": "q_reading_burnt_page",
+    "requires_completed": []
   },
   {
     "id": "q_buy_food",
@@ -1500,8 +1503,8 @@
     "id": "q_deliver_letter",
     "title": "送信跑腿",
     "giver": "平阿四",
-    "description": "平阿四让你把一封信送到镇上的店小二那里。",
-    "next_hint": "去客栈找店小二交接信件",
+    "description": "平阿四塞给你一封信，说是客官托转的，收信人却只写了「店小二」三个字。信封角上压着一朵褪色的血花，和客栈墙上的记号一模一样。",
+    "next_hint": "去客栈找店小二交接，留意他的脸色",
     "objectives": [
       {
         "type": "talk",
@@ -1514,7 +1517,8 @@
       "exp": 300,
       "money": 30,
       "daode": 1
-    }
+    },
+    "next_quest": "q_letter_flower_mark"
   },
   {
     "id": "q_herb_gather",
@@ -1545,7 +1549,7 @@
     "id": "q_hunt_beast",
     "title": "猎杀野兽",
     "giver": "巡捕",
-    "description": "猎人发现附近有猛兽出没，请你去清除。",
+    "description": "巡捕说镇外有猛兽伤人，猎户不敢再进山。可他要的不是兽尸，是「谁把兽赶下山的」——匪徒身上翻出一只铜哨，吹出的声音像兽吼。",
     "requires_completed": [
       "q_clear_thugs"
     ],
@@ -1561,13 +1565,15 @@
       "exp": 600,
       "money": 60,
       "daode": 1
-    }
+    },
+    "next_hint": "顺着铜哨的纹路查下去",
+    "next_quest": "q_beast_lair_whistle"
   },
   {
     "id": "q_fish_event",
     "title": "钓鱼比赛",
     "giver": "何喜",
-    "description": "何喜发起钓鱼比赛，看看谁能钓到大鱼。",
+    "description": "何喜在河边摆了三根新竿，说谁先钓满三条，谁就替他看一夜鱼塘——他最近总听见水底有动静，鱼却一条比一条瘦。",
     "objectives": [
       {
         "type": "collect",
@@ -1580,13 +1586,15 @@
       "exp": 400,
       "money": 80,
       "daode": 1
-    }
+    },
+    "next_hint": "钓满三条鱼，看看钩上还会挂上什么",
+    "next_quest": "q_river_old_hairpin"
   },
   {
     "id": "q_help_merchant",
     "title": "帮助商贩",
     "giver": "小商贩",
-    "description": "小商贩的货物被抢了，请你去帮忙夺回。",
+    "description": "小商贩的货担被抢，人没伤，货少了一半；他支支吾吾，只说「丢了也好」。你替他追回货担，发现底层压着一本账。",
     "requires_completed": [
       "q_intro_town"
     ],
@@ -1602,13 +1610,15 @@
       "exp": 500,
       "money": 70,
       "daode": 2
-    }
+    },
+    "next_hint": "翻翻那本不该出现在货担里的账",
+    "next_quest": "q_merchant_hidden_ledger"
   },
   {
     "id": "q_teach_student",
     "title": "指点新人",
     "giver": "韦扬",
-    "description": "八卦门来了个新人，让你帮忙指点他基础武功。",
+    "description": "八卦门新来的弟子连马步都扎不稳，韦扬把他丢给你：教人一遍，胜过自己练三遍。可那弟子第二天没来演武坪，拳谱也不见了。",
     "requires_completed": [
       "q_bagua_entry"
     ],
@@ -1624,7 +1634,9 @@
       "exp": 500,
       "money": 50,
       "pot": 10
-    }
+    },
+    "next_hint": "去后山找那串往山下走的脚印",
+    "next_quest": "q_student_stolen_manual"
   },
   {
     "id": "q_visit_wudang",
@@ -1654,11 +1666,11 @@
     "id": "q_protect_merchant",
     "title": "护送商队",
     "giver": "阎商",
-    "description": "阎商要去成都经商请你护送一段路。",
+    "description": "阎商的商队要去成都，货箱比往常沉，他笑说是茶叶。夜里清点货箱，有一口箱子不吃水，敲上去是空的。",
     "requires_completed": [
       "q_clear_thugs"
     ],
-    "next_hint": "从清河镇出发前往成都",
+    "next_hint": "撬开那口不吃水的箱子",
     "objectives": [
       {
         "type": "collect",
@@ -1672,13 +1684,13 @@
       "money": 120,
       "daode": 2
     },
-    "next_quest": "q_trade_route"
+    "next_quest": "q_trade_smuggled_crate"
   },
   {
     "id": "q_gather_herbs",
     "title": "采药任务",
     "giver": "平一指",
-    "description": "平一指需要上山采药，请你去帮忙。",
+    "description": "平一指的药圃一夜间枯了半畦，他不问是谁干的，只要你去后山补采五株红花回来救急。你采回的红花根下带着黑泥，不像是后山的土。",
     "requires_completed": [
       "q_intro_town"
     ],
@@ -1697,7 +1709,8 @@
         "item_dan": 1
       }
     },
-    "next_quest": "q_rare_herb"
+    "next_quest": "q_herb_garden_poison",
+    "next_hint": "把黑泥带给平一指看"
   },
   {
     "id": "q_deliver_goods",
@@ -1726,11 +1739,11 @@
     "id": "q_medicine_delivery",
     "title": "送药任务",
     "giver": "平一指",
-    "description": "平一指让你把药材送到成都的药店。",
+    "description": "平一指配好一车药，要送进成都天府药市；他特意叮嘱：走官道，别走小路，路上别停。车到渡口，前面横着两具挑夫的担子。",
     "requires_completed": [
       "q_herb_gather"
     ],
-    "next_hint": "前往成都天府药市",
+    "next_hint": "去渡口看看那两副空担子",
     "objectives": [
       {
         "type": "collect",
@@ -1743,17 +1756,18 @@
       "exp": 700,
       "money": 80,
       "daode": 2
-    }
+    },
+    "next_quest": "q_medicine_intercept"
   },
   {
     "id": "q_escort_mission",
     "title": "护送任务",
     "giver": "巡捕",
-    "description": "巡捕需要人护送官差去长安。",
+    "description": "巡捕要送一名官差去长安，人手不够，让你跟着走一趟——他只说「路上别让他开口」。出了镇界，官差的手一直在抖。",
     "requires_completed": [
       "q_clear_thugs"
     ],
-    "next_hint": "前往长安城",
+    "next_hint": "盯住官差，别让他离开你的视线",
     "objectives": [
       {
         "type": "collect",
@@ -1766,7 +1780,8 @@
       "exp": 1100,
       "money": 150,
       "daode": 3
-    }
+    },
+    "next_quest": "q_escort_ambush"
   },
   {
     "id": "q_find_mentor",
@@ -1844,16 +1859,16 @@
     "id": "q_rare_herb",
     "title": "采集珍药",
     "giver": "平一指",
-    "description": "需要去山中采集珍稀药材。",
+    "description": "平一指说后山崖上的灵芝被人先一步采走了，只剩断根。他要你去崖下守着，看看是谁来收这根——不是采药人，采药人不会留下血。",
     "requires_completed": [
       "q_gather_herbs"
     ],
     "objectives": [
       {
-        "type": "collect",
-        "target": "item_lingzhi",
+        "type": "kill",
+        "target": "独角大盗",
         "count": 1,
-        "label": "采集灵芝"
+        "label": "打倒守崖的匪徒"
       }
     ],
     "rewards": {
@@ -1863,7 +1878,9 @@
       "items": {
         "item_shengji": 1
       }
-    }
+    },
+    "next_hint": "去后山崖下守株待兔",
+    "next_quest": "q_lingzhi_guardian"
   },
   {
     "id": "q_defend_sect",
@@ -1917,21 +1934,23 @@
     "id": "q_secret_pass",
     "title": "密道探索",
     "giver": "何喜",
-    "description": "探险家发现了一处密道，邀请你一起去探索。",
+    "description": "何喜在鱼塘底下摸到一块活动的石板，下面有风。他不敢一个人下去，开价三坛酒请你同行。石板下面是一条往下走的石阶，壁上刻着半朵花。",
     "requires_completed": [],
     "objectives": [
       {
         "type": "collect",
-        "target": "item_baozi",
+        "target": "item_wine",
         "count": 3,
-        "label": "准备物资"
+        "label": "备三坛酒壮胆"
       }
     ],
     "rewards": {
       "exp": 2100,
       "money": 300,
       "daode": 4
-    }
+    },
+    "next_hint": "备好酒，下密道",
+    "next_quest": "q_secret_pass_altar"
   },
   {
     "id": "q_final_trial",
@@ -2600,6 +2619,411 @@
       "daode": 4,
       "items": {
         "item_painting_brush": 1
+      }
+    }
+  },
+  {
+    "id": "q_reading_burnt_page",
+    "title": "焦页残字",
+    "giver": "老夫子",
+    "description": "老夫子把半页焦纸摊在灯下：这是十五年前苏家账房的笔迹，火是从下往上烧的——不是走水，是有人先泼了油。他要你把认得的字全圈出来，再说清楚一件事：写字的人，手腕该有什么习惯。",
+    "requires_completed": [
+      "q_first_reading"
+    ],
+    "next_hint": "老夫子把焦页收进袖中：洛阳若还有人认得这手字，只有说书人陈天行。",
+    "auto_accept": true,
+    "min_level": 3,
+    "objectives": [
+      {
+        "type": "skill",
+        "target": "kf_literate",
+        "count": 3,
+        "label": "继续读书识字"
+      },
+      {
+        "type": "talk",
+        "target": "老夫子",
+        "count": 1,
+        "label": "把焦页交回老夫子"
+      }
+    ],
+    "rewards": {
+      "exp": 620,
+      "money": 60,
+      "daode": 2,
+      "items": {
+        "item_huashan_sword": 1
+      }
+    }
+  },
+  {
+    "id": "q_letter_flower_mark",
+    "title": "信角血花",
+    "giver": "平阿四",
+    "description": "店小二接过信，脸白得像纸——那不是给他的信，是给「看见记号的人」的。他把信塞回你手里，自己躲进后厨再没出来。你回头问平阿四，他只说：这朵血花，三个月前在洛阳也出现过一次。",
+    "requires_completed": [
+      "q_deliver_letter"
+    ],
+    "next_hint": "捕快捏着信角看了很久：这案子不该由镇上的衙门接。",
+    "auto_accept": true,
+    "min_level": 3,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "捕快",
+        "count": 1,
+        "label": "把带血花的信交给捕快"
+      },
+      {
+        "type": "kill",
+        "target": "流氓头",
+        "count": 1,
+        "label": "按住送信的流氓"
+      }
+    ],
+    "rewards": {
+      "exp": 720,
+      "money": 90,
+      "daode": 2,
+      "items": {
+        "item_jade_ring": 1
+      }
+    }
+  },
+  {
+    "id": "q_river_old_hairpin",
+    "title": "河底旧簪",
+    "giver": "何喜",
+    "description": "第三竿收线时，钩上挂着的不是鱼，是一支断成两截的银簪，簪头是半朵花。何喜认得：这是去年失踪的绣娘的东西，她最后出现的地方，是镇东的河谷。他不敢自己去，把灯笼塞给你。",
+    "requires_completed": [
+      "q_fish_event"
+    ],
+    "next_hint": "何喜把断簪收进鱼篓：少侠，这条河底下，还沉着别的东西。",
+    "auto_accept": true,
+    "min_level": 4,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "土匪甲",
+        "count": 1,
+        "label": "清掉河谷口的匪徒"
+      },
+      {
+        "type": "talk",
+        "target": "何喜",
+        "count": 1,
+        "label": "把断簪的下落说给何喜"
+      }
+    ],
+    "rewards": {
+      "exp": 640,
+      "money": 120,
+      "daode": 2,
+      "items": {
+        "item_baiyu": 1
+      }
+    }
+  },
+  {
+    "id": "q_beast_lair_whistle",
+    "title": "兽窝铜哨",
+    "giver": "巡捕",
+    "description": "铜哨上的缠枝纹是暗影司的旧标记。巡捕让你顺着哨声找到兽窝，把里面的东西清干净——他不问你怎么做，只问你还敢不敢去。",
+    "requires_completed": [
+      "q_hunt_beast"
+    ],
+    "next_hint": "兽窝里除了骨头，还有半张写着人名的纸，纸上第一个名字被血糊了。",
+    "auto_accept": true,
+    "min_level": 5,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "土匪头目",
+        "count": 1,
+        "label": "端掉兽窝里的匪首"
+      }
+    ],
+    "rewards": {
+      "exp": 940,
+      "money": 110,
+      "daode": 3,
+      "items": {
+        "item_poison_needle": 1
+      }
+    }
+  },
+  {
+    "id": "q_merchant_hidden_ledger",
+    "title": "货底暗账",
+    "giver": "小商贩",
+    "description": "账上记着每旬给「河谷」的例钱，落款是一个「影」字。小商贩跪下求你别说出去——他上有老下有小，交不出钱就得交命。你把账本合上，先去找捕快。",
+    "requires_completed": [
+      "q_help_merchant"
+    ],
+    "next_hint": "捕快把账本收进袖里：这案子，怕是得往洛阳递。",
+    "auto_accept": true,
+    "min_level": 5,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "捕快",
+        "count": 1,
+        "label": "把暗账交给捕快"
+      },
+      {
+        "type": "kill",
+        "target": "独角大盗",
+        "count": 1,
+        "label": "打掉河谷收钱的人"
+      }
+    ],
+    "rewards": {
+      "exp": 880,
+      "money": 150,
+      "daode": 4,
+      "items": {
+        "item_fine_cloth": 1
+      }
+    }
+  },
+  {
+    "id": "q_student_stolen_manual",
+    "title": "山门失谱",
+    "giver": "韦扬",
+    "description": "拳谱最后一页被人撕走，山门后的雪地上留着一串往山下去的脚印。韦扬不派人追：你自己的弟子，你自己找回来。",
+    "requires_completed": [
+      "q_teach_student"
+    ],
+    "next_hint": "拳谱找回，缺的那页却被人照着抄了一遍——抄的人，字迹很熟。",
+    "auto_accept": true,
+    "min_level": 6,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "独角大盗",
+        "count": 1,
+        "label": "把抢谱的人截在山道上"
+      },
+      {
+        "type": "talk",
+        "target": "韦扬",
+        "count": 1,
+        "label": "把拳谱交回韦扬"
+      }
+    ],
+    "rewards": {
+      "exp": 1020,
+      "money": 100,
+      "daode": 3,
+      "items": {
+        "item_skill_bagua_zhang": 1
+      }
+    }
+  },
+  {
+    "id": "q_herb_garden_poison",
+    "title": "药圃毒根",
+    "giver": "平一指",
+    "description": "平一指把黑泥捻开闻了闻：是「烂根散」，专毁药田，市面上一斤值不了几个钱，但配这方子的人懂药性。他让你把镇上的药摊走一遍，找出谁在卖这东西。",
+    "requires_completed": [
+      "q_gather_herbs"
+    ],
+    "next_hint": "平一指把药包推开：卖药的人没错，配药的人，是我教出来的。",
+    "auto_accept": true,
+    "min_level": 6,
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "item_yao",
+        "count": 2,
+        "label": "收两包成药做对照"
+      },
+      {
+        "type": "talk",
+        "target": "平一指",
+        "count": 1,
+        "label": "回药铺对质"
+      }
+    ],
+    "rewards": {
+      "exp": 900,
+      "money": 130,
+      "daode": 2,
+      "items": {
+        "item_herb_longxu": 3,
+        "item_jinying": 2
+      }
+    }
+  },
+  {
+    "id": "q_medicine_intercept",
+    "title": "药车遭截",
+    "giver": "平一指",
+    "description": "劫药的人只翻箱不倒药，像是专程来确认某一味药在不在车上。平一指听完只说一句：把那味药截回来，别问是谁要的。",
+    "requires_completed": [
+      "q_medicine_delivery"
+    ],
+    "next_hint": "药箱夹层里，藏着一张写着「药王谷」的封条。",
+    "auto_accept": true,
+    "min_level": 7,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "土匪头目",
+        "count": 1,
+        "label": "截住劫药的匪首"
+      },
+      {
+        "type": "collect",
+        "target": "item_yao",
+        "count": 1,
+        "label": "找回被翻走的那味药"
+      }
+    ],
+    "rewards": {
+      "exp": 1040,
+      "money": 180,
+      "daode": 2,
+      "items": {
+        "item_xuetong": 2,
+        "item_dan": 2
+      }
+    }
+  },
+  {
+    "id": "q_escort_ambush",
+    "title": "官道伏兵",
+    "giver": "巡捕",
+    "description": "伏兵来得太准，像早知车队的时辰。巡捕让你把领头的按住，他要当面问一句：谁给的信。",
+    "requires_completed": [
+      "q_escort_mission"
+    ],
+    "next_hint": "官差招了：他递出去的不是信，是一份名单。",
+    "auto_accept": true,
+    "min_level": 8,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "土匪头目",
+        "count": 1,
+        "label": "按住伏兵的领头的"
+      },
+      {
+        "type": "talk",
+        "target": "巡捕",
+        "count": 1,
+        "label": "把口供交给巡捕"
+      }
+    ],
+    "rewards": {
+      "exp": 1240,
+      "money": 200,
+      "daode": 3,
+      "items": {
+        "item_iron_bracers": 1
+      }
+    }
+  },
+  {
+    "id": "q_trade_smuggled_crate",
+    "title": "商路私货",
+    "giver": "阎商",
+    "description": "夹层里是裹了油的暗影司兵器，阎商脸色发白：他只管运货，从没开过箱。你要么把箱子交出去，要么顺着提货的地址往下查。",
+    "requires_completed": [
+      "q_protect_merchant"
+    ],
+    "next_hint": "阎商塞给你一片龙鳞：提货的人认得这个，往后你走商路，没人敢拦。",
+    "auto_accept": true,
+    "min_level": 8,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "阎商",
+        "count": 1,
+        "label": "问清提货的地址"
+      },
+      {
+        "type": "kill",
+        "target": "独角大盗",
+        "count": 1,
+        "label": "在提货点等来收货的人"
+      }
+    ],
+    "rewards": {
+      "exp": 1340,
+      "money": 220,
+      "daode": 2,
+      "items": {
+        "item_dragon_scale": 1
+      }
+    }
+  },
+  {
+    "id": "q_lingzhi_guardian",
+    "title": "守灵之争",
+    "giver": "平一指",
+    "description": "崖下的脚印一路进了林子，林子里有兽腥气。林中有个守灵的老猎户，他说灵芝不是被人采走的，是被「喂」走的——有人用血养它。",
+    "requires_completed": [
+      "q_rare_herb"
+    ],
+    "next_hint": "平一指把灵芝收进药匣：血养的灵芝，药性烈，别乱用。",
+    "auto_accept": true,
+    "min_level": 9,
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "item_yao",
+        "count": 2,
+        "label": "备两包止血药"
+      },
+      {
+        "type": "talk",
+        "target": "平一指",
+        "count": 1,
+        "label": "把血养灵芝的事说给平一指"
+      }
+    ],
+    "rewards": {
+      "exp": 1420,
+      "money": 260,
+      "daode": 3,
+      "items": {
+        "item_lingzhi": 2,
+        "item_dan": 2
+      }
+    }
+  },
+  {
+    "id": "q_secret_pass_altar",
+    "title": "密道祭坛",
+    "giver": "何喜",
+    "description": "密道尽头是一间旧祭坛，供桌上没有神像，只有一枚断成两半的令。何喜腿软了，你却认出那花纹——和兰州城外捡到的断令一模一样。",
+    "requires_completed": [
+      "q_secret_pass"
+    ],
+    "next_hint": "你把断令残片收进怀里：这东西该给能看懂的人看。",
+    "auto_accept": true,
+    "min_level": 10,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "暗影刺客",
+        "count": 1,
+        "label": "除掉守祭坛的刺客"
+      },
+      {
+        "type": "talk",
+        "target": "何喜",
+        "count": 1,
+        "label": "把何喜带出密道"
+      }
+    ],
+    "rewards": {
+      "exp": 1620,
+      "money": 300,
+      "daode": 3,
+      "items": {
+        "item_xuanming_bei": 1
       }
     }
   }
