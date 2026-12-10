@@ -383,7 +383,7 @@ func _refresh_hud_visibility() -> void:
 		GameState.Mode.INVENTORY, GameState.Mode.JOURNAL, GameState.Mode.SHOP,
 		GameState.Mode.CULTIVATION, GameState.Mode.FORGE, GameState.Mode.MAP,
 		GameState.Mode.SECT, GameState.Mode.ACHIEVEMENT, GameState.Mode.PET,
-		GameState.Mode.DIALOGUE
+		GameState.Mode.DIALOGUE, GameState.Mode.ENDING
 	]
 	var hidden := PanelManager.has_open_panel() or blocking_modes.has(GameState.mode)
 	# 之前这里用 modulate.a 的补间做淡出，但 HUD 同时也会被别处（面板关闭

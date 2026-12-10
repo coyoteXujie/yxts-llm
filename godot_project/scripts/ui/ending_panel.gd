@@ -86,13 +86,13 @@ func _build() -> void:
 
 	var panel := PanelContainer.new()
 	# 正文/回溯都改成滚动区后内容变高，面板一并加高（720 高的屏仍留上下边距）
-	panel.position = Vector2(252, 56)
-	panel.size = Vector2(776, 608)
+	panel.position = Vector2(252, 36)
+	panel.size = Vector2(776, 648)
 	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(40, 32, 40, 28)))
 	add_child(panel)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
+	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
 
 	title_label = Label.new()
@@ -106,36 +106,41 @@ func _build() -> void:
 	box.add_child(divider)
 
 	body_label = Label.new()
-	body_label.custom_minimum_size = Vector2(656, 0)
+	body_label.custom_minimum_size = Vector2(672, 0)
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	UI_ART.apply_body_label(body_label, 18)
-	# 结局正文已扩到 300 字以上，688x200 的固定 Label 装不下，改成可滚动的正文区
-	body_scroll = ScrollContainer.new()
-	body_scroll.custom_minimum_size = Vector2(688, 196)
-	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body_scroll.add_child(body_label)
-	box.add_child(body_scroll)
 
 	decision_label = Label.new()
-	decision_label.custom_minimum_size = Vector2(656, 0)
+	decision_label.custom_minimum_size = Vector2(672, 0)
 	decision_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	decision_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	decision_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	UI_ART.apply_body_label(decision_label, 14)
 	decision_label.add_theme_color_override("font_color", Color(0.72, 0.64, 0.52))
-	decision_scroll = ScrollContainer.new()
-	decision_scroll.custom_minimum_size = Vector2(688, 96)
-	decision_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	decision_scroll.add_child(decision_label)
-	box.add_child(decision_scroll)
 
 	epitaph_label = Label.new()
-	epitaph_label.custom_minimum_size = Vector2(688, 48)
+	epitaph_label.custom_minimum_size = Vector2(672, 0)
 	epitaph_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	epitaph_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI_ART.apply_body_label(epitaph_label, 18)
+	UI_ART.apply_body_label(epitaph_label, 19)
 	epitaph_label.add_theme_color_override("font_color", Color(0.86, 0.74, 0.48))
-	box.add_child(epitaph_label)
+
+	# 正文/回溯/题跋放进同一个滚动区：两个独立滚动条互相抢高度，
+	# 会把回溯最后一行卡在边界上被裁掉半截（300+ 字的结尾最难看的正是这里）。
+	var story_box := VBoxContainer.new()
+	story_box.add_theme_constant_override("separation", 14)
+	story_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story_box.add_child(body_label)
+	story_box.add_child(decision_label)
+	story_box.add_child(epitaph_label)
+
+	body_scroll = ScrollContainer.new()
+	body_scroll.custom_minimum_size = Vector2(688, 420)
+	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.add_child(story_box)
+	box.add_child(body_scroll)
+	decision_scroll = null
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER

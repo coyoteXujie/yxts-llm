@@ -163,9 +163,21 @@ func _show_ending_panel(ending: Dictionary) -> void:
 			return
 		_ending_panel = script_ref.new()
 		_ending_panel.name = "EndingPanelRuntime"
-		var host: Node = get_tree().current_scene
+		# 必须挂到 UI 的 CanvasLayer 上：直接挂 current_scene（Node2D）会落在 layer 0，
+		# 被 HUD/各面板所在的 UILayer(layer 3) 整个盖住 —— 结局打出来玩家看不到。
+		var host: Node = null
+		var scene: Node = get_tree().current_scene
+		if scene != null:
+			for child in scene.get_children():
+				if child is CanvasLayer and child.name == "UILayer":
+					host = child
+					break
 		if host == null:
-			host = get_tree().root
+			var layer := CanvasLayer.new()
+			layer.name = "EndingLayer"
+			layer.layer = 20
+			(scene if scene != null else get_tree().root).add_child(layer)
+			host = layer
 		host.add_child(_ending_panel)
 	var payload := ending
 	if payload.is_empty():

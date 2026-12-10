@@ -283,11 +283,11 @@ func _recent_event_hint() -> String:
 	var event: Dictionary = events[events.size() - 1]
 	var title := str(event.get("title", ""))
 	var description := _sanitize_event_text(str(event.get("description", "")))
-	if title.is_empty():
-		return description
-	if description.is_empty():
+	# 只取事件名。标题+描述拼在一起会被塞进「有人从X带来消息：%s。」，
+	# 读出来是「有人带来消息：初踏江湖，青冥山的轮廓淡成一笔淡墨」这种一句话里两件事的故障文本。
+	if not title.is_empty():
 		return title
-	return "%s，%s" % [title, description]
+	return description
 
 func _npc_story_hook(npc_name: String, npc_data: Dictionary) -> String:
 	match npc_name:

@@ -239,6 +239,34 @@ func _exec(step: String) -> void:
 			await _shot("title_in")
 			await _wait(1.4)
 			await _shot("title_hold")
+	elif step == "ending":
+		# 触发结局并在真实 UI 上截图（「有结束」这条验收需要实机证据）
+		print("[ENDING] before mode=", GameState.mode)
+		GameState.trigger_ending()
+		await _wait(2.0)
+		print("[ENDING] after mode=", GameState.mode)
+		await _shot("ending")
+	elif step.begins_with("ending:"):
+		# 强制展示指定结局（按 ENDING_DEFINITIONS 里的 id 查），用于逐条截图验收
+		var eid2 := step.substr(7).strip_edges()
+		var ss2: Variant = GameState.story_system_node_ref
+		if ss2 == null or not is_instance_valid(ss2):
+			ss2 = SystemManager.get_system("story")
+		if ss2 != null and ss2.has_method("get_story_system"):
+			ss2 = ss2.call("get_story_system")
+		var payload: Dictionary = {}
+		if ss2 != null:
+			var defs: Array = ss2.get("ENDING_DEFINITIONS")
+			for d in defs:
+				if d is Dictionary and str(d.get("id", "")) == eid2:
+					payload = d.duplicate(true)
+					break
+		print("[ENDING] forced=", eid2, " found=", not payload.is_empty())
+		var node2: Node = GameState.story_system_node_ref
+		if node2 != null and is_instance_valid(node2) and node2.has_method("_show_ending_panel"):
+			node2.call("_show_ending_panel", payload)
+		await _wait(2.0)
+		await _shot("ending_" + eid2)
 	elif step.begins_with("storyevent:"):
 		var eid := step.substr(11).strip_edges()
 		var ss: Variant = GameState.story_system_node_ref
