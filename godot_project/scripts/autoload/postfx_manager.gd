@@ -52,7 +52,12 @@ func _setup_color_rect() -> void:
 	# 创建一个 CanvasLayer 覆盖在最顶层
 	_postfx_layer = CanvasLayer.new()
 	_postfx_layer.name = "PostFXLayer"
-	_postfx_layer.layer = 100
+	# 只处理世界画面，不吃 UI。
+	# 原来 layer=100 盖在所有 CanvasLayer 之上（UI 在 layer=3），
+	# 于是面板文字、图标、金线全被后处理一起染褐、加噪、压暗 ——
+	# 这是「UI 发灰、字看不清」的直接原因，不是调色板的问题。
+	# 世界层：atmosphere=1 / weather=2，UI=3，所以后处理放 2 之下、1 之上。
+	_postfx_layer.layer = 2
 	add_child(_postfx_layer)
 	
 	# 全屏 ColorRect 承载水墨 shader
