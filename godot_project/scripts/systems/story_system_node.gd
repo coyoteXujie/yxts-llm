@@ -110,7 +110,7 @@ func _on_player_changed(player_data: Dictionary) -> void:
 
 ## 检查章节是否应当推进（每章的开场叙事只播一次）
 func _check_chapter_progression() -> void:
-	var current_chapter := story_system.get_current_active_chapter()
+	var current_chapter: Dictionary = story_system.get_current_active_chapter()
 	if current_chapter.is_empty():
 		return
 	var cid := str(current_chapter.get("id", ""))

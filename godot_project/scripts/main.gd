@@ -379,11 +379,14 @@ func _refresh_hud_visibility() -> void:
 		GameState.Mode.DIALOGUE
 	]
 	var hidden := PanelManager.has_open_panel() or blocking_modes.has(GameState.mode)
-	var target: float = HUD_ALPHA_OPEN if hidden else HUD_ALPHA_CLOSED
-	if is_equal_approx(c.modulate.a, target):
-		return
-	var tween := c.create_tween()
-	tween.tween_property(c, "modulate:a", target, 0.15).set_ease(Tween.EASE_OUT)
+	# 之前这里用 modulate.a 的补间做淡出，但 HUD 同时也会被别处（面板关闭
+	# 动画的收尾回调）把 alpha 硬写回 1.0，结果是「序章/对话卡片底下还透着
+	# HUD 的状态条与按键提示」。可见性改成可见位，权威、不会被覆盖。
+	c.visible = not hidden
+	if not hidden:
+		c.modulate.a = HUD_ALPHA_CLOSED
+	if OS.has_environment("YCTS_HUD_DEBUG"):
+		print("[HUDVIS] hidden=%s mode=%d open=%s visible=%s" % [hidden, GameState.mode, PanelManager.has_open_panel(), c.visible])
 
 func _on_mode_changed_hud(_next_mode: int) -> void:
 	_refresh_hud_visibility()

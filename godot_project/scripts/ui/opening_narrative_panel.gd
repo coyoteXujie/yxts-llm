@@ -257,6 +257,12 @@ func _show_current_paragraph() -> void:
 	_chapter_separator.visible = is_marker
 	_chapter_glow.visible = is_marker
 	
+	# 章节卡只放标题，用 460 高的大框会留下一大片空黑，看着像没做完的调试框。
+	# 正文段需要空间，所以两种高度分开设。
+	if _panel_container != null:
+		_panel_container.offset_top = -152.0 if is_marker else -230.0
+		_panel_container.offset_bottom = 152.0 if is_marker else 230.0
+
 	if is_marker:
 		_title_label.text = text
 		subtitle_label.text = subtitle
@@ -321,7 +327,10 @@ func _build() -> void:
 	_backdrop.texture = UI_ART.load_texture(UI_ART.MAIN_MENU_BACKDROP)
 	# 主菜单背景右半是亮雾，直接铺满全屏会顶出一个刺眼的亮块；
 	# 压低到 14% 只当"远处的山岚"，画面主体交给下面的压暗层与题签面板。
-	_backdrop.modulate = Color(1.0, 1.0, 1.0, 0.14)
+	# 底图别压得太狠：原来只有 14% 不透明度，而上面还盖了一层近乎不透明的
+	# dim（z_index=10），结果整个序章是「纯黑屏 + 一张卡片」——玩家看到的第一屏
+	# 就是黑屏，第一印象直接崩。这里让水墨底图露出来，dim 只压到 0.78。
+	_backdrop.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -333,7 +342,7 @@ func _build() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# 序章弹出时上一屏（主菜单/舆图）还没完全退场，0.70 会把明亮云雾透成灰白，
 	# 让题签看起来像"贴在一块半透明玻璃上"。压到 0.90 让序章自己成为一个独立画面。
-	dim.color = Color(0.035, 0.035, 0.045, 1.0)
+	dim.color = Color(0.035, 0.035, 0.045, 0.30)
 	# 面板里叠加层顺序很难靠 add_child 顺序保证（渐变/辉光会盖出一个亮块），
 	# 用显式 z_index 把「底 -> 压暗 -> 辉光 -> 渐变 -> 题签」固定下来。
 	dim.z_index = 10
