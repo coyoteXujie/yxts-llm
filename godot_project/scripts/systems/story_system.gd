@@ -1082,7 +1082,9 @@ func get_finale_attention_line() -> String:
 		return ""
 	if not bool(_state.game_flags.get("story_finale_open", false)):
 		return ""
-	if bool(_state.game_flags.get("story_choice_epilogue_path", "")) or not str(_state.game_flags.get("story_choice_epilogue_path", "")).is_empty():
+	# 旧版这里是 bool(flag) or str(flag)...——story_choice_epilogue_path 存的是字符串，
+	# bool("mercy") 在 GDScript 4 里会抛「Nonexistent 'bool' constructor」，每次都刷一条 SCRIPT ERROR。
+	if not str(_state.game_flags.get("story_choice_epilogue_path", "")).is_empty():
 		return "尾声进行中：去寻苏梦瑶或陈天行交代最后一程"
 	return "旧案已封 —— 去洛阳寻苏梦瑶或陈天行落最后一子"
 
