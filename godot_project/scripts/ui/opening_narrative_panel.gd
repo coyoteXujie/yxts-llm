@@ -39,6 +39,14 @@ var _mode_before: int = -1
 # 战斗/对话中触发的章节过渡先挂起，等回到探索再演，否则会把战斗打断
 var _pending_transition: Dictionary = {}
 
+# 章节过渡与开场共用同一个 panel / 同一个 paragraphs 变量。
+# 旧版过渡直接覆盖 paragraphs，若玩家还没读完开场（例如开场期间练功升级触发章节推进），
+# 开场就会永久丢失、进度条还会显示「5/16 混着过渡正文」。这里在过渡前做快照，读完再rehydrate。
+var _transition_active := false
+var _saved_paragraphs: Array[Dictionary] = []
+var _saved_index := 0
+var _saved_is_opening := false
+
 const TYPING_INTERVAL := 0.035  # 35ms 每字，适配中文阅读
 
 func _ready() -> void:
@@ -55,7 +63,7 @@ func _on_mode_changed(next_mode: int) -> void:
 		return
 	var pending := _pending_transition
 	_pending_transition = {}
-	_do_chapter_transition(str(pending.get("title", "")), str(pending.get("narrative", "")))
+	_do_chapter_transition(str(pending.get("title", "")), str(pending.get("narrative", "")), str(pending.get("subtitle", "")))
 
 ## 叙事期间的模式处理：记下原模式，只在非战斗/对话时才切到 MENU。
 ## 旧版无条件 set_mode(MENU)，导致升级触发的章节过渡会把正在进行的战斗强制中断。
@@ -98,6 +106,10 @@ func show_panel(player_name: String) -> void:
 	if _title_label == null:
 		_build()
 		_setup_typing_timer()
+	_transition_active = false
+	_saved_paragraphs = []
+	_saved_index = 0
+	_saved_is_opening = false
 	paragraphs = _build_paragraphs(player_name)
 	current_index = 0
 	_show_current_paragraph()
@@ -111,22 +123,34 @@ func show_panel(player_name: String) -> void:
 ## 章节过渡叙事：story_system_node._show_chapter_transition 会调用这里。
 ## 旧版没有这个函数，章节推进只弹一条 toast，data/story_chapters.json 里每章写的
 ## opening_narrative 因此从未真正演出过——玩家感觉「剧情跳章」的根因之一。
-func show_chapter_transition(title: String, narrative: String) -> void:
+func show_chapter_transition(title: String, narrative: String, subtitle: String = "") -> void:
 	# 战斗/对话中不要插播章节叙事：既会打断战斗，也会把 mode 打乱。
 	if int(GameState.mode) == int(GameState.Mode.COMBAT) or int(GameState.mode) == int(GameState.Mode.DIALOGUE):
-		_pending_transition = {"title": title, "narrative": narrative}
+		_pending_transition = {"title": title, "narrative": narrative, "subtitle": subtitle}
 		return
-	_do_chapter_transition(title, narrative)
+	_do_chapter_transition(title, narrative, subtitle)
 
-func _do_chapter_transition(title: String, narrative: String) -> void:
+func _do_chapter_transition(title: String, narrative: String, subtitle: String = "") -> void:
 	if _title_label == null:
 		_build()
 		_setup_typing_timer()
+	# 先给「开场是否还在演」拍快照：过渡演完要原样接回去。
+	# 若当前本身就是过渡（连续推进两章），不覆盖已有快照。
+	if not _transition_active and not paragraphs.is_empty() and visible:
+		_saved_paragraphs = paragraphs.duplicate(true)
+		_saved_index = current_index
+		_saved_is_opening = true
+	elif not _transition_active:
+		_saved_paragraphs = []
+		_saved_index = 0
+		_saved_is_opening = false
+	_transition_active = true
 	var built: Array[Dictionary] = []
 	built.append({
 		"type": "chapter_marker",
-		"text": title,
-		"subtitle": "江湖又翻过一页"
+		# 过渡页的副标题从 story_chapters.json 的章节 subtitle 取，不再写死「江湖又翻过一页」。
+		"text": title if not title.is_empty() else "新的一章",
+		"subtitle": subtitle if not subtitle.is_empty() else "江湖又翻过一页"
 	})
 	var lines := narrative.split("\n", false)
 	var chunk := ""
@@ -135,8 +159,9 @@ func _do_chapter_transition(title: String, narrative: String) -> void:
 		if trimmed.is_empty():
 			continue
 		chunk += trimmed
-		# 每 2~3 句作为一屏，避免一屏字太多读不完
-		if chunk.length() >= 90:
+		# 每屏 140 字：正文框 800 宽 × 20 号字约 40 字/行、可放 8 行，
+		# 旧版 90 字一屏会把一段完整的章节开场切成七八屏，读起来像卡带。
+		if chunk.length() >= 140:
 			built.append({"type": "narrative", "text": chunk})
 			chunk = ""
 	if not chunk.is_empty():
@@ -152,90 +177,64 @@ func _do_chapter_transition(title: String, narrative: String) -> void:
 
 
 func _build_paragraphs(player_name: String) -> Array[Dictionary]:
+	# 10 屏：4 张章节卡 + 6 段正文。
+	# 旧版 4 卡 + 12 段 = 16 屏，进游戏要连点 16 次，第一分钟全在点「继续」。
+	# 这里只压屏数、不删信息：师门告别（铁剑/半枚玉佩/「江湖不是山中」）、
+	# 白金之乱与暗影司的来龙去脉、平安镇眼前三件可执行的事，全部保留。
 	return [
-		# ====== 章节标记：序章·青冥初雪 ======
+		# ====== 章节卡 1/4 ======
 		{
 			"type": "chapter_marker",
 			"text": "序章 · 初入江湖",
 			"subtitle": "青冥山 · 下山之日"
 		},
-		# 1. 青冥山上 · 铁剑传人
+		# 1. 下山（原「青冥山上」+「下山之日」）
 		{
 			"type": "narrative",
-			"text": "你自幼随师父「青云老人」隐居青冥山深处习武。\n山中岁月寂静而漫长，你在晨雾中扎马、在暮色里练剑，\n师父偶尔点头赞许，偶尔轻声叹息，却从不提你的身世。"
+			"text": "你自幼随师父「青云老人」隐居青冥山，晨雾里扎马，暮色里练剑。师父从不提你的身世，只偶尔轻声叹息。\n下山那日，山门前银杏正黄。他从匣中取出一柄旧铁剑：「剑是旧的，刃还在。」\n又从怀中摸出半枚玉佩塞进你掌心：「这是你襁褓中所系。想弄清来处，就去洛阳。」\n你低头看那玉佩——花纹残缺，像是某种标记的一半。"
 		},
-		# 2. 下山之日
+		# 2. 叮嘱与旧伤（原「师父的叮嘱」+「师父的背影」）
 		{
 			"type": "narrative",
-			"text": "下山那日，青冥山门前的银杏正黄。\n师父将一个布包放入你手中，布面磨得发白，边角染着洗不掉的血迹：\n「这把铁剑，当年为师初入江湖时用过。你拿着。」\n你打开布包，剑鞘已旧，剑刃却仍锋利如初，鞘上镌着一朵含苞的莲花。"
+			"text": "「另一半在何处？」你问。\n师父没有回答，转身走向山门，风掀起他灰白的衣角——你看见他肩头一道很深的旧剑伤。\n那伤口的形状，你后来才知道是朝廷禁军的制式长剑留下的。\n「江湖不是山中，人心比拳脚更难防。行侠仗义，先从眼前人起。」\n他背过身去扫地，像是把二十年一起扫进了落叶里。"
 		},
-		# 3. 师父的叮嘱
-		{
-			"type": "narrative",
-			"text": "师父望向山下的方向，沉默良久才开口：\n「江湖不是山中，人心比拳脚更难防。记住——行侠仗义，先从眼前人起。」\n他又从怀中取出一枚半截玉佩，塞到你掌心：\n「这是你襁褓中所系。你若想弄清自己的来处，就去洛阳。」\n你低头看着那枚玉佩——花纹残缺，像是某种标记的一半。"
-		},
-		# 4. 师父的背影
-		{
-			"type": "narrative",
-			"text": "「另一半在何处？」你问。\n师父没有回答，转身走向山门。\n青冥山的风吹起他灰白的衣角，你看见他肩头有一道很深的旧剑伤，那伤口的形状你后来才知道——是朝廷禁军的制式长剑留下的。\n你攥紧铁剑和玉佩，迈出了下山的第一步。"
-		},
-		# ====== 章节标记：白银之兴 ======
+		# ====== 章节卡 2/4 ======
 		{
 			"type": "chapter_marker",
 			"text": "白银之兴",
 			"subtitle": "二十年前 · 江湖黄金时代"
 		},
-		# 5. 白银时代
+		# 3. 白银时代与白金世家（原 5+6）
 		{
 			"type": "narrative",
-			"text": "二十年前的江湖，是另一番气象。\n彼时七派和睦，武林盟坐镇洛阳，\n更有白金世家富可敌国——据说他们掌握着一门失传的冶炼术，\n所铸兵器锋锐无匹，江湖人称「白金之利，可断金石」。\n白银的棋盘上，人人皆是棋手，无人甘当棋子。"
+			"text": "二十年前的江湖，是另一番气象：七派和睦，武林盟坐镇洛阳，更有白金世家富可敌国。\n他们不擅武功，却掌着一门失传的冶炼术——所铸兵器锋锐无匹，人称「白金之利，可断金石」。\n家主白鹤年豪爽好施，七派有求必应；每座城都有他家商铺，每条商路都有他家耳目。\n可树大招风：那卷冶炼秘谱，引来了朝堂与暗处的觊觎。白银时代的落日，正是从白金家的烽火开始。"
 		},
-		# 6. 白金世家
-		{
-			"type": "narrative",
-			"text": "白金世家并不以武功见长，却以财力与情报网行走江湖。\n他们在每一座城池都有商铺，在每一条商路都有耳目。\n家主白鹤年性情豪爽，乐善好施，七派中有求必应。\n但树大招风——白金家手中的那卷冶炼秘谱，\n引来了朝堂与暗处的觊觎。白银时代的落日，正是从白金家的烽火开始的。"
-		},
-		# ====== 章节标记：白金之乱 ======
+		# ====== 章节卡 3/4 ======
 		{
 			"type": "chapter_marker",
 			"text": "白金之乱",
 			"subtitle": "十年前 · 血流成河"
 		},
-		# 7. 灾变
+		# 4. 灾变与暗影司（原 7+8）
 		{
 			"type": "narrative",
-			"text": "一夜之间，白金家满门遇袭。\n洛阳城东的白金山庄火光冲天，烧了整整三日。\n七派援军赶到时，庄内已无活口，冶炼秘谱不知所踪。\n有人说凶手是朝廷的鹰犬，有人说是魔教的劫掠，\n也有人说——是七派中出了内鬼，里应外合。\n江湖的信任，在那场大火中烧成了灰烬。"
+			"text": "一夜之间，白金家满门遇袭。洛阳城东的白金山庄烧了三日，七派援军赶到时已无活口，秘谱不知所踪。\n有人说凶手是朝廷鹰犬，有人说是魔教劫掠，也有人说——七派中出了内鬼。江湖的信任，在那场大火里烧成了灰。\n乱后七派猜忌日深，夜市提早收摊。而灰烬中浮出一个名字：「暗影司」——不收徒、不建山门、不争虚名，只在暗处收买线人、窃取情报、布置棋子。等你回过神来，网已撒遍中原。"
 		},
-		# 8. 乱后余波
-		{
-			"type": "narrative",
-			"text": "白金之乱后，七派元气大伤，彼此猜忌日深。\n武林盟的号令不再如从前那般有力，\n洛阳城的夜市提早收摊，江湖人夜行都要带上刀。\n而在一片混乱的灰烬中，一个名为「暗影司」的神秘势力悄然浮现——\n他们不收徒弟、不建山门、不争虚名，只在暗处收买线人、窃取情报、布置棋子。\n等你回过神来，暗影司的网已经撒遍了中原。"
-		},
-		# ====== 章节标记：铁剑传人 ======
+		# ====== 章节卡 4/4 ======
 		{
 			"type": "chapter_marker",
 			"text": "铁剑传人",
 			"subtitle": "现在 · 平安镇"
 		},
-		# 9. 平安镇
+		# 5. 平安镇与三件心事（原 9+10）
 		{
 			"type": "narrative",
-			"text": "「白金之乱」已过去十年。\n你在青冥山上练剑的时间，足够让一代人忘记旧伤，\n也足够让暗处的人把棋子摆好。\n眼下，你只知道最近的平安镇不太平——\n流氓横行，采花大盗出没，百姓苦不堪言。\n师父说，行侠仗义先从眼前人起。"
+			"text": "「白金之乱」已过去十年。你在山上练剑的时间，足够让一代人忘记旧伤，也足够让暗处的人把棋子摆好。\n眼下平安镇不太平：流氓占了镇东河谷，采花大盗在墙上留了记号，镇上人却只当巧合。师父说，行侠仗义先从眼前人起。\n你肩上有三件事：一、以手中铁剑立名；二、查清那半枚玉佩指向洛阳何处；三、若把白金之乱、暗影司与师父肩上的剑伤一并追问——这江湖欠你的答案，不止一个。"
 		},
-		# 10. 三件心事
+		# 6. 推门（原 11+12，收束到「开始冒险」）
 		{
 			"type": "narrative",
-			"text": "你肩上有三件事：\n一是自证侠义，以手中铁剑在江湖立名。\n二是查清身世——那枚半截玉佩，究竟指向洛阳的何处。\n三是一桩旧账——如果你连白金之乱、暗影司和师父肩头的剑伤一同追问，\n那么这个江湖欠你的答案，恐怕不止一个。"
-		},
-		# 11. 推门
-		{
-			"type": "narrative",
-			"text": "你推开了平安镇客栈的木门。\n门外的青石板路被夕阳照得发亮，\n有人正在街角说书，茶摊上坐着三三两两的行人，\n远处传来铁匠铺的叮当声——和青冥山的风声完全不同。\n这里没有山雾，没有暮鼓，只有人间烟火，和最真实的江湖。\n你攥紧了腰间的铁剑，踏上了青石板路。"
-		},
-		# 12. 终语
-		{
-			"type": "narrative",
-			"text": "新的江湖，从这里开始。\n你想要的答案——\n洛阳的火、断令的花纹、\n师父的旧伤、暗影司的真面目——\n都藏在这条长路的深处。\n持剑者，莫回头。"
+			"text": "你推开平安镇客栈的木门。\n青石板路被夕阳照得发亮，街角有人说话，茶摊上坐着三三两两的行人，远处铁匠铺叮当作响——和青冥山的风声完全不同。这里没有山雾，只有人间烟火。\n新的江湖，从这里开始。洛阳的火、断令的花纹、师父的旧伤、暗影司的真面目，都藏在这条长路深处。\n持剑者，莫回头。"
 		}
 	]
 
@@ -313,6 +312,16 @@ func _on_continue() -> void:
 	
 	current_index += 1
 	if current_index >= paragraphs.size():
+		if _transition_active and _saved_is_opening and not _saved_paragraphs.is_empty():
+			# 过渡演完，把被打断的开场接回去（不是回到第 1 页，是回到被打断的那一页）
+			_transition_active = false
+			_saved_is_opening = false
+			paragraphs = _saved_paragraphs
+			_saved_paragraphs = []
+			current_index = clampi(_saved_index, 0, maxi(paragraphs.size() - 1, 0))
+			_show_current_paragraph()
+			return
+		_transition_active = false
 		PANEL_ANIM.fade_out(self)
 		await get_tree().create_timer(0.25).timeout
 		_exit_story_mode()
@@ -500,6 +509,9 @@ func _build() -> void:
 	UI_ART.apply_button(continue_button)
 	continue_button.pressed.connect(_on_continue)
 	actions.add_child(continue_button)
+	# 构建完先藏起来：面板由 PanelManager 打开时才显示。
+	# （不藏的话开局主菜单背后会露出一张空白的叙事卡。）
+	hide()
 
 func _panel_style() -> StyleBox:
 	return UI_ART.panel_texture_style(Vector4(40, 28, 40, 28))

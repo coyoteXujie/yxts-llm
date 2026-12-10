@@ -428,6 +428,15 @@ func _exec(step: String) -> void:
 		print("[DIM] node=", d, " valid=", d != null and is_instance_valid(d))
 		if d != null and is_instance_valid(d):
 			print("[DIM] visible=", d.visible, " size=", d.size, " pos=", d.position, " idx=", d.get_index(), " parent=", d.get_parent())
+	elif step == "panels":
+		var names := ["main_menu", "narrative", "hud", "inventory", "quest", "world_map", "shop", "cultivation", "forge", "sect", "achievement", "pet", "discovery", "character_creation", "ending_credits"]
+		for nm in names:
+			var pn: Node = PanelManager.get_panel(nm)
+			if pn == null:
+				print("[PANEL] %s = <none>" % nm)
+				continue
+			var ci := pn as CanvasItem
+			print("[PANEL] %s visible=%s alpha=%.2f children=%d size=%s" % [nm, str(ci.visible), ci.modulate.a, pn.get_child_count(), str((pn as Control).size) if pn is Control else "?"])
 	elif step == "state":
 		print("[STATE] mode=%d open_panel=%s has_open=%s panels=%s" % [GameState.mode, str(PanelManager.get_open_panel_name() if PanelManager.has_method("get_open_panel_name") else "?"), str(PanelManager.has_open_panel()), str(PanelManager.has_open_panel())])
 		var mmain: Node = _main()
