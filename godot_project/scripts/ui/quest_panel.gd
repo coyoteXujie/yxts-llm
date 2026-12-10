@@ -29,6 +29,10 @@ func _ready() -> void:
 func show_panel() -> void:
 	PK.bring_to_front(self)
 	_refresh()
+	# 自测钩子：YCTS_QUEST_TAB=1 直接落在「江湖」页，方便截图验证传闻卡片
+	var want_tab := OS.get_environment("YCTS_QUEST_TAB")
+	if want_tab != "":
+		_switch_tab(clampi(int(want_tab), 0, 2))
 	show()
 	GameState.set_mode(GameState.Mode.JOURNAL)
 
