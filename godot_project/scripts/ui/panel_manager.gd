@@ -91,6 +91,12 @@ func open_panel(panel_name: String, data: Dictionary = {}) -> void:
 	if panel is Control:
 		PANEL_ANIM_SCRIPT.open_panel(panel as Control, anim_type)
 
+	# 提到前台：面板都挂在同一个 panels_root 下，z 序＝树序。
+	# 不提升的话「新面板」会画在旧面板背后（实测点「新的江湖」时，
+	# 角色创建面板确实生成了、visible 也是 true，但整块被主菜单盖住，
+	# 玩家看到的还是主菜单，以为按钮没反应）。
+	_bring_to_front(panel)
+
 	# 推入栈
 	_stack.append({"panel": panel, "modal": is_modal})
 	if EXCLUSIVE_PANELS.has(panel_name):
@@ -276,3 +282,14 @@ func _call_close_method(panel: Node) -> void:
 			break
 	if panel is Control and panel.visible:
 		PANEL_ANIM_SCRIPT.close_panel(panel as Control, anim_type)
+
+## 把面板提到同级最后一个（最上层）。压暗层保持紧贴面板之下。
+func _bring_to_front(panel: Node) -> void:
+	if panel == null or not is_instance_valid(panel):
+		return
+	var parent: Node = panel.get_parent()
+	if parent == null:
+		return
+	parent.move_child(panel, parent.get_child_count() - 1)
+	if _dim != null and is_instance_valid(_dim) and _dim.get_parent() == parent:
+		parent.move_child(_dim, maxi(0, panel.get_index()))
