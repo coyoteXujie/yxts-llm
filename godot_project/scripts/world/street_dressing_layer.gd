@@ -291,27 +291,53 @@ func _draw_scatter(top_y: float, band: float, floor_color: Color, accent: Color)
 			draw_circle(pos, r, Color(grit.r, grit.g, grit.b, 0.26))
 
 
-## 街边杂物：木箱 / 酒坛 / 竹筐。沿着整条街按固定间距散点摆放，
-## 相机横向走到哪儿都有东西，不会只在出生点附近有道具。
+## 街边杂物：木箱 / 酒坛 / 竹筐 / 布幡 / 灯笼串 / 水缸 / 石墩 / 拴马桩。
+## Count=32 → 每屏约 8-10 件不同种类，且按近/中/远三层纵向错开。
+##   远层 (v=0.02~0.10)：拴马桩 / 布幡 / 灯笼串 —— 挂在店铺立面上，人物在它前面走
+##   中层 (v=0.10~0.22)：水缸 / 石墩 / 木箱 —— 齐腰到膝盖高，NPC 可被局部遮挡
+##   近层 (v=0.22~0.38)：酒坛 / 竹筐 / 摊车 —— 地面倾倒摆放，前景逐渐压深
+## 近层尺寸放大，远层压小，产生纵深感。
 func _draw_props(top_y: float, band: float, floor_color: Color, accent: Color, tile_hint: float) -> void:
-	var count := 12
+	var count := 32
 	for i in range(count):
 		var seed := _seed_of(i * 71 + 13, 31415)
-		var u := (float(i) + 0.5) / float(count) + (float(seed % 100) / 100.0 - 0.5) * 0.042
-		# 只摆在「相机看得见」的那一段：带子下沿就是 HUD 顶边，
-		# 摆太深等于把杂物埋进黑条里，屏幕上只剩几个黑疙瘩。
-		var v := 0.02 + float((seed / 13) % 1000) / 999.0 * 0.30
+		var u := (float(i) + 0.5) / float(count) + (float(seed % 100) / 100.0 - 0.5) * 0.060
+		# 远/中/近三层
+		var depth_band: int
+		if i < 8:
+			# 远层：贴店铺立面（人物在前）
+			depth_band = 0
+		elif i < 18:
+			# 中层：人物可能从它前/后穿过
+			depth_band = 1
+		else:
+			# 近层：人物被它挡
+			depth_band = 2
+		var v_min: float = [0.02, 0.10, 0.22][depth_band]
+		var v_max: float = [0.10, 0.22, 0.38][depth_band]
+		var v := v_min + float((seed / 13) % 1000) / 999.0 * (v_max - v_min)
 		var base := Vector2(world_size.x * u, top_y + band * v)
-		# 远小近大：靠近视线的略大一点
-		# 尺寸按"人"来定：NPC 约 120px 高，一口酒坛该到膝盖，别缩成垃圾桶
-		var unit := tile_hint * (1.35 + v * 1.7)
-		match i % 3:
+		var unit := tile_hint * (1.0 + v * 1.8)  # 近大远小
+		var prop_type := (i * 7 + seed) % 9
+		match prop_type:
 			0:
 				_draw_crate(base, unit, floor_color, accent)
 			1:
 				_draw_jar(base, unit, floor_color, accent)
-			_:
+			2:
 				_draw_basket(base, unit, floor_color, accent)
+			3:
+				_draw_water_vat(base, unit, floor_color, accent)
+			4:
+				_draw_stall_cart(base, unit, floor_color, accent)
+			5:
+				_draw_banner_pole(base, unit, floor_color, accent)
+			6:
+				_draw_hitching_post(base, unit, floor_color, accent)
+			7:
+				_draw_lantern_string(base, unit, floor_color, accent)
+			_:
+				_draw_stone_block(base, unit, floor_color, accent)
 
 
 func _draw_crate(base: Vector2, unit: float, _floor_color: Color, accent: Color) -> void:
@@ -415,7 +441,167 @@ func _draw_basket(base: Vector2, unit: float, _floor_color: Color, accent: Color
 	)
 
 
+## 水缸：宽胖陶缸，半人高，收口矮颈。摆在屋檐滴水处，街面最暗的一层体量。
+func _draw_water_vat(base: Vector2, unit: float, _floor_color: Color, _accent: Color) -> void:
+	var w := unit * 0.74
+	var h := unit * 0.48
+	var pot := Color(0.22, 0.20, 0.16)
+	var pot_lit := Color(0.42, 0.38, 0.30)
+	_draw_ellipse(base + Vector2(unit * 0.03, unit * 0.01), Vector2(w * 0.80, unit * 0.09), Color(0.0, 0.0, 0.0, 0.35))
+	draw_polygon(
+		PackedVector2Array([
+			base + Vector2(-w * 0.36, -h),
+			base + Vector2(w * 0.36, -h),
+			base + Vector2(w * 0.50, 0.0),
+			base + Vector2(-w * 0.50, 0.0),
+		]),
+		PackedColorArray([
+			Color(pot_lit.r, pot_lit.g, pot_lit.b, 0.92),
+			Color(pot_lit.r, pot_lit.g, pot_lit.b, 0.92),
+			Color(pot.r, pot.g, pot.b, 0.96),
+			Color(pot.r, pot.g, pot.b, 0.96),
+		])
+	)
+	_draw_ellipse(base + Vector2(0.0, -h), Vector2(w * 0.42, h * 0.12), Color(0.36, 0.32, 0.26, 0.95))
+	_draw_ellipse(base + Vector2(0.0, -h * 0.96), Vector2(w * 0.36, h * 0.07), Color(0.20, 0.18, 0.14, 0.80))
+	draw_arc(base + Vector2(-w * 0.32, -h * 0.46), w * 0.24, -0.3, 0.8, 12, Color(0.60, 0.64, 0.68, 0.15), 1.8, true)
+	draw_polyline(
+		PackedVector2Array([
+			base + Vector2(-w * 0.36, -h),
+			base + Vector2(-w * 0.50, 0.0),
+			base + Vector2(w * 0.50, 0.0),
+			base + Vector2(w * 0.36, -h),
+			base + Vector2(-w * 0.36, -h),
+		]),
+		Color(0.08, 0.07, 0.05, 0.55), 1.3, true
+	)
+
+
+## 摊车：方木桌 + 垂布 + 桌腿，布顶有下垂料子，桌下留暗空间。
+func _draw_stall_cart(base: Vector2, unit: float, _floor_color: Color, accent: Color) -> void:
+	var w := unit * 1.10
+	var h := unit * 0.66
+	var wood := Color(0.32, 0.22, 0.14)
+	var cloth := Color(accent.r * 0.50, accent.g * 0.36, accent.b * 0.28, 0.85)
+	_draw_ellipse(base + Vector2(0.0, unit * 0.01), Vector2(w * 0.72, unit * 0.08), Color(0.0, 0.0, 0.0, 0.40))
+	draw_rect(Rect2(base + Vector2(-w * 0.44, -h * 0.72), Vector2(w * 0.88, h * 0.72)), Color(0.10, 0.08, 0.05, 0.45), true)
+	draw_rect(Rect2(base + Vector2(-w * 0.48, -h * 0.76), Vector2(w * 0.96, h * 0.08)), Color(wood.r, wood.g, wood.b, 0.95), true)
+	draw_polygon(
+		PackedVector2Array([
+			base + Vector2(-w * 0.50, -h * 0.76),
+			base + Vector2(w * 0.50, -h * 0.76),
+			base + Vector2(w * 0.44, -h * 0.22),
+			base + Vector2(-w * 0.44, -h * 0.28),
+		]),
+		PackedColorArray([
+			Color(cloth.r, cloth.g, cloth.b, 0.90),
+			Color(cloth.r, cloth.g, cloth.b, 0.90),
+			Color(cloth.r * 0.70, cloth.g * 0.70, cloth.b * 0.70, 0.80),
+			Color(cloth.r * 0.70, cloth.g * 0.70, cloth.b * 0.70, 0.80),
+		])
+	)
+	var leg_color := Color(0.18, 0.13, 0.08, 0.80)
+	draw_line(base + Vector2(-w * 0.46, -h * 0.72), base + Vector2(-w * 0.40, 0.0), leg_color, 2.0)
+	draw_line(base + Vector2(w * 0.46, -h * 0.72), base + Vector2(w * 0.40, 0.0), leg_color, 2.0)
+	draw_polyline(
+		PackedVector2Array([
+			base + Vector2(-w * 0.50, -h * 0.76),
+			base + Vector2(-w * 0.44, -h * 0.28),
+			base + Vector2(w * 0.44, -h * 0.22),
+			base + Vector2(w * 0.50, -h * 0.76),
+		]),
+		Color(0.10, 0.07, 0.04, 0.50), 1.5, true
+	)
+
+
+## 布幡/幌子：细高竹竿 + 横挑 + 垂布。挂得比人高，是"立面装饰"层。
+func _draw_banner_pole(base: Vector2, unit: float, _floor_color: Color, accent: Color) -> void:
+	var pole_h := unit * 1.50
+	var flag_w := unit * 0.40
+	draw_line(base, base + Vector2(0.0, -pole_h), Color(0.24, 0.18, 0.10, 0.70), 2.0)
+	draw_line(
+		base + Vector2(0.0, -pole_h * 0.76),
+		base + Vector2(flag_w * 1.10, -pole_h * 0.76),
+		Color(0.20, 0.15, 0.08, 0.55), 1.6
+	)
+	var flag_x := base.x + unit * 0.04
+	var flag_top := base.y - pole_h * 0.72
+	var flag_bot_l := base.y - pole_h * 0.24
+	var flag_bot_r := base.y - pole_h * 0.18
+	var banner_col := Color(accent.r * 0.44, accent.g * 0.22, accent.b * 0.16, 0.75)
+	draw_polygon(
+		PackedVector2Array([
+			Vector2(flag_x, flag_top),
+			Vector2(flag_x + flag_w, flag_top),
+			Vector2(flag_x + flag_w * 0.86, flag_bot_r),
+			Vector2(flag_x + flag_w * 0.12, flag_bot_l),
+		]),
+		PackedColorArray([
+			Color(banner_col.r, banner_col.g, banner_col.b, banner_col.a),
+			Color(banner_col.r, banner_col.g, banner_col.b, banner_col.a),
+			Color(banner_col.r * 0.60, banner_col.g * 0.60, banner_col.b * 0.60, banner_col.a * 0.80),
+			Color(banner_col.r * 0.60, banner_col.g * 0.60, banner_col.b * 0.60, banner_col.a * 0.80),
+		])
+	)
+	draw_line(Vector2(flag_x, flag_top), Vector2(flag_x + flag_w * 0.12, flag_bot_l), Color(0.10, 0.06, 0.03, 0.45), 1.2)
+	draw_line(Vector2(flag_x + flag_w, flag_top), Vector2(flag_x + flag_w * 0.86, flag_bot_r), Color(0.10, 0.06, 0.03, 0.45), 1.0)
+
+
+## 栓马桩：矮方石柱，桩顶圆鼓。店门口一排，人从桩前走过形成前后遮挡。
+func _draw_hitching_post(base: Vector2, unit: float, _floor_color: Color, _accent: Color) -> void:
+	var w := unit * 0.18
+	var h := unit * 0.90
+	var stone := Color(0.34, 0.32, 0.28)
+	draw_rect(Rect2(base + Vector2(-w * 0.80, 0.0), Vector2(w * 1.60, unit * 0.04)), Color(0.0, 0.0, 0.0, 0.30), true)
+	draw_rect(Rect2(base + Vector2(-w * 0.50, -h), Vector2(w, h)), Color(stone.r, stone.g, stone.b, 0.94), true)
+	_draw_ellipse(base + Vector2(0.0, -h), Vector2(w * 0.72, h * 0.08), Color(0.38, 0.36, 0.32, 0.95))
+	draw_line(base + Vector2(-w * 0.20, -h * 0.86), base + Vector2(-w * 0.14, -h * 0.50), Color(0.16, 0.14, 0.10, 0.60), 1.0)
+	draw_line(base + Vector2(-w * 0.14, -h * 0.50), base + Vector2(-w * 0.20, -h * 0.22), Color(0.16, 0.14, 0.10, 0.50), 0.8)
+	draw_rect(Rect2(base + Vector2(-w * 0.50, -h), Vector2(w, h)), Color(0.10, 0.08, 0.06, 0.55), false, 1.2)
+
+
+## 石墩：矮圆鼓形，废弃压脚石，比水缸小一圈，可三五个一组。
+func _draw_stone_block(base: Vector2, unit: float, _floor_color: Color, _accent: Color) -> void:
+	var w := unit * 0.38
+	var h := unit * 0.34
+	var rock := Color(0.36, 0.34, 0.30)
+	var rock_lit := Color(0.48, 0.46, 0.40)
+	_draw_ellipse(base + Vector2(unit * 0.02, unit * 0.01), Vector2(w * 0.76, unit * 0.07), Color(0.0, 0.0, 0.0, 0.32))
+	_draw_ellipse(base + Vector2(0.0, -h * 0.58), Vector2(w * 0.72, h * 0.76), Color(rock.r, rock.g, rock.b, 0.94))
+	_draw_ellipse(base + Vector2(-w * 0.16, -h * 0.74), Vector2(w * 0.38, h * 0.28), Color(rock_lit.r, rock_lit.g, rock_lit.b, 0.50))
+	draw_arc(base + Vector2(0.0, -h * 0.54), w * 0.48, 0.0, 6.28, 16, Color(0.18, 0.16, 0.12, 0.30), 0.8, true)
+
+
+## 灯笼串：一根横绳串 4 只灯笼，挂在店檐高度。暖红点光，夜里最亮的一层。
+func _draw_lantern_string(base: Vector2, unit: float, _floor_color: Color, accent: Color) -> void:
+	var span := unit * 1.60
+	var rope_y := -unit * 1.30
+	var sag := unit * 0.10
+	draw_line(
+		base + Vector2(-span * 0.5, rope_y),
+		base + Vector2(span * 0.5, rope_y + sag),
+		Color(0.16, 0.12, 0.08, 0.55), 1.2
+	)
+	for i in range(4):
+		var t := (float(i) + 0.5) / 4.0
+		var lx := -span * 0.5 + span * t
+		var ly := rope_y + sag * t
+		var lantern_r := unit * 0.11
+		# 挂绳
+		draw_line(base + Vector2(lx, ly), base + Vector2(lx, ly + lantern_r * 0.7), Color(0.14, 0.10, 0.06, 0.60), 1.0)
+		# 灯身：暖红为主，accent 提亮
+		var body := Color(0.78, 0.22, 0.14, 0.90)
+		_draw_ellipse(base + Vector2(lx, ly + lantern_r * 1.6), Vector2(lantern_r, lantern_r * 0.86), body)
+		# 灯心亮斑
+		_draw_ellipse(base + Vector2(lx - lantern_r * 0.20, ly + lantern_r * 1.45), Vector2(lantern_r * 0.34, lantern_r * 0.30), Color(1.0, 0.86, 0.52, 0.55))
+		# 上下箍
+		draw_line(base + Vector2(lx - lantern_r * 0.42, ly + lantern_r * 0.78), base + Vector2(lx + lantern_r * 0.42, ly + lantern_r * 0.78), Color(0.30, 0.16, 0.08, 0.75), 1.4)
+		draw_line(base + Vector2(lx - lantern_r * 0.30, ly + lantern_r * 2.40), base + Vector2(lx + lantern_r * 0.30, ly + lantern_r * 2.40), Color(0.30, 0.16, 0.08, 0.70), 1.2)
+		# 地面暖光斑（低透明度）
+		_draw_ellipse(base + Vector2(lx, unit * 0.02), Vector2(unit * 0.26, unit * 0.05), Color(accent.r, accent.g * 0.6, accent.b * 0.4, 0.10))
+
 ## 近景压深：越靠近镜头越暗，把视线压回人物身上。
+
 func _draw_near_fade(top_y: float, band: float) -> void:
 	var fade_top := top_y + band * 1.02
 	var bottom_y := world_size.y
