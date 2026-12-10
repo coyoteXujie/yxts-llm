@@ -8,7 +8,9 @@ signal ng_plus_requested()
 
 var title_label: Label
 var body_label: Label
+var body_scroll: ScrollContainer
 var decision_label: Label
+var decision_scroll: ScrollContainer
 var epitaph_label: Label
 var ng_plus_button: Button
 
@@ -20,7 +22,14 @@ func _ready() -> void:
 func show_ending(ending: Dictionary) -> void:
 	title_label.text = str(ending.get("title", "江湖尾声"))
 	body_label.text = str(ending.get("description", "你的江湖故事暂告一段落。"))
-	decision_label.text = _build_decision_echo()
+	# 拼接回溯文本：先用 _build_decision_echo() 生成旧版抉择回溯，再附加新版 recap
+	var recall := _build_decision_echo()
+	var recap: Array = ending.get("recap_lines", [])
+	if not recap.is_empty():
+		if not recall.is_empty():
+			recall += "\n\n"
+		recall += "\n".join(recap)
+	decision_label.text = recall
 	epitaph_label.text = str(ending.get("epitaph", ""))
 	if ng_plus_button != null:
 		# 旧版调用 GameState.has_ng_plus_snapshot()——该方法不存在，结局面板一弹出就 SCRIPT ERROR，
@@ -30,7 +39,7 @@ func show_ending(ending: Dictionary) -> void:
 	GameState.set_mode(GameState.Mode.ENDING)
 
 func _build_decision_echo() -> String:
-	var flags := GameState.game_flags
+	var flags: Dictionary = GameState.game_flags
 	var parts: Array[String] = []
 
 	if flags.has("story_epilogue_mercy") and bool(flags["story_epilogue_mercy"]):
@@ -76,8 +85,9 @@ func _build() -> void:
 	add_child(shade)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(252, 118)
-	panel.size = Vector2(776, 484)
+	# 正文/回溯都改成滚动区后内容变高，面板一并加高（720 高的屏仍留上下边距）
+	panel.position = Vector2(252, 56)
+	panel.size = Vector2(776, 608)
 	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(40, 32, 40, 28)))
 	add_child(panel)
 
@@ -96,19 +106,28 @@ func _build() -> void:
 	box.add_child(divider)
 
 	body_label = Label.new()
-	body_label.custom_minimum_size = Vector2(688, 200)
+	body_label.custom_minimum_size = Vector2(656, 0)
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI_ART.apply_body_label(body_label, 20)
-	box.add_child(body_label)
+	UI_ART.apply_body_label(body_label, 18)
+	# 结局正文已扩到 300 字以上，688x200 的固定 Label 装不下，改成可滚动的正文区
+	body_scroll = ScrollContainer.new()
+	body_scroll.custom_minimum_size = Vector2(688, 196)
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.add_child(body_label)
+	box.add_child(body_scroll)
 
 	decision_label = Label.new()
-	decision_label.custom_minimum_size = Vector2(688, 96)
+	decision_label.custom_minimum_size = Vector2(656, 0)
 	decision_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	decision_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI_ART.apply_body_label(decision_label, 16)
+	UI_ART.apply_body_label(decision_label, 14)
 	decision_label.add_theme_color_override("font_color", Color(0.72, 0.64, 0.52))
-	box.add_child(decision_label)
+	decision_scroll = ScrollContainer.new()
+	decision_scroll.custom_minimum_size = Vector2(688, 96)
+	decision_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	decision_scroll.add_child(decision_label)
+	box.add_child(decision_scroll)
 
 	epitaph_label = Label.new()
 	epitaph_label.custom_minimum_size = Vector2(688, 48)
