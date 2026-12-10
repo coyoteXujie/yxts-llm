@@ -353,40 +353,70 @@ func get_region_story_description(region_id: String) -> String:
 # 3. NPC 关系与好感度系统增强
 # ============================================================
 
+## 25 条江湖传闻（title ≤ 12 字，desc 一到两句），同时是对话面板【风声】的唯一来源。
+const RUMORS: Array[Dictionary] = [
+
+	{"kind": "rumor", "title": "十五年前洛阳大火", "desc": "传说那场火烧了整整一夜，苏家老宅的地基至今发黑。有胆大的孩子进去捡过焦铜钱，出来就说屋里有人哭。", "region": "luoyang", "severity": 4},
+	{"kind": "rumor", "title": "暗影司的蛇形标记", "desc": "近半年长安城各派门口都被人画过一条蛇缠剑的标记。没人承认是谁画的，查也查不到。", "region": "changan", "severity": 3},
+	{"kind": "quest", "title": "八卦门失传卷轴", "desc": "玄机子说门中失了一卷奇门残页，上面的推演术能算人死期。他怀疑是门内有内鬼。", "region": "bagua_sect", "severity": 2},
+	{"kind": "quest", "title": "花间派老妪独白", "desc": "花如玉喝醉后说过一句：苏家旧案不该只查暗影司，朝廷的人也脱不了干系。", "region": "flower_sect", "severity": 3},
+	{"kind": "quest", "title": "红莲教火烧密令", "desc": "烈火截获了一封烧了半截的密信，落款是一只没有瞳孔的眼睛。他认不出字迹，但认得纸——是宫里的御纸。", "region": "honglian_sect", "severity": 3},
+	{"kind": "quest", "title": "那迦派毒圃失窃", "desc": "蛇王养了十年的毒草被人连根刨走。他没报官，只让人传了一句话：偷草的人碰过草，活不过半个月。", "region": "naja_sect", "severity": 2},
+	{"kind": "quest", "title": "太极门论道疑云", "desc": "太极真人闭关三日，出来只说了一句：推手的时候我摸到了另一只手——不是人的。", "region": "taiji_sect", "severity": 3},
+	{"kind": "quest", "title": "雪山派冰窟回音", "desc": "冰魄说雪崩之后，冰窟里多了三声敲击的回音。她让人堵了洞口，谁也不许再进。", "region": "xueshan_sect", "severity": 3},
+	{"kind": "quest", "title": "逍遥宫棋谱残局", "desc": "逍遥子摆下一局残棋，说自己走了三年没解开。谁解开了，他就把逍遥宫的一个秘密说给谁听。", "region": "xiaoyao_sect", "severity": 2},
+	{"kind": "rumor", "title": "平安镇无名尸骨", "desc": "镇东荒地去年挖出一具白骨，颈骨有勒痕，身上穿着二十年前的官服。捕快把案子压下了。", "region": "qinghe", "severity": 3},
+	{"kind": "rumor", "title": "少林寺闭门谢客", "desc": "少林寺上月忽然关了山门，对外只说修缮。但有人看见半夜有马车从侧门进出，车辙很深。", "region": "songshan_peak", "severity": 3},
+	{"kind": "rumor", "title": "临安暗桩交易", "desc": "临安夜市有一个布号，夜里不卖布，只卖消息。一个消息三文钱，真假不保。", "region": "linan", "severity": 2},
+	{"kind": "rumor", "title": "襄阳铁匠铺怪刃", "desc": "襄阳城东的铁匠铺接了一单怪活：打一把没有刃的刀。取货的人蒙着脸，给的钱够铺子吃一年。", "region": "jiangling", "severity": 2},
+	{"kind": "rumor", "title": "成都药市夺方", "desc": "天府药市有人在收一张古丹方，出价高得离谱。平一指说那是失传的「九转化血方」，不该现世。", "region": "chengdu", "severity": 2},
+	{"kind": "rumor", "title": "黄河渡口夜渡", "desc": "黄河渡口的船夫说，每月十五总有人渡河不坐船——踩着水就走过去了。他不敢再看第二眼。", "region": "huanghe_valley", "severity": 3},
+	{"kind": "rumor", "title": "秦岭深处鼓声", "desc": "进秦岭采药的药农说，深夜能听见地底有擂鼓声。有人说那是暗影司的地下分舵，有人说是矿脉，没人敢去验证。", "region": "qinling_deep", "severity": 3},
+	{"kind": "rumor", "title": "武当山论剑旧约", "desc": "武当山每年重阳都有人在旧剑台上放一壶酒。没人知道是放给谁的，但一直有人放。", "region": "wudang_peak", "severity": 2},
+	{"kind": "quest", "title": "西域商人驼铃谜", "desc": "西域商人说沙漠深处有一片废墟，废墟里有一间没门的石室。石室墙上刻着一段话——看得懂的人，能拿到比宝藏更值钱的东西。", "region": "longxi_desert", "severity": 3},
+	{"kind": "quest", "title": "药王谷丹方之争", "desc": "药王谷的丹方被人偷抄了一份，抄的人没抄全，缺了最后一味引子。缺的那味，在临安的药市上被人重金悬赏。", "region": "qinling_deep", "severity": 3},
+	{"kind": "quest", "title": "魔教残部西迁", "desc": "魔教总坛被破之后，残部一路西迁。有人看见他们在陇西的荒漠里扎营，营火摆成了一个字。", "region": "longxi_desert", "severity": 3},
+	{"kind": "rumor", "title": "朝廷密使入蜀", "desc": "一个月前有一队朝廷装束的人进了蜀地，不走官道，专挑山路。巴蜀的老猎人认出其中一个人的靴子是御制的。", "region": "shudao_mtn", "severity": 3},
+	{"kind": "rumor", "title": "峨眉山月下剑影", "desc": "峨眉金顶的僧人说，月圆之夜能看见一道白影在舍身崖边练剑。剑光很冷，不像是人的剑法。", "region": "emei_sacred", "severity": 2},
+	{"kind": "rumor", "title": "太湖湖心岛石阵", "desc": "太湖的渔民说，湖心岛上不知何时多了一圈石阵。石头很新，不像古迹，但岛上从没人去过。", "region": "taihu_lake", "severity": 2},
+	{"kind": "rumor", "title": "华山绝壁刻字", "desc": "华山绝壁上有半片摩崖，字被人凿掉大半，只剩三个字：「断令者」。去年有人想去拓，回来时手抖了半个月。", "region": "huashan_cliff", "severity": 4},
+	{"kind": "rumor", "title": "洞庭湖底铁箱", "desc": "洞庭的渔户说，湖底沉着十几口铁箱，箱盖都朝上，像有人特意摆好等人来捞。三年前打捞过一只，里面只有一件官袍。", "region": "dongting_lake", "severity": 2}
+]
+
+
 func seed_initial_rumors() -> void:
 	if bool(_state.game_flags.get("story_rumors_seeded", false)):
 		return
 	_state.game_flags["story_rumors_seeded"] = true
-	# 24 条江湖传闻，每条挂到具体区域
-	var rumors: Array[Dictionary] = [
-		{"kind": "rumor", "title": "十五年前洛阳大火", "desc": "传说那场火烧了整整一夜，苏家老宅的地基至今发黑。有胆大的孩子进去捡过焦铜钱，出来就说屋里有人哭。", "region": "luoyang", "severity": 4},
-		{"kind": "rumor", "title": "暗影司的蛇形标记", "desc": "近半年长安城各派门口都被人画过一条蛇缠剑的标记。没人承认是谁画的，查也查不到。", "region": "changan", "severity": 3},
-		{"kind": "quest", "title": "八卦门失传卷轴", "desc": "玄机子说门中失了一卷奇门残页，上面的推演术能算人死期。他怀疑是门内有内鬼。", "region": "bagua_sect", "severity": 2},
-		{"kind": "quest", "title": "花间派老妪独白", "desc": "花如玉喝醉后说过一句：苏家旧案不该只查暗影司，朝廷的人也脱不了干系。", "region": "flower_sect", "severity": 3},
-		{"kind": "quest", "title": "红莲教火烧密令", "desc": "烈火截获了一封烧了半截的密信，落款是一只没有瞳孔的眼睛。他认不出字迹，但认得纸——是宫里的御纸。", "region": "honglian_sect", "severity": 3},
-		{"kind": "quest", "title": "那迦派毒圃失窃", "desc": "蛇王养了十年的毒草被人连根刨走。他没报官，只让人传了一句话：偷草的人碰过草，活不过半个月。", "region": "naja_sect", "severity": 2},
-		{"kind": "quest", "title": "太极门论道疑云", "desc": "太极真人闭关三日，出来只说了一句：推手的时候我摸到了另一只手——不是人的。", "region": "taiji_sect", "severity": 3},
-		{"kind": "quest", "title": "雪山派冰窟回音", "desc": "冰魄说雪崩之后，冰窟里多了三声敲击的回音。她让人堵了洞口，谁也不许再进。", "region": "xueshan_sect", "severity": 3},
-		{"kind": "quest", "title": "逍遥宫棋谱残局", "desc": "逍遥子摆下一局残棋，说自己走了三年没解开。谁解开了，他就把逍遥宫的一个秘密说给谁听。", "region": "xiaoyao_sect", "severity": 2},
-		{"kind": "rumor", "title": "平安镇无名尸骨", "desc": "镇东荒地去年挖出一具白骨，颈骨有勒痕，身上穿着二十年前的官服。捕快把案子压下了。", "region": "qinghe", "severity": 3},
-		{"kind": "rumor", "title": "少林寺闭门谢客", "desc": "少林寺上月忽然关了山门，对外只说修缮。但有人看见半夜有马车从侧门进出，车辙很深。", "region": "songshan_peak", "severity": 3},
-		{"kind": "rumor", "title": "临安暗桩交易", "desc": "临安夜市有一个布号，夜里不卖布，只卖消息。一个消息三文钱，真假不保。", "region": "linan", "severity": 2},
-		{"kind": "rumor", "title": "襄阳铁匠铺怪刃", "desc": "襄阳城东的铁匠铺接了一单怪活：打一把没有刃的刀。取货的人蒙着脸，给的钱够铺子吃一年。", "region": "jiangling", "severity": 2},
-		{"kind": "rumor", "title": "成都药市夺方", "desc": "天府药市有人在收一张古丹方，出价高得离谱。平一指说那是失传的「九转化血方」，不该现世。", "region": "chengdu", "severity": 2},
-		{"kind": "rumor", "title": "黄河渡口夜渡", "desc": "黄河渡口的船夫说，每月十五总有人渡河不坐船——踩着水就走过去了。他不敢再看第二眼。", "region": "huanghe_valley", "severity": 3},
-		{"kind": "rumor", "title": "秦岭深处鼓声", "desc": "进秦岭采药的药农说，深夜能听见地底有擂鼓声。有人说那是暗影司的地下分舵，有人说是矿脉，没人敢去验证。", "region": "qinling_deep", "severity": 3},
-		{"kind": "rumor", "title": "武当山论剑旧约", "desc": "武当山每年重阳都有人在旧剑台上放一壶酒。没人知道是放给谁的，但一直有人放。", "region": "wudang_peak", "severity": 2},
-		{"kind": "quest", "title": "西域商人驼铃谜", "desc": "西域商人说沙漠深处有一片废墟，废墟里有一间没门的石室。石室墙上刻着一段话——看得懂的人，能拿到比宝藏更值钱的东西。", "region": "longxi_desert", "severity": 3},
-		{"kind": "quest", "title": "药王谷丹方之争", "desc": "药王谷的丹方被人偷抄了一份，抄的人没抄全，缺了最后一味引子。缺的那味，在临安的药市上被人重金悬赏。", "region": "qinling_deep", "severity": 3},
-		{"kind": "quest", "title": "魔教残部西迁", "desc": "魔教总坛被破之后，残部一路西迁。有人看见他们在陇西的荒漠里扎营，营火摆成了一个字。", "region": "longxi_desert", "severity": 3},
-		{"kind": "rumor", "title": "朝廷密使入蜀", "desc": "一个月前有一队朝廷装束的人进了蜀地，不走官道，专挑山路。巴蜀的老猎人认出其中一个人的靴子是御制的。", "region": "shudao_mtn", "severity": 3},
-		{"kind": "rumor", "title": "峨眉山月下剑影", "desc": "峨眉金顶的僧人说，月圆之夜能看见一道白影在舍身崖边练剑。剑光很冷，不像是人的剑法。", "region": "emei_sacred", "severity": 2},
-		{"kind": "rumor", "title": "太湖湖心岛石阵", "desc": "太湖的渔民说，湖心岛上不知何时多了一圈石阵。石头很新，不像古迹，但岛上从没人去过。", "region": "taihu_lake", "severity": 2},
-		{"kind": "rumor", "title": "华山绝壁刻字", "desc": "华山绝壁上有半片摩崖，字被人凿掉大半，只剩三个字：「断令者」。去年有人想去拓，回来时手抖了半个月。", "region": "huashan_cliff", "severity": 4},
-		{"kind": "rumor", "title": "洞庭湖底铁箱", "desc": "洞庭的渔户说，湖底沉着十几口铁箱，箱盖都朝上，像有人特意摆好等人来捞。三年前打捞过一只，里面只有一件官袍。", "region": "dongting_lake", "severity": 2}
-	]
-	for r in rumors:
-		_state.append_world_event(r["kind"], r["title"], r["desc"], r["region"], r["severity"])
+	for r in RUMORS:
+		_state.append_world_event(str(r["kind"]), str(r["title"]), str(r["desc"]), str(r["region"]), int(r["severity"]))
+
+
+## 一句话街谈（≤24 字），给对话面板的「【风声】」用。
+## 只从 RUMORS 里取：旧版把世界事件的 title+description 原样拼成
+## 「平安镇天色尚明，有人从洛阳城带来消息：初踏江湖，青冥山的轮廓在身后渐渐淡成一笔淡墨。」
+## ——前半是天气闲谈、后半是旁白散文，两个信息源挤在一句里，读起来像故障文本。
+func get_rumor_hint(seed_text: String = "") -> String:
+	if RUMORS.is_empty():
+		return ""
+	var total := RUMORS.size()
+	var idx: int = abs(hash(seed_text)) % total
+	for offset in range(total):
+		var r: Dictionary = RUMORS[(idx + offset) % total]
+		var region_id := str(r.get("region", ""))
+		var region := _rumor_region_name(region_id)
+		var title := str(r.get("title", ""))
+		var text := title if region.is_empty() else "%s：%s" % [region, title]
+		if text.length() <= 24:
+			return text
+	return str(RUMORS[idx].get("title", "")).substr(0, 23)
+
+
+func _rumor_region_name(region_id: String) -> String:
+	if region_id.is_empty():
+		return ""
+	var region: Dictionary = GameData.get_region(region_id)
+	return str(region.get("name", ""))
 
 
 ## 获取 NPC 基于情节和好感度的分支对话
