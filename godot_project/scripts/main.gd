@@ -167,6 +167,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_handle_cancel()
 		get_viewport().set_input_as_handled()
 		return
+	# 叙事/章节卡走的是自己的淡入（不经 PanelManager 的栈），所以 has_open_panel()
+	# 为 false、mode 还可能停在 EXPLORE —— 结果 B/J/M 这些热键能在全屏叙事卡底下
+	# 把面板开出来，两层模态叠死，玩家只能点「继续」才出得来。这里直接挡掉。
+	var narrative_panel: Node = PanelManager.get_panel("narrative")
+	if narrative_panel != null and (narrative_panel as CanvasItem).visible:
+		get_viewport().set_input_as_handled()
+		return
 	if not GameState.can_explore():
 		return
 	var action_panels := {
