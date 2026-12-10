@@ -29,6 +29,12 @@ var out_dir: String = ""
 var _shot_index: int = 0
 
 func _ready() -> void:
+	# Bug 巡览：YCTS_BUG_TOUR=1 时交给 bug_tour.gd 接管，不跑截图巡览
+	if OS.get_environment("YCTS_BUG_TOUR") == "1":
+		var bug_tour_script: Script = load("res://tools/bug_tour.gd")
+		if bug_tour_script != null:
+			add_child(bug_tour_script.new())
+		return
 	out_dir = OS.get_environment("YCTS_SHOTS")
 	if out_dir.is_empty():
 		queue_free()
