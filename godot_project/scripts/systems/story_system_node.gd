@@ -183,12 +183,15 @@ func _show_ending_panel(ending: Dictionary) -> void:
 func _show_chapter_transition(chapter: Dictionary) -> void:
 	var title := str(chapter.get("title", ""))
 	var narrative := str(chapter.get("opening_narrative", ""))
+	# 过渡页副标题取 story_chapters.json 的章节 subtitle（如「铁剑出青冥」），
+	# 旧版面板里写死「江湖又翻过一页」，四章全一样，玩家分不清推进到哪。
+	var subtitle := str(chapter.get("subtitle", ""))
 	if narrative.is_empty():
 		return
 	# 使用叙事面板显示章节过渡（复用 opening_narrative_panel）
 	var narrative_panel: Variant = PanelManager.get_panel("narrative")
 	if narrative_panel != null and narrative_panel.has_method("show_chapter_transition"):
-		narrative_panel.call("show_chapter_transition", title, narrative)
+		narrative_panel.call("show_chapter_transition", title, narrative, subtitle)
 	else:
 		# 没有叙事面板实现时，章节开场叙事也不能丢：标题 toast + 全文落进江湖风声
 		EventBus.emit_toast("━━━ %s ━━━" % title)

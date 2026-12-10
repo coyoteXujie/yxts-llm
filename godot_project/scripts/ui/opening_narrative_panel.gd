@@ -47,7 +47,8 @@ var _saved_paragraphs: Array[Dictionary] = []
 var _saved_index := 0
 var _saved_is_opening := false
 
-const TYPING_INTERVAL := 0.035  # 35ms 每字，适配中文阅读
+# 22ms 每字：35ms 时一屏 200 字要等 7 秒，玩家会以为卡住而狂点（狂点只显示全文，不翻页）。
+const TYPING_INTERVAL := 0.022
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -158,14 +159,17 @@ func _do_chapter_transition(title: String, narrative: String, subtitle: String =
 		var trimmed := str(line).strip_edges()
 		if trimmed.is_empty():
 			continue
-		chunk += trimmed
+		# 逐句拼但保留换行：旧版把所有句子首尾相连成一条 140 字的长串，
+		# 而 WordSmart 换行只在词边界断行，中文没有空格 → 整段被当成一个「超长单词」，
+		# 会横向顶出面板边框（实测字符一直画到屏幕右缘）。
+		chunk += (trimmed + "\n")
 		# 每屏 140 字：正文框 800 宽 × 20 号字约 40 字/行、可放 8 行，
 		# 旧版 90 字一屏会把一段完整的章节开场切成七八屏，读起来像卡带。
 		if chunk.length() >= 140:
-			built.append({"type": "narrative", "text": chunk})
+			built.append({"type": "narrative", "text": chunk.strip_edges()})
 			chunk = ""
-	if not chunk.is_empty():
-		built.append({"type": "narrative", "text": chunk})
+	if not chunk.strip_edges().is_empty():
+		built.append({"type": "narrative", "text": chunk.strip_edges()})
 	paragraphs = built
 	current_index = 0
 	_show_current_paragraph()
@@ -483,7 +487,8 @@ func _build() -> void:
 	# 正文
 	body_label = Label.new()
 	body_label.custom_minimum_size = Vector2(800, 200)
-	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# 中文没有空格，WordSmart 遇到超长串不换行会横向溢出面板；中文按字断行更稳。
+	body_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	UI_ART.apply_body_label(body_label, 20)
@@ -517,7 +522,15 @@ func _panel_style() -> StyleBox:
 	return UI_ART.panel_texture_style(Vector4(40, 28, 40, 28))
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_accept"):
+	if not visible:
+		return
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 		_on_continue()
-	elif visible and event.is_action_pressed("ui_cancel"):
-		_on_continue()
+		return
+	# 鼠标点画面任意处也能翻页：旧版只有底部「继续」按钮响应，
+	# 玩家读完整屏会先点正文区、以为没反应，再去找按钮——10 屏就被这一下一下拖长了。
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			_on_continue()
+			get_viewport().set_input_as_handled()
