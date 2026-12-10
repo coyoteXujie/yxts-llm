@@ -431,15 +431,27 @@ func _refresh_sprite_asset() -> void:
 	var rim_color := _stage_role_color(accent)
 	target_height *= map_scale
 	target_width *= map_scale
-	var factor: float = min(target_height / max(texture_size.y, 1.0), target_width / max(texture_size.x, 1.0))
-	var drawn_size := texture_size * factor
+	# 用「不透明内容」的高度/宽度算缩放，而不是整幅画布：
+	# 立绘留白差别很大，按画布算会让角色大小与落脚点全乱。
+	var content := _sprite_content_rect(texture)
+	var content_h: float = maxf(content.size.y, 1.0)
+	var content_w: float = maxf(content.size.x, 1.0)
+	var factor: float = min(target_height / content_h, target_width / content_w)
+	# 内容中心相对贴图中心的偏移（乘 factor 后是工作区像素），
+	# 用它把角色摆正，再让「内容底边」正好落在脚点 y=0 上。
+	var tex_center: Vector2 = texture_size * 0.5
+	var content_center: Vector2 = content.position + content.size * 0.5
+	var content_bottom: float = content.position.y + content.size.y
+	var foot_offset_y: float = -(content_bottom - tex_center.y) * factor
+	var content_shift_x: float = -(content_center.x - tex_center.x) * factor
+	var drawn_size := content.size * factor
 	sprite_outline_base_scale = Vector2.ONE * factor * 1.016
-	sprite_outline_base_position = Vector2(0, -9 * map_scale + 0.6)
+	sprite_outline_base_position = Vector2(content_shift_x, foot_offset_y + 0.6)
 	sprite_outline_node.scale = sprite_outline_base_scale
 	sprite_outline_node.position = sprite_outline_base_position
 	sprite_outline_node.visible = true
 	sprite_base_scale = Vector2.ONE * factor
-	sprite_base_position = Vector2(0, -9 * map_scale)
+	sprite_base_position = Vector2(content_shift_x, foot_offset_y)
 	sprite_node.scale = sprite_base_scale
 	sprite_node.position = sprite_base_position
 	sprite_node.visible = true
@@ -452,7 +464,7 @@ func _refresh_sprite_asset() -> void:
 	# 立绘头顶，用于把名字牌稳定压在头顶上方
 	sprite_head_offset = sprite_base_position.y - drawn_size.y * 0.5
 	sprite_rim_base_scale = Vector2.ONE * factor * 1.006
-	sprite_rim_base_position = Vector2(0.8 * map_scale, -9.8 * map_scale)
+	sprite_rim_base_position = Vector2(content_shift_x + 0.8 * map_scale, foot_offset_y - 0.8 * map_scale)
 	sprite_rim_node.scale = sprite_rim_base_scale
 	sprite_rim_node.position = sprite_rim_base_position
 	sprite_rim_node.modulate = Color(rim_color.r, rim_color.g, rim_color.b, STAGE_RIM_ALPHA)
@@ -462,6 +474,33 @@ func _refresh_sprite_asset() -> void:
 		name_label.z_index = 8
 		name_label.position = Vector2(-58, sprite_head_offset - 26.0)
 	_update_sprite_motion()
+
+## 立绘贴图里经常有大片透明留白（同 144x168 画布，人物实际只占 60%~95% 高）。
+## 按 texture_size 算缩放，会导致「同样高的两个人，一个顶天立地一个小一圈」，
+## 而且脚底对不齐 —— 玩家看到的就是「人物浮空/大小乱」。这里按真实不透明
+## 包围盒算缩放与落脚点，贴图本身不用改。
+static var _content_rect_cache: Dictionary = {}
+
+func _sprite_content_rect(texture: Texture2D) -> Rect2:
+	var key := texture.resource_path
+	if key.is_empty():
+		key = str(texture.get_instance_id())
+	if _content_rect_cache.has(key):
+		return _content_rect_cache[key]
+	var full := Rect2(Vector2.ZERO, texture.get_size())
+	var image := texture.get_image()
+	if image == null:
+		_content_rect_cache[key] = full
+		return full
+	if image.is_compressed():
+		image.decompress()
+	var used := image.get_used_rect()
+	# 全透明或近乎整幅（get_used_rect 对无 alpha 图返回整幅）都退回整幅
+	if used.size.x < 2 or used.size.y < 2:
+		_content_rect_cache[key] = full
+		return full
+	_content_rect_cache[key] = Rect2(Vector2(used.position), Vector2(used.size))
+	return _content_rect_cache[key]
 
 func _stage_sprite_width_allowance(texture_size: Vector2) -> float:
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
