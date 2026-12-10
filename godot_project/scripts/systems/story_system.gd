@@ -812,14 +812,54 @@ const STORY_CHOICE_DEFINITIONS := [
 ]
 
 const ENDING_DEFINITIONS := [
-	{"id": "ending_justice", "title": "正义结局 · 武林盟主", "description": "你正气凛然，号令群雄。七派共推你为武林盟主，断令旧案在你手中收束，受万人敬仰，江湖恩怨就此翻过新的一页。", "epitaph": "正气长存，盟印在手。"},
-	{"id": "ending_righteous", "title": "正派结局 · 一代大侠", "description": "你侠义心肠，行走江湖多年，名垂青史。七派以礼相待，百姓传颂你的名号，旧案的余烬终成你侠名的一笔注脚。", "epitaph": "侠名远播，青史留痕。"},
-	{"id": "ending_neutral", "title": "中立结局 · 隐士高人", "description": "你不偏不倚，亦正亦邪，最终选择归隐山林。江湖恩怨与你再无干系，你成了传说中那位逍遥自在的隐士高人。", "epitaph": "逍遥物外，不系名利。"},
-	{"id": "ending_dark", "title": "邪派结局 · 魔教教主", "description": "你行事歹毒，威震江湖，终于坐上魔教教主的宝座。七派对你又恨又惧，暗影司残部尽归你手，江湖一时噤声。", "epitaph": "魔焰滔天，教令如山。"},
-	{"id": "ending_evil", "title": "邪恶结局 · 武林公敌", "description": "你罪大恶极，血债累累，七派联手发出追杀令，你成了武林公敌。纵然一时得势，终究难逃群起而攻的结局。", "epitaph": "千夫所指，百死难赎。"},
-	{"id": "ending_court", "title": "朝廷结局 · 鹰犬之途", "description": "你投效朝廷，成了江湖中的暗桩。六扇门的令牌在手，绿林好汉见你色变，七派对你又恨又忌。江湖的规矩，终究让位于庙堂的律令。", "epitaph": "铁令在手，江湖低头。"},
-	{"id": "ending_merchant", "title": "商贾结局 · 富甲一方", "description": "你放下刀剑，操持算盘。商队遍及南北，银号开遍州府，连七派也要向你借银度日。江湖人提起你，先想到的不是武功，而是那间挂着你招牌的天下第一庄。", "epitaph": "银两过手，天下入彀。"},
-	{"id": "ending_grandmaster", "title": "宗师结局 · 开宗立派", "description": "你穷毕生之力参悟武道，所习功法皆臻化境。你开宗立派，广收门徒，自成一脉。后世论及武学源流，皆以你这一代为分水岭，你的拳经剑谱被奉为圭臬。", "epitaph": "一脉开宗，百代师表。"}
+	{
+		"id": "ending_justice",
+		"title": "正义结局 · 武林盟主",
+		"description": "你横刀立于聚贤庄的盟主台上，七派掌门依次拱手致礼。\n\n那些被暗影司抹去的名字——苏家一门、洛阳冤狱的屈死骨、江湖上失踪的散人——在你的追查下终于重见天日。断令公文被你拓印百份，分发各派存档，朝廷再不敢暗设厅堂。\n\n你订下《武林新约》：各派恩怨由盟会调停，不得株连；旧案只追首恶，胁从不问。赵无极将玄铁令交到你手中时只说了一句：「这把椅子，你坐得稳。」\n\n江湖从此多了一个规矩：凡事过了盟主那关，才算过了。",
+		"epitaph": "正气长存，盟印在手。"
+	},
+	{
+		"id": "ending_righteous",
+		"title": "正派结局 · 一代大侠",
+		"description": "你没有坐上盟主那把椅子，但你的名字比盟主传得更远。\n\n从平安镇到长安，从秦岭深谷到陇西荒漠，你管过的每一桩闲事都被人记在心里。药农说你的剑快，但救人更快；西域商队的驼铃匠人说，你替他挡过沙匪，分文不取。\n\n你帮平阿四的医馆筹过药钱，替阎商的商号驱过山贼。捕快巡城时，有人问及旧案，他总说：「那位大侠来过了，案子结了。」\n\n多年以后，江湖游侠提起你，比的不是谁的武功高，而是谁见过你的面——见过你的人，都算是走过运的。",
+		"epitaph": "侠名远播，青史留痕。"
+	},
+	{
+		"id": "ending_neutral",
+		"title": "中立结局 · 隐士高人",
+		"description": "事了之后，你把断令文书放在旧案馆的梁上，拍拍手走了。\n\n江湖上没人知道你去了哪里。有人说在太湖的湖心岛见过一个独坐的人影，面前的残局已摆了三年；也有人说逍遥宫外那棵老梅树下，每年新雪上都有一行脚印——雪停之前就走了。\n\n你没有选边站——既未投效朝廷，也未与七派深交。你虽收了暗影司的旧档，却没有拿去换任何人的利益。那枚断令在你手里捂了许久，最后被你丢进了秦岭深谷的裂缝里。\n\n后来有人在那里建了一座无名祠，供的不是神，是一个连名字都没留下的人。",
+		"epitaph": "逍遥物外，不系名利。"
+	},
+	{
+		"id": "ending_dark",
+		"title": "邪派结局 · 魔教教主",
+		"description": "你坐上魔教总坛的石座时，下面跪着的不再是残部，而是被你打服的七派叛徒和暗影司旧部。\n\n你用断令的末尾几页换来了暗影司的密谍名录——然后一条一条地清算那些不肯归顺的线人。烈火站在你左首，蛇王在右，花如玉为你斟上了第一杯庆功酒。\n\n你挥师向北，连破少林、武当的山门。太极真人闭门不出，冰魄率雪山派弟子投降。七派私下议和你提出的条件：每年纳贡，子弟入教受训。\n\n从此江湖上只剩一个声音——你从石座上往下看的时候，觉得这幅画面恰到好处。",
+		"epitaph": "魔焰滔天，教令如山。"
+	},
+	{
+		"id": "ending_evil",
+		"title": "邪恶结局 · 武林公敌",
+		"description": "你太贪，太狠，不给人留活路。七派忍了你很久，终于忍不下去了。\n\n追捕令传遍南北：洛阳平安镇的何喜贴了你的画像，长安巡捕亲自带队搜捕，连远在陇西的西域商人都收到了密信——「此人面善心黑，见则避之。」\n\n你烧过药王谷的药田，抢过阎商的镖银，把平一指的医馆砸成废墟。你踩了每一条线，越了每一道界，直到江湖上再没有一个肯收留你的人。\n\n最后围剿你的人，是你曾经放过一次的暗影刺客——他回来报恩的方式，是在你被围攻时为你挡了一箭。但这也不够换你一条命了。",
+		"epitaph": "千夫所指，百死难赎。"
+	},
+	{
+		"id": "ending_court",
+		"title": "朝廷结局 · 鹰犬之途",
+		"description": "你接了六扇门的令牌，成了穿官靴的江湖人。\n\n这个位置不算高，但你拿得到别人拿不到的东西——暗影司的完整名单、各派安插在朝中的眼线，以及一份被重新撰写过的断令。朝廷要的不是公道，是要让「暗影司」三个字从所有卷宗里消失。你帮了这个忙。\n\n作为回报，你得到了临安夜市那家布号的经营权——卖消息的摊子，背后站着你。朝中有人想查旧案，得先过了你这一关。七派掌门见你表面客气，背地里牙咬得咯咯响，但没人敢动你。\n\n江湖称你为「铁袖」——袖中有铁令，翻手为云，覆手为雨。",
+		"epitaph": "铁令在手，江湖低头。"
+	},
+	{
+		"id": "ending_merchant",
+		"title": "商贾结局 · 富甲一方",
+		"description": "你把剑卖了，买下了一支商队。\n\n这是你最不江湖的选择，却做得比谁都熟练。你跟着阎商的驼队走了一趟陇西，学会了看风向、认驼印、在漫天风沙里定方向。你在临安收了布号的股，在长安盘了半条街的铺面，在成都药市上买断了三味最紧俏的药材。\n\n朝廷征粮需要你运，七派铸钱需要你的银号过手。你搭的桥，两边都走。烈火和蛇王打架，你给他们同时供货——左手的刀，右手的药，各不耽误。\n\n后来有人在黄河渡口看见你——你换了布衣，蹲在码头边跟船夫分一壶酒，怀里揣着一本新账册。江湖的刀光剑影，与你这账册上的出入相比，不过是一笔小数目。",
+		"epitaph": "银两过手，天下入彀。"
+	},
+	{
+		"id": "ending_grandmaster",
+		"title": "宗师结局 · 开宗立派",
+		"description": "你将毕生所学融会贯通，自创一派。\n\n开派那天来的人不多——逍遥子送了一局残棋做贺礼，太极真人写了「自性为法」四字，冰魄派人搬来一块千年玄冰，说「供在你山门前，镇场子用。」\n\n你收了七个徒弟：三个是江湖散人的孤儿，两个是药王谷送来的学徒，还有一个是西域商人从沙漠里捡回来的孩子，最后一个——是你自己。你把毕生的笔记重新写了一遍，每一条心法都注解得清清楚楚，连断令的重重阴谋也写进了门规的引篇：要让后世知道，这派不是凭空开的，是从一堆旧案灰烬里长出来的。\n\n后世论及武学源流，皆以你这一代为分水岭。你的拳经剑谱被奉为圭臬，而那座山门上的对联，是你自己题的八个字：「见过黑暗，才开此门。」",
+		"epitaph": "一脉开宗，百代师表。"
+	}
 ]
 
 const CONTEXTUAL_DIALOGUES := {
@@ -1207,6 +1247,62 @@ func is_main_story_completed() -> bool:
 
 
 func get_ending() -> Dictionary:
+	var ending: Dictionary = _resolve_ending().duplicate(true)
+	var recap := build_ending_recap()
+	ending["recap"] = "\n\n".join(recap)
+	ending["recap_lines"] = recap
+	return ending
+
+
+## 结局回溯：只用真实存在的旗标/数据，把玩家做过的关键选择写回结局正文。
+## 不编造不存在的旗标——这里出现的每个 key 都能在 STORY_CHOICE_DEFINITIONS 或主线任务完成记录里找到来源。
+func build_ending_recap() -> Array[String]:
+	var parts: Array[String] = []
+	# 显式标类型：_state 是无类型引用，:= 从 Variant 推断会直接编译失败
+	var flags: Dictionary = _state.game_flags
+
+	if bool(flags.get("story_conclave_public", false)):
+		parts.append("【武林夜议】你把断令摊在七派面前，宁可得罪暗处的人，也要让证据见光。")
+	elif bool(flags.get("story_conclave_secret", false)):
+		parts.append("【武林夜议】你把断令压进袖中，独自沿苏家的旧账往深处走。")
+	elif bool(flags.get("story_conclave_betray", false)):
+		parts.append("【武林夜议】你把断令卖给了暗影司——那一夜之后，七派再没人肯与你同桌喝酒。")
+
+	if bool(flags.get("story_epilogue_mercy", false)):
+		parts.append("【旧案清算】你封存旧卷，只清首恶与铁证，给被胁迫的人留了回头路。")
+	elif bool(flags.get("story_epilogue_reckoning", false)):
+		parts.append("【旧案清算】你选择追剿残影，把暗处的钉子一颗一颗拔干净，哪怕翻出旧怨。")
+	elif bool(flags.get("story_epilogue_massacre", false)):
+		parts.append("【旧案清算】你连根拔起，血洗了暗影司的旧堂；案卷清了，人心也凉了。")
+
+	if bool(flags.get("story_court_oath", false)) or bool(flags.get("joined_court", false)):
+		parts.append("【终局投名】你在六扇门递了投名状，从此江湖事按庙堂的规矩办。")
+
+	if bool(flags.get("story_epilogue_walkaway", false)):
+		parts.append("【终局言志】事了拂衣去——盟主位、教主座、六扇门，你一个都没要。")
+
+	if bool(flags.get("story_finale_open", false)):
+		parts.append("【天山之后】你没有把最后一道门封上，留了一个口子给后来人。")
+
+	if bool(flags.get("story_event_c3_heart_of_desert", false)):
+		parts.append("【沙海石室】你读完了废墟石壁上那段话，沙漠从此在你心里留了一块地方。")
+	if bool(flags.get("story_event_c1_blood_moon", false)):
+		parts.append("【血月之夜】你在洛阳的雨里见过血月的影子，从此再没把「巧合」二字当真。")
+
+	var quests_done: int = _state.completed_quests.size()
+	if quests_done >= 75:
+		parts.append("【江湖行迹】你走遍南北，办完了 %d 桩事——这条路上的石头，几乎都被你的脚印压热过。" % quests_done)
+	elif quests_done >= 45:
+		parts.append("【江湖行迹】你一共办完了 %d 桩事，算不上事事周到，但求问心无愧。" % quests_done)
+	elif quests_done >= 20:
+		parts.append("【江湖行迹】你只办完了 %d 桩事，许多人的名字你听过，却没来得及上门。" % quests_done)
+
+	var daode := int(_state.player.get("daode", 0))
+	parts.append("【名望】你最终的名望被江湖称作「%s」（%+d）。" % [get_daode_tier_label(), daode])
+	return parts
+
+
+func _resolve_ending() -> Dictionary:
 	var daode := int(_state.player.get("daode", 0))
 	var money := int(_state.player.get("money", 0))
 	# 判定顺序即「优先级」：只有真正与众不同的路线才该压过道德结局。

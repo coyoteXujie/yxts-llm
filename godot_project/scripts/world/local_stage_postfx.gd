@@ -140,6 +140,8 @@ func _draw_horizontal_gradient(rect: Rect2, left_color: Color, right_color: Colo
 	]), PackedColorArray([left_color, right_color, right_color, left_color]))
 
 func _draw_soft_band(rect: Rect2, color: Color) -> void:
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	var clear := Color(color.r, color.g, color.b, 0.0)
 	draw_polygon(PackedVector2Array([
 		rect.position,
@@ -241,6 +243,8 @@ const REGION_ATMOSPHERE := {
 ## 区域光色签名：只叠低透明度梯度与雾带，不遮挡人物读取。
 func _draw_region_atmosphere(region_id: String, region_type: String, terrain: String, accent: Color) -> void:
 	if not REGION_ATMOSPHERE.has(region_id):
+		return
+	if map_size.x <= 1.0 or map_size.y <= 1.0:
 		return
 	var spec: Dictionary = REGION_ATMOSPHERE[region_id]
 	var sky_top: Color = spec["sky_top"]
