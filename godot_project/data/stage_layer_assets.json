@@ -133,5 +133,285 @@
     "floor": "res://assets/world/stage_layers/qinghe_dnf_floor_v2.png",
     "midground": "res://assets/world/stage_layers/qinghe_dnf_shopfronts_v2.png",
     "foreground": "res://assets/world/stage_layers/qinghe_dnf_foreground_v2.png"
+  },
+  "gongyi": {
+    "floor": "res://assets/world/stage_layers/qinghe_dnf_floor_v2.png",
+    "midground": "res://assets/world/stage_layers/qinghe_dnf_shopfronts_v2.png",
+    "foreground": "res://assets/world/stage_layers/qinghe_dnf_foreground_v2.png"
+  },
+  "yanshi": {
+    "floor": "res://assets/world/stage_layers/qinghe_dnf_floor_v2.png",
+    "midground": "res://assets/world/stage_layers/qinghe_dnf_shopfronts_v2.png",
+    "foreground": "res://assets/world/stage_layers/qinghe_dnf_foreground_v2.png"
+  },
+  "mengjin": {
+    "floor": "res://assets/world/stage_layers/luoshui_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/luoshui_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/luoshui_river_dnf_foreground_v1.png"
+  },
+  "fengxiang": {
+    "floor": "res://assets/world/stage_layers/qinghe_dnf_floor_v2.png",
+    "midground": "res://assets/world/stage_layers/qinghe_dnf_shopfronts_v2.png",
+    "foreground": "res://assets/world/stage_layers/qinghe_dnf_foreground_v2.png"
+  },
+  "xianyang": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "weinan": {
+    "floor": "res://assets/world/stage_layers/changan_dnf_west_market_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/changan_dnf_west_market_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/changan_dnf_west_market_foreground_v1.png"
+  },
+  "lintong": {
+    "floor": "res://assets/world/stage_layers/luoshui_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/luoshui_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/luoshui_river_dnf_foreground_v1.png"
+  },
+  "yuhang": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "jiaxing": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "shaoxing": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "shuangliu": {
+    "floor": "res://assets/world/stage_layers/xindu_field_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/xindu_field_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/xindu_field_dnf_foreground_v1.png"
+  },
+  "xindu": {
+    "floor": "res://assets/world/stage_layers/xindu_field_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/xindu_field_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/xindu_field_dnf_foreground_v1.png"
+  },
+  "wenjiang": {
+    "floor": "res://assets/world/stage_layers/wenjiang_garden_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/wenjiang_garden_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/wenjiang_garden_dnf_foreground_v1.png"
+  },
+  "yiling": {
+    "floor": "res://assets/world/stage_layers/three_gorges_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/three_gorges_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/three_gorges_dnf_foreground_v1.png"
+  },
+  "dangyang": {
+    "floor": "res://assets/world/stage_layers/dangyang_plain_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/dangyang_plain_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/dangyang_plain_dnf_foreground_v1.png"
+  },
+  "songshan_peak": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "huanghe_valley": {
+    "floor": "res://assets/world/stage_layers/luoshui_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/luoshui_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/luoshui_river_dnf_foreground_v1.png"
+  },
+  "taihang_range": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "yanshi_plain": {
+    "floor": "res://assets/world/stage_layers/xindu_field_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/xindu_field_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/xindu_field_dnf_foreground_v1.png"
+  },
+  "mengjin_ford": {
+    "floor": "res://assets/world/stage_layers/luoshui_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/luoshui_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/luoshui_river_dnf_foreground_v1.png"
+  },
+  "yiluo_valley": {
+    "floor": "res://assets/world/stage_layers/minjiang_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/minjiang_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/minjiang_river_dnf_foreground_v1.png"
+  },
+  "zhongtiao_mtn": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "qinling_deep": {
+    "floor": "res://assets/world/stage_layers/shudao_mtn_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/shudao_mtn_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/shudao_mtn_dnf_foreground_v1.png"
+  },
+  "zhongnan_mtn": {
+    "floor": "res://assets/world/stage_layers/shudao_mtn_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/shudao_mtn_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/shudao_mtn_dnf_foreground_v1.png"
+  },
+  "zhongyuan_for": {
+    "floor": "res://assets/world/stage_layers/bashu_bamboo_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/bashu_bamboo_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/bashu_bamboo_dnf_foreground_v1.png"
+  },
+  "weihe_river": {
+    "floor": "res://assets/world/stage_layers/luoshui_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/luoshui_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/luoshui_river_dnf_foreground_v1.png"
+  },
+  "longxi_desert": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "huashan_cliff": {
+    "floor": "res://assets/world/stage_layers/shudao_mtn_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/shudao_mtn_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/shudao_mtn_dnf_foreground_v1.png"
+  },
+  "tongguan_pass": {
+    "floor": "res://assets/world/stage_layers/shudao_mtn_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/shudao_mtn_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/shudao_mtn_dnf_foreground_v1.png"
+  },
+  "lintong_bath": {
+    "floor": "res://assets/world/stage_layers/luoshui_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/luoshui_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/luoshui_river_dnf_foreground_v1.png"
+  },
+  "xianyang_mound": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "jiangnan_marsh": {
+    "floor": "res://assets/world/stage_layers/yunmeng_marsh_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/yunmeng_marsh_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/yunmeng_marsh_dnf_foreground_v1.png"
+  },
+  "wuyi_for": {
+    "floor": "res://assets/world/stage_layers/bashu_bamboo_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/bashu_bamboo_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/bashu_bamboo_dnf_foreground_v1.png"
+  },
+  "dongting_lake": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "qiantang_tide": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "tianmu_mtn": {
+    "floor": "res://assets/world/stage_layers/bashu_bamboo_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/bashu_bamboo_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/bashu_bamboo_dnf_foreground_v1.png"
+  },
+  "taihu_lake": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "huangshan_peak": {
+    "floor": "res://assets/world/stage_layers/bashu_bamboo_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/bashu_bamboo_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/bashu_bamboo_dnf_foreground_v1.png"
+  },
+  "shaoxing_water": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "jiaxing_canal": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "bagua_sect": {
+    "floor": "res://assets/world/stage_layers/flower_sect_dnf_garden_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/flower_sect_dnf_garden_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/flower_sect_dnf_garden_foreground_v1.png"
+  },
+  "honglian_sect": {
+    "floor": "res://assets/world/stage_layers/flower_sect_dnf_garden_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/flower_sect_dnf_garden_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/flower_sect_dnf_garden_foreground_v1.png"
+  },
+  "naja_sect": {
+    "floor": "res://assets/world/stage_layers/wudang_peak_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/wudang_peak_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/wudang_peak_dnf_foreground_v1.png"
+  },
+  "taiji_sect": {
+    "floor": "res://assets/world/stage_layers/wudang_peak_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/wudang_peak_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/wudang_peak_dnf_foreground_v1.png"
+  },
+  "xueshan_sect": {
+    "floor": "res://assets/world/stage_layers/western_plateau_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/western_plateau_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/western_plateau_dnf_foreground_v1.png"
+  },
+  "xiaoyao_sect": {
+    "floor": "res://assets/world/stage_layers/linan_dnf_water_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/linan_dnf_waterfront_v1.png",
+    "foreground": "res://assets/world/stage_layers/linan_dnf_water_foreground_v1.png"
+  },
+  "desert_road": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "longmen_inn": {
+    "floor": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/beiling_mtn_dnf_mountain_foreground_v1.png"
+  },
+  "flame_valley": {
+    "floor": "res://assets/world/stage_layers/shudao_mtn_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/shudao_mtn_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/shudao_mtn_dnf_foreground_v1.png"
+  },
+  "ice_cave": {
+    "floor": "res://assets/world/stage_layers/western_plateau_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/western_plateau_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/western_plateau_dnf_foreground_v1.png"
+  },
+  "mojiao_branch": {
+    "floor": "res://assets/world/stage_layers/flower_sect_dnf_garden_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/flower_sect_dnf_garden_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/flower_sect_dnf_garden_foreground_v1.png"
+  },
+  "mojiao_base": {
+    "floor": "res://assets/world/stage_layers/flower_sect_dnf_garden_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/flower_sect_dnf_garden_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/flower_sect_dnf_garden_foreground_v1.png"
+  },
+  "yaowang_valley": {
+    "floor": "res://assets/world/stage_layers/minjiang_river_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/minjiang_river_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/minjiang_river_dnf_foreground_v1.png"
+  },
+  "painting_world": {
+    "floor": "res://assets/world/stage_layers/flower_sect_dnf_garden_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/flower_sect_dnf_garden_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/flower_sect_dnf_garden_foreground_v1.png"
+  },
+  "tianji_pavilion": {
+    "floor": "res://assets/world/stage_layers/shudao_mtn_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/shudao_mtn_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/shudao_mtn_dnf_foreground_v1.png"
+  },
+  "wanshou_mtn": {
+    "floor": "res://assets/world/stage_layers/bashu_bamboo_dnf_floor_v1.png",
+    "midground": "res://assets/world/stage_layers/bashu_bamboo_dnf_midground_v1.png",
+    "foreground": "res://assets/world/stage_layers/bashu_bamboo_dnf_foreground_v1.png"
   }
 }
