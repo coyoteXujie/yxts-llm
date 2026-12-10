@@ -12,6 +12,7 @@ var resume_button: Button
 var save_button: Button
 var continue_button: Button
 var settings_button: Button
+var music_button: Button
 var save_summary_label: Label
 var can_resume_game := false
 
@@ -105,9 +106,15 @@ func _build() -> void:
 	)
 	box.add_child(save_button)
 
+	music_button = _menu_button("音乐：开启")
+	music_button.pressed.connect(func() -> void:
+		_toggle_music()
+	)
+	box.add_child(music_button)
+
 	settings_button = _menu_button("音效：开启")
 	settings_button.pressed.connect(func() -> void:
-		_toggle_master_audio()
+		_toggle_sfx()
 	)
 	box.add_child(settings_button)
 
@@ -177,9 +184,6 @@ func _menu_button(text: String) -> Button:
 	UI_ART.apply_button(button)
 	return button
 
-func _show_settings_toast() -> void:
-	EventBus.emit_toast("音效已%s" % ("关闭" if _is_master_audio_muted() else "开启"))
-
 func _refresh_action_state() -> void:
 	if resume_button != null:
 		resume_button.visible = can_resume_game
@@ -189,29 +193,45 @@ func _refresh_action_state() -> void:
 		continue_button.disabled = not GameState.has_save()
 		continue_button.text = "读取存档" if can_resume_game else "继续江湖"
 	if settings_button != null:
-		settings_button.text = "音效：%s" % ("关闭" if _is_master_audio_muted() else "开启")
+		settings_button.text = "音效：%s" % ("关闭" if _is_sfx_muted() else "开启")
+	if music_button != null:
+		music_button.text = "音乐：%s" % ("关闭" if _is_music_muted() else "开启")
 	_refresh_save_summary()
 
-func _toggle_master_audio() -> void:
-	# 必须走 AudioManager：它会把 master_muted 写进 settings.cfg。
-	# 之前这里直接 AudioServer.set_bus_mute，AudioManager 的内存标志仍是 false，
-	# 下次启动 _load_settings() 又按 false 把 Master 解静音 —— 玩家听到的
-	# 就是「我明明关掉了，怎么还有声音」。
-	var am: Node = get_node_or_null("/root/AudioManager")
-	if am != null and am.has_method("toggle_master_muted"):
-		am.call("toggle_master_muted")
+## 音乐（BGM + 环境音）与音效（短音频）是两个独立开关。
+## 全部走 AudioManager：它负责同步总线静音、停/恢复长音轨，并把选择写进
+## settings.cfg —— 直接改 AudioServer 的话重启会被设置文件改回来。
+func _audio() -> Node:
+	return get_node_or_null("/root/AudioManager")
+
+func _toggle_music() -> void:
+	var am := _audio()
+	if am != null and am.has_method("toggle_music_muted"):
+		am.call("toggle_music_muted")
+	_refresh_action_state()
+	EventBus.emit_toast("音乐已%s" % ("关闭" if _is_music_muted() else "开启"))
+
+func _toggle_sfx() -> void:
+	var am := _audio()
+	if am != null and am.has_method("toggle_sfx_muted"):
+		am.call("toggle_sfx_muted")
 	else:
 		var bus := _master_bus_index()
-		if bus < 0:
-			return
-		AudioServer.set_bus_mute(bus, not AudioServer.is_bus_mute(bus))
+		if bus >= 0:
+			AudioServer.set_bus_mute(bus, not AudioServer.is_bus_mute(bus))
 	_refresh_action_state()
-	_show_settings_toast()
+	EventBus.emit_toast("音效已%s" % ("关闭" if _is_sfx_muted() else "开启"))
 
-func _is_master_audio_muted() -> bool:
-	var am: Node = get_node_or_null("/root/AudioManager")
-	if am != null and am.has_method("is_master_muted"):
-		return bool(am.call("is_master_muted"))
+func _is_music_muted() -> bool:
+	var am := _audio()
+	if am != null and am.has_method("is_music_muted"):
+		return bool(am.call("is_music_muted"))
+	return false
+
+func _is_sfx_muted() -> bool:
+	var am := _audio()
+	if am != null and am.has_method("is_sfx_muted"):
+		return bool(am.call("is_sfx_muted"))
 	var bus := _master_bus_index()
 	return bus >= 0 and AudioServer.is_bus_mute(bus)
 

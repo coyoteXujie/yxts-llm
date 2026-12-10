@@ -440,17 +440,18 @@ func _exec(step: String) -> void:
 			var amb: AudioStreamPlayer = am.get("_ambient_player")
 			if amb != null and is_instance_valid(amb):
 				print("[AUDIO] ambient playing=", amb.playing, " bus=", amb.bus, " vol=", amb.volume_db)
-	elif step == "mute":
-		# 走主菜单按钮的真实回调，验证「关掉之后重启还在关」这条链路
-		var menu9: Node = null
-		var pnm: Node = Engine.get_singleton("PanelManager") if Engine.has_singleton("PanelManager") else get_node_or_null("/root/PanelManager")
-		if pnm != null and pnm.has_method("get_panel"):
-			menu9 = pnm.call("get_panel", "main_menu")
-		if menu9 != null and menu9.has_method("_toggle_master_audio"):
-			menu9.call("_toggle_master_audio")
+	elif step == "musicmute":
 		var am9: Node = get_node_or_null("/root/AudioManager")
-		print("[MUTE] master_bus=", AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")),
-			" manager_flag=", am9.call("is_master_muted") if am9 != null else "n/a")
+		if am9 != null:
+			am9.call("toggle_music_muted")
+			print("[MUSICMUTE] muted=", am9.call("is_music_muted"),
+				" bgm_bus_mute=", AudioServer.is_bus_mute(AudioServer.get_bus_index("BGM")))
+	elif step == "sfxmute":
+		var am10: Node = get_node_or_null("/root/AudioManager")
+		if am10 != null:
+			am10.call("toggle_sfx_muted")
+			print("[SFXMUTE] muted=", am10.call("is_sfx_muted"),
+				" sfx_bus_mute=", AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")))
 	elif step == "save":
 		# 走 main 的真实存档入口（F5 同一条路），这样 map_context 里才带
 		# map/local_position/region_id —— 直接调 GameState.save_game 会缺这些字段，
