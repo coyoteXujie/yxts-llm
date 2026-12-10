@@ -219,12 +219,16 @@ func fast_travel_to_region(region_id: String, active_map: Node) -> void:
 	var region := GameData.get_region(region_id)
 	if region.is_empty():
 		return
-	if active_map != world_map:
-		map_transition_manager.switch_to_world_map(map_transition_manager.world_return_position)
+	# 先把所有拒绝理由判掉，再切地图。
+	# 原来的顺序是「先切到世界地图 → 再判能不能去」，于是玩家在城里点了一个
+	# 走不了的荒野区域时会被无理由地弹到大地图，只看到一句「荒野区域暂不可快速前往」，
+	# 不知道自己为什么离开了原来的地方。被拒时应该原地不动。
 	var reason := GameState.get_fast_travel_block_reason(region_id)
 	if not reason.is_empty():
 		EventBus.emit_toast(reason)
 		return
+	if active_map != world_map:
+		map_transition_manager.switch_to_world_map(map_transition_manager.world_return_position)
 	var destination: Vector2 = world_map.get_region_entry_position(region_id)
 	if not world_map.is_position_walkable(destination):
 		EventBus.emit_toast("目的地入口暂不可通行")
