@@ -165,10 +165,19 @@ func set_highlight(value: bool) -> void:
 	_refresh_label_visibility()
 	queue_redraw()
 
+## 全局只允许一个人物头上冒话：原来多个 NPC 同时开口，
+## 一条街上会同时挂着两三块气泡，压在主角身上，看着像 UI 坏了。
+static var _ambient_owner: WeakRef = null
+
 func show_ambient_line(line: String, duration: float = 5.2) -> void:
 	line = line.strip_edges()
 	if line.is_empty():
 		return
+	if _ambient_owner != null:
+		var other: Variant = _ambient_owner.get_ref()
+		if other != null and other != self and is_instance_valid(other) and other.has_active_ambient_line():
+			return
+	_ambient_owner = weakref(self)
 	_ensure_ambient_bubble()
 	ambient_label.text = _trim_ambient_line(line)
 	ambient_panel.position = _ambient_bubble_position()
@@ -178,6 +187,8 @@ func show_ambient_line(line: String, duration: float = 5.2) -> void:
 
 func clear_ambient_line() -> void:
 	ambient_timer = 0.0
+	if _ambient_owner != null and _ambient_owner.get_ref() == self:
+		_ambient_owner = null
 	if ambient_panel != null:
 		ambient_panel.hide()
 
