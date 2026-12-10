@@ -1,4 +1,5 @@
 extends Control
+## 结局致谢面板
 class_name EndingCreditsPanel
 
 const FONT_SIZE_TITLE := 38

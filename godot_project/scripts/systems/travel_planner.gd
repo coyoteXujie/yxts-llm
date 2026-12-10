@@ -1,4 +1,5 @@
 extends RefCounted
+## 旅行规划器（路径与日程估算）
 class_name TravelPlanner
 
 const TRAVEL_ROUTE_NEIGHBOR_LIMIT := 8

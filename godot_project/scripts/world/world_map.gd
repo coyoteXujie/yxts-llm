@@ -1,4 +1,5 @@
 extends Node2D
+## 天下舆图绘制与选区交互
 class_name WorldMap
 
 enum Tile {

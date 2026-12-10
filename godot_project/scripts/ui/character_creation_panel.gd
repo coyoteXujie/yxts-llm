@@ -1,4 +1,5 @@
 extends Control
+## 角色创建面板
 class_name CharacterCreationPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")

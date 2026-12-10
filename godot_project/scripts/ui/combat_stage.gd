@@ -1,4 +1,5 @@
 extends Control
+## 战斗舞台（战斗场景绘制与演出）
 class_name CombatStage
 
 const PLAYER_SCRIPT := preload("res://scripts/entities/player.gd")
@@ -1913,6 +1914,8 @@ func _draw_ellipse_ring(center: Vector2, radius: Vector2, color: Color, width: f
 	draw_polyline(points, color, width, true)
 
 func _draw_soft_band(rect: Rect2, color: Color) -> void:
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	var points := PackedVector2Array([
 		rect.position,
 		rect.position + Vector2(rect.size.x, 0.0),
@@ -1923,6 +1926,8 @@ func _draw_soft_band(rect: Rect2, color: Color) -> void:
 	draw_polygon(points, PackedColorArray([clear, clear, color, color]))
 
 func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(32):

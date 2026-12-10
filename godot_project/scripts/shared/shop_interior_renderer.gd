@@ -1,4 +1,5 @@
 extends RefCounted
+## 商铺内景绘制器（墙面/货架/柜台）
 class_name ShopInteriorRenderer
 
 const RICH_SHOP_INTERIOR_ENABLED := true
@@ -27,6 +28,8 @@ const SHOP_INTERIOR_BACKGROUND_NPC_COUNT := 4
 const SHOP_INTERIOR_BACKGROUND_NPC_ALPHA := 0.42
 
 static func _draw_ellipse_poly(canvas: CanvasItem, center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(32):

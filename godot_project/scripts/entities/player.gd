@@ -1,4 +1,5 @@
 extends CharacterBody2D
+## 玩家实体（移动、绘制、属性桥接）
 class_name PlayerActor
 
 const StageVisualProfile = preload("res://scripts/shared/stage_visual_profile.gd")

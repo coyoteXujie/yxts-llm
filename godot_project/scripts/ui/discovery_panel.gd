@@ -1,4 +1,5 @@
 extends Control
+## 发现/探索面板
 class_name DiscoveryPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")

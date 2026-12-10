@@ -1,4 +1,5 @@
 extends RefCounted
+## 地图生成系统（区域布局数据）
 class_name MapGenSystem
 
 enum Tile {

@@ -261,10 +261,15 @@ func _show_current_paragraph() -> void:
 	_chapter_glow.visible = is_marker
 	
 	# 章节卡只放标题，用 460 高的大框会留下一大片空黑，看着像没做完的调试框。
-	# 正文段需要空间，所以两种高度分开设。
+	# 正文段按字数估行数定高：两行的短段落也用 460 高的框，中间一大片空白，
+	# 读起来像「框没画完」而不是「留白」。
 	if _panel_container != null:
-		_panel_container.offset_top = -152.0 if is_marker else -230.0
-		_panel_container.offset_bottom = 152.0 if is_marker else 230.0
+		var half_h := 152.0
+		if not is_marker:
+			var lines := maxi(1, int(ceil(float(text.length()) / 26.0)))
+			half_h = clampf(96.0 + float(lines) * 40.0, 138.0, 230.0)
+		_panel_container.offset_top = -half_h
+		_panel_container.offset_bottom = half_h
 
 	if is_marker:
 		_title_label.text = text

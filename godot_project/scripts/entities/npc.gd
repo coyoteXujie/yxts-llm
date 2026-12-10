@@ -683,6 +683,8 @@ func _update_sprite_motion() -> void:
 	_update_stage_pose_line(phase, wave, stage_motion, lane_offset * 0.55)
 
 func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(24):

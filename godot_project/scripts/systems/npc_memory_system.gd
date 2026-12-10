@@ -1,4 +1,5 @@
 extends RefCounted
+## NPC 记忆系统（交互记忆与好感）
 class_name NpcMemorySystem
 
 var _state: Node

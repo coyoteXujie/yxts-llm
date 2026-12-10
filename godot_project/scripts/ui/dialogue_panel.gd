@@ -1,4 +1,5 @@
 extends Control
+## 对话面板（NPC 对话与剧情交互）
 class_name DialoguePanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")
@@ -290,7 +291,7 @@ func _refresh_next_step() -> void:
 		var story_hint := GameState.get_active_story_quest_hint()
 		if not story_hint.is_empty():
 			lines.append("▶ %s" % story_hint)
-	var story = _story_system()
+	var story: Variant = _story_system()
 	if story != null and story.has_method("get_finale_attention_line"):
 		var finale_line := str(story.get_finale_attention_line())
 		if not finale_line.is_empty() and not _get_merged_story_choices(npc_name).is_empty():
@@ -333,7 +334,7 @@ func _set_next_line() -> void:
 	var story_lines: Array = []
 	var ss_node := GameState.story_system_node_ref
 	if ss_node != null and ss_node.has_method("get_story_system"):
-		var ss = ss_node.get_story_system()
+		var ss: Variant = ss_node.get_story_system()
 		if ss != null and ss.has_method("get_contextual_dialogue_lines"):
 			story_lines = ss.get_contextual_dialogue_lines(npc_name)
 	if story_lines.is_empty():
@@ -342,7 +343,7 @@ func _set_next_line() -> void:
 	var daode_line := ""
 	var choice_ack := ""
 	if ss_node != null and ss_node.has_method("get_story_system"):
-		var ss = ss_node.get_story_system()
+		var ss: Variant = ss_node.get_story_system()
 		if ss != null:
 			if ss.has_method("get_daode_reactive_line"):
 				daode_line = ss.get_daode_reactive_line(npc_data)
@@ -422,7 +423,7 @@ func _sanitize_director_line(raw: String, npc_name: String) -> String:
 	var hint := ""
 	var ss_node := GameState.story_system_node_ref
 	if ss_node != null and ss_node.has_method("get_story_system"):
-		var ss = ss_node.get_story_system()
+		var ss: Variant = ss_node.get_story_system()
 		if ss != null and ss.has_method("get_rumor_hint"):
 			hint = str(ss.get_rumor_hint("%s:%d:%s" % [npc_name, talk_index, GameState.current_region_id]))
 	for raw_line in raw.split("\n"):
@@ -712,7 +713,7 @@ func _choose_story_choice(choice_id: String) -> void:
 	if choice_id.is_empty():
 		return
 	var accepted := GameState.choose_story_branch(choice_id)
-	var story = _story_system()
+	var story: Variant = _story_system()
 	if story != null and not accepted:
 		# 「投效朝廷 / 赶尽杀绝 / 倒戈投敌」只在 StorySystem 里定义
 		accepted = bool(story.choose_story_branch(choice_id))
@@ -739,7 +740,7 @@ func _get_merged_story_choices(npc_name: String) -> Array:
 			continue
 		seen[cid] = true
 		merged.append(choice)
-	var story = _story_system()
+	var story: Variant = _story_system()
 	if story != null:
 		for choice in story.get_available_story_choices(npc_name):
 			var cid := str((choice as Dictionary).get("id", ""))
@@ -754,7 +755,7 @@ func _get_merged_story_choices(npc_name: String) -> Array:
 func _story_system():
 	if GameState == null:
 		return null
-	var node = GameState.get("story_system_node_ref")
+	var node: Variant = GameState.get("story_system_node_ref")
 	if node == null or not node.has_method("get_story_system"):
 		return null
 	return node.get_story_system()

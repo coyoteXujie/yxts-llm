@@ -1,4 +1,5 @@
 extends RefCounted
+## 任务系统（接取/推进/完成判定）
 class_name QuestSystem
 
 var _state: Node

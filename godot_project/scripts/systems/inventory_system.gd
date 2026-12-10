@@ -1,4 +1,5 @@
 extends RefCounted
+## 背包系统（物品增删与堆叠）
 class_name InventorySystem
 
 var _state: Node

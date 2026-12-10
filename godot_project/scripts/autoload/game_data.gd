@@ -1,4 +1,5 @@
 extends Node
+## 静态数据访问层（区域/NPC/物品/任务/贴图加载）
 
 const TILE_SIZE := 48
 const MAP_WIDTH := 96

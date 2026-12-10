@@ -1,4 +1,5 @@
 extends Control
+## HUD 抬头显示（状态条与提示）
 class_name HudView
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")

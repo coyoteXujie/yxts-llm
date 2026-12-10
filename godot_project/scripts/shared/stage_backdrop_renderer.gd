@@ -1,4 +1,5 @@
 extends RefCounted
+## 横版舞台背景绘制器（气氛/远景/地面）
 class_name StageBackdropRenderer
 
 const StageVisualProfile = preload("res://scripts/shared/stage_visual_profile.gd")
@@ -410,6 +411,8 @@ static func _draw_banner(canvas: CanvasItem, x: float, y: float, tile_size: int,
 	]))
 
 static func _draw_vertical_gradient(canvas: CanvasItem, rect: Rect2, top_color: Color, bottom_color: Color) -> void:
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	canvas.draw_polygon(PackedVector2Array([
 		rect.position,
 		rect.position + Vector2(rect.size.x, 0.0),
@@ -418,6 +421,8 @@ static func _draw_vertical_gradient(canvas: CanvasItem, rect: Rect2, top_color: 
 	]), PackedColorArray([top_color, top_color, bottom_color, bottom_color]))
 
 static func _draw_horizontal_gradient(canvas: CanvasItem, rect: Rect2, left_color: Color, right_color: Color) -> void:
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	canvas.draw_polygon(PackedVector2Array([
 		rect.position,
 		rect.position + Vector2(rect.size.x, 0.0),
@@ -426,6 +431,8 @@ static func _draw_horizontal_gradient(canvas: CanvasItem, rect: Rect2, left_colo
 	]), PackedColorArray([left_color, right_color, right_color, left_color]))
 
 static func _draw_ellipse(canvas: CanvasItem, center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(28):

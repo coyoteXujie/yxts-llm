@@ -1,4 +1,5 @@
 extends RefCounted
+## UI 美术工具（纹理/绘制辅助）
 class_name UiArt
 
 const MAIN_MENU_BACKDROP := "res://assets/ui/main_menu_backdrop_v1.png"

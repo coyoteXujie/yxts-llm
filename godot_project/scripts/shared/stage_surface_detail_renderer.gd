@@ -1,4 +1,5 @@
 extends RefCounted
+## 舞台地表细节绘制器（纹理颗粒与光斑）
 class_name StageSurfaceDetailRenderer
 
 const StageVisualProfile = preload("res://scripts/shared/stage_visual_profile.gd")

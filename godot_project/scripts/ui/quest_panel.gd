@@ -1,4 +1,5 @@
 extends Control
+## 任务/江湖日志面板
 class_name QuestPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")
@@ -183,7 +184,7 @@ func _refresh_summary() -> void:
 		hint = "下一步：打开舆图寻找任务标记，或与附近 NPC 交谈。"
 	# 终局阶段：任务日志必须自己说清楚「现在该去找谁落最后一子」，
 	# 否则玩家打完旧案会以为游戏已经结束（旧版结局要靠等级/完成度暗判，玩家完全看不出来）。
-	var story = _story_system()
+	var story: Variant = _story_system()
 	if story != null and story.has_method("get_finale_attention_line"):
 		var finale_line := str(story.get_finale_attention_line())
 		if not finale_line.is_empty():
@@ -208,7 +209,7 @@ func _refresh_summary() -> void:
 func _story_system():
 	if GameState == null:
 		return null
-	var node = GameState.get("story_system_node_ref")
+	var node: Variant = GameState.get("story_system_node_ref")
 	if node == null or not node.has_method("get_story_system"):
 		return null
 	return node.get_story_system()
@@ -410,7 +411,7 @@ func _build_rumor_tab() -> void:
 	# 江湖页是传闻的唯一出口：进页面前补一次种子（幂等，与 StorySystemNode 启动时的注入互为兜底）
 	var ss_node := GameState.story_system_node_ref
 	if ss_node != null and ss_node.has_method("get_story_system"):
-		var story_system = ss_node.get_story_system()
+		var story_system: Variant = ss_node.get_story_system()
 		if story_system != null and story_system.has_method("seed_initial_rumors"):
 			story_system.seed_initial_rumors()
 	var has_content := false

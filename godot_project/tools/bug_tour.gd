@@ -770,6 +770,19 @@ func _test_story_combat() -> void:
 	var main: Node = _main()
 	if main == null:
 		return
+	# 允许用 YCTS_BUG_TOUR_LV=20 指定「按设计等级」重跑章节战，用来区分
+	# 「章节战本身坏了」和「玩家等级不够」两种情况。
+	var lv_env := OS.get_environment("YCTS_BUG_TOUR_LV")
+	if lv_env != "":
+		var lv_set := int(lv_env)
+		GameState.player["level"] = lv_set
+		GameState.player["max_hp"] = 130 + (lv_set - 1) * 30
+		GameState.player["hp"] = int(GameState.player["max_hp"])
+		GameState.player["max_mp"] = 70 + (lv_set - 1) * 12
+		GameState.player["mp"] = int(GameState.player["max_mp"])
+		GameState.player["attack"] = 21 + (lv_set - 1) * 5
+		GameState.player["defense"] = 12 + (lv_set - 1) * 4
+		print("[T12] 按 YCTS_BUG_TOUR_LV=%d 预设玩家属性" % lv_set)
 	var ss: Variant = GameState.story_system_node_ref
 	if ss == null or not is_instance_valid(ss):
 		ss = SystemManager.get_system("story")
@@ -803,19 +816,45 @@ func _test_story_combat() -> void:
 		_check(GameState.mode == GameState.Mode.COMBAT, "T12: 章节战进入 COMBAT (实际 %d)" % GameState.mode)
 		var snap: Dictionary = combat_sys.call("snapshot")
 		print("[T12] 敌人=%s hp=%s" % [str(snap.get("enemy", {}).get("name", "?")), str(snap.get("enemy", {}).get("hp", "?"))])
+		var last_result: Array = []
+		combat_sys.combat_finished.connect(func(res: Dictionary): last_result.append(res), CONNECT_ONE_SHOT)
 		# 打到结束
 		var rounds := 0
 		while bool(combat_sys.get("active")) and rounds < 120:
 			combat_sys.call("player_attack", "normal")
 			await _wait(0.15)
 			rounds += 1
-		print("[T12] 战斗结束 rounds=%d active=%s mode=%d" % [rounds, str(combat_sys.get("active")), GameState.mode])
+		var victory: bool = bool(last_result[0].get("victory", false)) if last_result.size() > 0 else false
+		print("[T12] 战斗结束 rounds=%d active=%s mode=%d victory=%s" % [rounds, str(combat_sys.get("active")), GameState.mode, str(victory)])
 		print("[T12] 战后 player hp=%d/%d lv=%d exp=%d money=%d" % [
 			int(GameState.player.get("hp", 0)), int(GameState.player.get("max_hp", 0)),
 			int(GameState.player.get("level", 1)), int(GameState.player.get("exp", 0)),
 			int(GameState.player.get("money", 0))])
-		if rounds <= 4:
-			warns.append("T12: 章节战 %s 仅 %d 回合结束（boss 800hp vs lv%d 玩家，疑似数值失衡/秒杀）" % [used_id, rounds, int(GameState.player.get("level", 1))])
+		if not victory:
+			# 章节战不是「进不去/卡住」的问题，而是数值门槛问题：用 20 级重打一次，
+			# 确认 boss 在合理等级下确实可胜（否则才是真 bug）。
+			var lv_now := int(GameState.player.get("level", 1))
+			warns.append("T12: lv%d 玩家被 %s 击败（%d 回合），章节事件无等级门槛" % [lv_now, used_id, rounds])
+			GameState.player["level"] = 20
+			GameState.player["max_hp"] = maxi(int(GameState.player.get("max_hp", 100)), 600)
+			GameState.player["hp"] = int(GameState.player["max_hp"])
+			GameState.player["attack"] = maxi(int(GameState.player.get("attack", 10)), 90)
+			GameState.player["defense"] = maxi(int(GameState.player.get("defense", 5)), 60)
+			var ok2: bool = bool(ss.call("trigger_chapter_event", used_id))
+			await _wait(1.2)
+			if ok2 and bool(combat_sys.get("active")):
+				var last2: Array = []
+				combat_sys.combat_finished.connect(func(res: Dictionary): last2.append(res), CONNECT_ONE_SHOT)
+				var r2 := 0
+				while bool(combat_sys.get("active")) and r2 < 200:
+					combat_sys.call("player_attack", "normal")
+					await _wait(0.1)
+					r2 += 1
+				var v2: bool = bool(last2[0].get("victory", false)) if last2.size() > 0 else false
+				print("[T12] 20 级重打: rounds=%d victory=%s mode=%d" % [r2, str(v2), GameState.mode])
+				_check(v2, "T12: 20 级时章节战 %s 可胜（boss 数值合理）" % used_id)
+			else:
+				warns.append("T12: 20 级重打无法再次进入战斗（事件已消费）")
 		_check(not bool(combat_sys.get("active")), "T12: 章节战能打完")
 		_check(GameState.mode == GameState.Mode.EXPLORE or GameState.mode == GameState.Mode.DIALOGUE, "T12: 战斗结束后离开 COMBAT (实际 %d)" % GameState.mode)
 	else:

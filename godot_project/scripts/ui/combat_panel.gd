@@ -1,4 +1,5 @@
 extends Control
+## 战斗面板（战斗 UI 与结果展示）
 class_name CombatPanel
 
 const COMBAT_STAGE_SCRIPT := preload("res://scripts/ui/combat_stage.gd")

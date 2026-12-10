@@ -1,4 +1,5 @@
 extends RefCounted
+## 经济系统（买卖/物价/资产）
 class_name EconomySystem
 
 var _state: Node

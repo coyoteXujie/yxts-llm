@@ -1,4 +1,5 @@
 extends Node2D
+## 局部横版舞台后期光影层（雾/光束/暗角）
 class_name LocalStagePostFx
 
 const LIGHT_SHAFT_COUNT := 6

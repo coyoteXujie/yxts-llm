@@ -1,4 +1,5 @@
 extends Control
+## 小地图画布
 class_name MinimapCanvas
 
 const COL_GOLD := Color(0.96, 0.83, 0.55)

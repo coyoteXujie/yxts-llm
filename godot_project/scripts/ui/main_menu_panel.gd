@@ -1,4 +1,5 @@
 extends Control
+## 主菜单面板
 class_name MainMenuPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")

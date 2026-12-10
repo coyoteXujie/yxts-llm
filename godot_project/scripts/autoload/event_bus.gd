@@ -1,4 +1,5 @@
 extends Node
+## 全局事件总线（系统/UI 间解耦信号）
 
 signal mode_changed(mode: int)
 signal player_changed(player: Dictionary)

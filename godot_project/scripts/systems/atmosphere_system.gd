@@ -1,4 +1,5 @@
 extends RefCounted
+## 氛围系统（天气/时辰/光照驱动）
 class_name AtmosphereSystem
 
 var _state: Node

@@ -1,73 +1,31 @@
 {
   "summary": {
-    "total_files_scanned": 82,
-    "total_issues": 77,
+    "total_files_scanned": 83,
+    "total_issues": 24,
     "errors": 0,
-    "warnings": 70,
+    "warnings": 17,
     "info": 7,
     "fatal": false,
     "passed": false
   },
   "issues": [
     {
-      "file": "scripts/autoload/audio_manager.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/autoload/event_bus.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/autoload/game_data.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/autoload/game_data.gd",
-      "line": 1540,
+      "line": 1541,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
     },
     {
-      "file": "scripts/autoload/game_state.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/autoload/llm_director.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/entities/npc.gd",
-      "line": 321,
+      "line": 332,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_refresh_sprite_asset' 有 145 行 (阈值 100)"
+      "message": "函数 '_refresh_sprite_asset' 有 163 行 (阈值 100)"
     },
     {
       "file": "scripts/entities/player.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/entities/player.gd",
-      "line": 227,
+      "line": 228,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_draw' 有 128 行 (阈值 100)"
@@ -80,69 +38,6 @@
       "message": "函数 '_ready' 有 107 行 (阈值 100)"
     },
     {
-      "file": "scripts/shared/shop_interior_renderer.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/shared/stage_backdrop_renderer.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/shared/stage_surface_detail_renderer.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/shared/stage_visual_profile.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/atmosphere_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/combat_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/cultivation_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/economy_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/fast_travel_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/systems/interaction_manager.gd",
       "line": 46,
       "severity": "info",
@@ -150,85 +45,15 @@
       "message": "函数 'setup_references' 缺少返回类型标注"
     },
     {
-      "file": "scripts/systems/inventory_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/lighting_manager.gd",
-      "line": 104,
-      "severity": "warning",
-      "code": "UNTYPED_PARAM",
-      "message": "函数 'add_occluder' 参数 '1' 缺少类型标注"
-    },
-    {
-      "file": "scripts/systems/lighting_manager.gd",
-      "line": 104,
-      "severity": "warning",
-      "code": "UNTYPED_PARAM",
-      "message": "函数 'add_occluder' 参数 '1' 缺少类型标注"
-    },
-    {
-      "file": "scripts/systems/lighting_manager.gd",
-      "line": 104,
-      "severity": "warning",
-      "code": "UNTYPED_PARAM",
-      "message": "函数 'add_occluder' 参数 '1' 缺少类型标注"
-    },
-    {
-      "file": "scripts/systems/map_gen_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/npc_memory_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/systems/quest_system.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/systems/story_system.gd",
-      "line": 603,
+      "line": 672,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_string_array' 有 288 行 (阈值 100)"
-    },
-    {
-      "file": "scripts/systems/travel_planner.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/atmosphere_layer.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+      "message": "函数 '_string_array' 有 346 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/character_creation_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/character_creation_panel.gd",
-      "line": 43,
+      "line": 44,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build' 有 111 行 (阈值 100)"
@@ -249,164 +74,66 @@
     },
     {
       "file": "scripts/ui/combat_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/combat_panel.gd",
-      "line": 180,
+      "line": 181,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build_top_hud' 有 118 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/combat_panel.gd",
-      "line": 298,
+      "line": 299,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build_bottom_hud' 有 140 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/combat_panel.gd",
-      "line": 663,
+      "line": 666,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build_result_panel' 有 116 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/combat_stage.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/combat_stage.gd",
-      "line": 925,
+      "line": 981,
       "severity": "info",
       "code": "MISSING_RETURN_TYPE",
       "message": "函数 '_update_actor_view' 缺少返回类型标注"
     },
     {
       "file": "scripts/ui/dialogue_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/dialogue_panel.gd",
-      "line": 73,
+      "line": 74,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build' 有 187 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/dialogue_panel.gd",
-      "line": 293,
-      "severity": "warning",
-      "code": "UNTYPED_VARIABLE",
-      "message": "变量 'story' 缺少类型标注"
-    },
-    {
-      "file": "scripts/ui/dialogue_panel.gd",
-      "line": 652,
-      "severity": "warning",
-      "code": "UNTYPED_VARIABLE",
-      "message": "变量 'story' 缺少类型标注"
-    },
-    {
-      "file": "scripts/ui/dialogue_panel.gd",
-      "line": 679,
-      "severity": "warning",
-      "code": "UNTYPED_VARIABLE",
-      "message": "变量 'story' 缺少类型标注"
-    },
-    {
-      "file": "scripts/ui/dialogue_panel.gd",
-      "line": 691,
+      "line": 755,
       "severity": "info",
       "code": "MISSING_RETURN_TYPE",
       "message": "函数 '_story_system' 缺少返回类型标注"
     },
     {
-      "file": "scripts/ui/dialogue_panel.gd",
-      "line": 694,
-      "severity": "warning",
-      "code": "UNTYPED_VARIABLE",
-      "message": "变量 'node' 缺少类型标注"
-    },
-    {
-      "file": "scripts/ui/discovery_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/ending_credits_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/ending_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/hud.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/ink_splash_overlay.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/ui/inventory_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/inventory_panel.gd",
-      "line": 59,
+      "line": 60,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build' 有 158 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/main_menu_panel.gd",
-      "line": 1,
+      "line": 33,
       "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/minimap_canvas.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+      "code": "LONG_FUNCTION",
+      "message": "函数 '_build' 有 103 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/opening_narrative_panel.gd",
-      "line": 317,
+      "line": 341,
       "severity": "warning",
       "code": "LONG_FUNCTION",
-      "message": "函数 '_build' 有 178 行 (阈值 100)"
+      "message": "函数 '_build' 有 185 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/panel_manager.gd",
@@ -417,91 +144,28 @@
     },
     {
       "file": "scripts/ui/quest_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/quest_panel.gd",
-      "line": 42,
+      "line": 47,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build' 有 107 行 (阈值 100)"
     },
     {
       "file": "scripts/ui/quest_panel.gd",
-      "line": 182,
-      "severity": "warning",
-      "code": "UNTYPED_VARIABLE",
-      "message": "变量 'story' 缺少类型标注"
-    },
-    {
-      "file": "scripts/ui/quest_panel.gd",
-      "line": 204,
+      "line": 209,
       "severity": "info",
       "code": "MISSING_RETURN_TYPE",
       "message": "函数 '_story_system' 缺少返回类型标注"
     },
     {
-      "file": "scripts/ui/quest_panel.gd",
-      "line": 207,
-      "severity": "warning",
-      "code": "UNTYPED_VARIABLE",
-      "message": "变量 'node' 缺少类型标注"
-    },
-    {
-      "file": "scripts/ui/region_map_canvas.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/ui/shop_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/shop_panel.gd",
-      "line": 96,
+      "line": 97,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build' 有 183 行 (阈值 100)"
     },
     {
-      "file": "scripts/ui/shop_panel.gd",
-      "line": 348,
-      "severity": "warning",
-      "code": "UNTYPED_VARIABLE",
-      "message": "变量 'card' 缺少类型标注"
-    },
-    {
-      "file": "scripts/ui/ui_art.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/ui_theme.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
       "file": "scripts/ui/world_map_panel.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/ui/world_map_panel.gd",
-      "line": 60,
+      "line": 61,
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 '_build' 有 151 行 (阈值 100)"
@@ -512,116 +176,31 @@
       "severity": "warning",
       "code": "LONG_FUNCTION",
       "message": "函数 'get_stage_scene_profile' 有 140 行 (阈值 100)"
-    },
-    {
-      "file": "scripts/world/local_stage_foreground.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/world/local_stage_postfx.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/world/local_stage_scene.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/world/map_prop.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-    },
-    {
-      "file": "scripts/world/world_map.gd",
-      "line": 1,
-      "severity": "warning",
-      "code": "MISSING_MODULE_COMMENT",
-      "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
     }
   ],
   "by_file": {
-    "scripts/autoload/audio_manager.gd": [
-      {
-        "file": "scripts/autoload/audio_manager.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/autoload/event_bus.gd": [
-      {
-        "file": "scripts/autoload/event_bus.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
     "scripts/autoload/game_data.gd": [
       {
         "file": "scripts/autoload/game_data.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/autoload/game_data.gd",
-        "line": 1540,
+        "line": 1541,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_appearance_preset_key' 有 161 行 (阈值 100)"
       }
     ],
-    "scripts/autoload/game_state.gd": [
-      {
-        "file": "scripts/autoload/game_state.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/autoload/llm_director.gd": [
-      {
-        "file": "scripts/autoload/llm_director.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
     "scripts/entities/npc.gd": [
       {
         "file": "scripts/entities/npc.gd",
-        "line": 321,
+        "line": 332,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_refresh_sprite_asset' 有 145 行 (阈值 100)"
+        "message": "函数 '_refresh_sprite_asset' 有 163 行 (阈值 100)"
       }
     ],
     "scripts/entities/player.gd": [
       {
         "file": "scripts/entities/player.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/entities/player.gd",
-        "line": 227,
+        "line": 228,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_draw' 有 128 行 (阈值 100)"
@@ -636,87 +215,6 @@
         "message": "函数 '_ready' 有 107 行 (阈值 100)"
       }
     ],
-    "scripts/shared/shop_interior_renderer.gd": [
-      {
-        "file": "scripts/shared/shop_interior_renderer.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/shared/stage_backdrop_renderer.gd": [
-      {
-        "file": "scripts/shared/stage_backdrop_renderer.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/shared/stage_surface_detail_renderer.gd": [
-      {
-        "file": "scripts/shared/stage_surface_detail_renderer.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/shared/stage_visual_profile.gd": [
-      {
-        "file": "scripts/shared/stage_visual_profile.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/atmosphere_system.gd": [
-      {
-        "file": "scripts/systems/atmosphere_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/combat_system.gd": [
-      {
-        "file": "scripts/systems/combat_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/cultivation_system.gd": [
-      {
-        "file": "scripts/systems/cultivation_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/economy_system.gd": [
-      {
-        "file": "scripts/systems/economy_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/fast_travel_system.gd": [
-      {
-        "file": "scripts/systems/fast_travel_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
     "scripts/systems/interaction_manager.gd": [
       {
         "file": "scripts/systems/interaction_manager.gd",
@@ -726,103 +224,19 @@
         "message": "函数 'setup_references' 缺少返回类型标注"
       }
     ],
-    "scripts/systems/inventory_system.gd": [
-      {
-        "file": "scripts/systems/inventory_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/lighting_manager.gd": [
-      {
-        "file": "scripts/systems/lighting_manager.gd",
-        "line": 104,
-        "severity": "warning",
-        "code": "UNTYPED_PARAM",
-        "message": "函数 'add_occluder' 参数 '1' 缺少类型标注"
-      },
-      {
-        "file": "scripts/systems/lighting_manager.gd",
-        "line": 104,
-        "severity": "warning",
-        "code": "UNTYPED_PARAM",
-        "message": "函数 'add_occluder' 参数 '1' 缺少类型标注"
-      },
-      {
-        "file": "scripts/systems/lighting_manager.gd",
-        "line": 104,
-        "severity": "warning",
-        "code": "UNTYPED_PARAM",
-        "message": "函数 'add_occluder' 参数 '1' 缺少类型标注"
-      }
-    ],
-    "scripts/systems/map_gen_system.gd": [
-      {
-        "file": "scripts/systems/map_gen_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/npc_memory_system.gd": [
-      {
-        "file": "scripts/systems/npc_memory_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/systems/quest_system.gd": [
-      {
-        "file": "scripts/systems/quest_system.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
     "scripts/systems/story_system.gd": [
       {
         "file": "scripts/systems/story_system.gd",
-        "line": 603,
+        "line": 672,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_string_array' 有 288 行 (阈值 100)"
-      }
-    ],
-    "scripts/systems/travel_planner.gd": [
-      {
-        "file": "scripts/systems/travel_planner.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/atmosphere_layer.gd": [
-      {
-        "file": "scripts/ui/atmosphere_layer.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+        "message": "函数 '_string_array' 有 346 行 (阈值 100)"
       }
     ],
     "scripts/ui/character_creation_panel.gd": [
       {
         "file": "scripts/ui/character_creation_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/character_creation_panel.gd",
-        "line": 43,
+        "line": 44,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build' 有 111 行 (阈值 100)"
@@ -849,28 +263,21 @@
     "scripts/ui/combat_panel.gd": [
       {
         "file": "scripts/ui/combat_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/combat_panel.gd",
-        "line": 180,
+        "line": 181,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build_top_hud' 有 118 行 (阈值 100)"
       },
       {
         "file": "scripts/ui/combat_panel.gd",
-        "line": 298,
+        "line": 299,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build_bottom_hud' 有 140 行 (阈值 100)"
       },
       {
         "file": "scripts/ui/combat_panel.gd",
-        "line": 663,
+        "line": 666,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build_result_panel' 有 116 行 (阈值 100)"
@@ -879,14 +286,7 @@
     "scripts/ui/combat_stage.gd": [
       {
         "file": "scripts/ui/combat_stage.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/combat_stage.gd",
-        "line": 925,
+        "line": 981,
         "severity": "info",
         "code": "MISSING_RETURN_TYPE",
         "message": "函数 '_update_actor_view' 缺少返回类型标注"
@@ -895,110 +295,23 @@
     "scripts/ui/dialogue_panel.gd": [
       {
         "file": "scripts/ui/dialogue_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/dialogue_panel.gd",
-        "line": 73,
+        "line": 74,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build' 有 187 行 (阈值 100)"
       },
       {
         "file": "scripts/ui/dialogue_panel.gd",
-        "line": 293,
-        "severity": "warning",
-        "code": "UNTYPED_VARIABLE",
-        "message": "变量 'story' 缺少类型标注"
-      },
-      {
-        "file": "scripts/ui/dialogue_panel.gd",
-        "line": 652,
-        "severity": "warning",
-        "code": "UNTYPED_VARIABLE",
-        "message": "变量 'story' 缺少类型标注"
-      },
-      {
-        "file": "scripts/ui/dialogue_panel.gd",
-        "line": 679,
-        "severity": "warning",
-        "code": "UNTYPED_VARIABLE",
-        "message": "变量 'story' 缺少类型标注"
-      },
-      {
-        "file": "scripts/ui/dialogue_panel.gd",
-        "line": 691,
+        "line": 755,
         "severity": "info",
         "code": "MISSING_RETURN_TYPE",
         "message": "函数 '_story_system' 缺少返回类型标注"
-      },
-      {
-        "file": "scripts/ui/dialogue_panel.gd",
-        "line": 694,
-        "severity": "warning",
-        "code": "UNTYPED_VARIABLE",
-        "message": "变量 'node' 缺少类型标注"
-      }
-    ],
-    "scripts/ui/discovery_panel.gd": [
-      {
-        "file": "scripts/ui/discovery_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/ending_credits_panel.gd": [
-      {
-        "file": "scripts/ui/ending_credits_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/ending_panel.gd": [
-      {
-        "file": "scripts/ui/ending_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/hud.gd": [
-      {
-        "file": "scripts/ui/hud.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/ink_splash_overlay.gd": [
-      {
-        "file": "scripts/ui/ink_splash_overlay.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
       }
     ],
     "scripts/ui/inventory_panel.gd": [
       {
         "file": "scripts/ui/inventory_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/inventory_panel.gd",
-        "line": 59,
+        "line": 60,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build' 有 158 行 (阈值 100)"
@@ -1007,28 +320,19 @@
     "scripts/ui/main_menu_panel.gd": [
       {
         "file": "scripts/ui/main_menu_panel.gd",
-        "line": 1,
+        "line": 33,
         "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/minimap_canvas.gd": [
-      {
-        "file": "scripts/ui/minimap_canvas.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
+        "code": "LONG_FUNCTION",
+        "message": "函数 '_build' 有 103 行 (阈值 100)"
       }
     ],
     "scripts/ui/opening_narrative_panel.gd": [
       {
         "file": "scripts/ui/opening_narrative_panel.gd",
-        "line": 317,
+        "line": 341,
         "severity": "warning",
         "code": "LONG_FUNCTION",
-        "message": "函数 '_build' 有 178 行 (阈值 100)"
+        "message": "函数 '_build' 有 185 行 (阈值 100)"
       }
     ],
     "scripts/ui/panel_manager.gd": [
@@ -1043,101 +347,32 @@
     "scripts/ui/quest_panel.gd": [
       {
         "file": "scripts/ui/quest_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/quest_panel.gd",
-        "line": 42,
+        "line": 47,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build' 有 107 行 (阈值 100)"
       },
       {
         "file": "scripts/ui/quest_panel.gd",
-        "line": 182,
-        "severity": "warning",
-        "code": "UNTYPED_VARIABLE",
-        "message": "变量 'story' 缺少类型标注"
-      },
-      {
-        "file": "scripts/ui/quest_panel.gd",
-        "line": 204,
+        "line": 209,
         "severity": "info",
         "code": "MISSING_RETURN_TYPE",
         "message": "函数 '_story_system' 缺少返回类型标注"
-      },
-      {
-        "file": "scripts/ui/quest_panel.gd",
-        "line": 207,
-        "severity": "warning",
-        "code": "UNTYPED_VARIABLE",
-        "message": "变量 'node' 缺少类型标注"
-      }
-    ],
-    "scripts/ui/region_map_canvas.gd": [
-      {
-        "file": "scripts/ui/region_map_canvas.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
       }
     ],
     "scripts/ui/shop_panel.gd": [
       {
         "file": "scripts/ui/shop_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/shop_panel.gd",
-        "line": 96,
+        "line": 97,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build' 有 183 行 (阈值 100)"
-      },
-      {
-        "file": "scripts/ui/shop_panel.gd",
-        "line": 348,
-        "severity": "warning",
-        "code": "UNTYPED_VARIABLE",
-        "message": "变量 'card' 缺少类型标注"
-      }
-    ],
-    "scripts/ui/ui_art.gd": [
-      {
-        "file": "scripts/ui/ui_art.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/ui/ui_theme.gd": [
-      {
-        "file": "scripts/ui/ui_theme.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
       }
     ],
     "scripts/ui/world_map_panel.gd": [
       {
         "file": "scripts/ui/world_map_panel.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      },
-      {
-        "file": "scripts/ui/world_map_panel.gd",
-        "line": 60,
+        "line": 61,
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 '_build' 有 151 行 (阈值 100)"
@@ -1150,51 +385,6 @@
         "severity": "warning",
         "code": "LONG_FUNCTION",
         "message": "函数 'get_stage_scene_profile' 有 140 行 (阈值 100)"
-      }
-    ],
-    "scripts/world/local_stage_foreground.gd": [
-      {
-        "file": "scripts/world/local_stage_foreground.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/world/local_stage_postfx.gd": [
-      {
-        "file": "scripts/world/local_stage_postfx.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/world/local_stage_scene.gd": [
-      {
-        "file": "scripts/world/local_stage_scene.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/world/map_prop.gd": [
-      {
-        "file": "scripts/world/map_prop.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
-      }
-    ],
-    "scripts/world/world_map.gd": [
-      {
-        "file": "scripts/world/world_map.gd",
-        "line": 1,
-        "severity": "warning",
-        "code": "MISSING_MODULE_COMMENT",
-        "message": "脚本缺乏模块注释（文件头应有 ## 描述）"
       }
     ]
   }

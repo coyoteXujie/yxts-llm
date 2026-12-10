@@ -622,6 +622,8 @@ func _draw_near_fade(top_y: float, band: float) -> void:
 
 
 func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(28):

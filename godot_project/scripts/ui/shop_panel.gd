@@ -1,4 +1,5 @@
 extends Control
+## 商店面板
 class_name ShopPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")
@@ -345,7 +346,7 @@ func _row_style(selected: bool, hover: bool = false) -> StyleBoxFlat:
 
 func _update_row_styles() -> void:
 	for i in range(_row_cards.size()):
-		var card = _row_cards[i]
+		var card: Variant = _row_cards[i]
 		if card == null or not is_instance_valid(card):
 			continue
 		card.add_theme_stylebox_override("panel", _row_style(i == selected_item_index))

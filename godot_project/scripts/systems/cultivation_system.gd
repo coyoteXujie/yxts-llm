@@ -1,4 +1,5 @@
 extends RefCounted
+## 修炼系统（内功/技能成长）
 class_name CultivationSystem
 
 const INTERNAL_ARTS := {

@@ -1,4 +1,5 @@
 extends Node2D
+## 局部横版舞台前景层（屋檐/遮挡/雾气）
 class_name LocalStageForeground
 
 const TOP_EAVE_COUNT := 9
@@ -610,6 +611,8 @@ func _draw_bottom_vignette(accent: Color) -> void:
 	_draw_soft_rect(Rect2(Vector2.ZERO + Vector2(0.0, y + tile_size * 0.40), Vector2(map_size.x, tile_size * 0.90)), Color(accent.r, accent.g, accent.b, 0.08))
 
 func _draw_soft_rect(rect: Rect2, color: Color) -> void:
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	var clear := Color(color.r, color.g, color.b, 0.0)
 	draw_polygon(PackedVector2Array([
 		rect.position,
@@ -619,6 +622,8 @@ func _draw_soft_rect(rect: Rect2, color: Color) -> void:
 	]), PackedColorArray([clear, clear, color, color]))
 
 func _draw_stage_horizontal_gradient(rect: Rect2, left_color: Color, right_color: Color) -> void:
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	draw_polygon(PackedVector2Array([
 		rect.position,
 		rect.position + Vector2(rect.size.x, 0.0),
@@ -627,6 +632,8 @@ func _draw_stage_horizontal_gradient(rect: Rect2, left_color: Color, right_color
 	]), PackedColorArray([left_color, right_color, right_color, left_color]))
 
 func _draw_ellipse(x: float, y: float, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(28):

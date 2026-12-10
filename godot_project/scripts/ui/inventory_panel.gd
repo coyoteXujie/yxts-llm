@@ -1,4 +1,5 @@
 extends Control
+## 背包面板
 class_name InventoryPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")

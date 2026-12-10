@@ -1,4 +1,5 @@
 extends Node
+## 运行时游戏状态（玩家/区域/任务/剧情旗标）
 
 enum Mode {
 	MENU,

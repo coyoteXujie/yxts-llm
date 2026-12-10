@@ -1,4 +1,5 @@
 extends RefCounted
+## 快速旅行系统（路线与耗时）
 class_name FastTravelSystem
 
 var _state: Node

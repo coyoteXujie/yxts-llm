@@ -1,4 +1,5 @@
 extends RefCounted
+## UI 主题（字体/配色/样式统一）
 class_name UiTheme
 
 const SONGTI_BOLD := "res://assets/fonts/songti_bold.ttf"

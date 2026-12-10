@@ -1,4 +1,5 @@
 extends RefCounted
+## 舞台视觉配置（配色/随机种子工具）
 class_name StageVisualProfile
 
 const STAGE_ACTOR_SCALE := 1.28

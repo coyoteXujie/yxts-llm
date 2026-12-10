@@ -4739,6 +4739,8 @@ func _draw_stage_mist_band(size: Vector2, y: float, color: Color) -> void:
 	]), PackedColorArray([clear, clear, color, color]))
 
 func _draw_ellipse_poly(center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(32):

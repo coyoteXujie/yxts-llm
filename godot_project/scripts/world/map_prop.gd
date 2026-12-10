@@ -1,4 +1,5 @@
 extends Node2D
+## 地图道具绘制（树木/石头/建筑小件）
 class_name MapProp
 
 var kind := ""
@@ -327,6 +328,8 @@ func _draw_shrine() -> void:
 	draw_line(Vector2(-6, -7), Vector2(6, -7), Color(0.74, 0.64, 0.42, 0.24), 1.2)
 
 func _draw_ellipse_poly(center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(28):

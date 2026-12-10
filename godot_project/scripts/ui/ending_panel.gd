@@ -1,4 +1,5 @@
 extends Control
+## 结局面板
 class_name EndingPanel
 
 const UI_ART := preload("res://scripts/ui/ui_art.gd")

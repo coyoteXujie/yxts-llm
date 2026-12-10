@@ -1,4 +1,5 @@
 extends Node2D
+## 局部横版舞台场景装配
 class_name LocalStageScene
 
 const BACKDROP_ALPHA := 0.94

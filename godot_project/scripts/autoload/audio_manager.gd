@@ -1,4 +1,5 @@
 extends Node
+## 音频管理（BGM/音效统一播放与音量控制）
 
 const BUS_MASTER := "Master"
 const BUS_BGM := "BGM"

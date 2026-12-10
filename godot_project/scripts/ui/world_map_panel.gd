@@ -1,4 +1,5 @@
 extends Control
+## 天下舆图面板
 class_name WorldMapPanel
 
 const MAP_CANVAS_SCRIPT := preload("res://scripts/ui/map_canvas_pro.gd")

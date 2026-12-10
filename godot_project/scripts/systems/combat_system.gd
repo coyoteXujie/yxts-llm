@@ -1,4 +1,5 @@
 extends Node
+## 战斗系统（回合结算与数值）
 class_name CombatSystem
 
 signal combat_started(enemy: Dictionary)

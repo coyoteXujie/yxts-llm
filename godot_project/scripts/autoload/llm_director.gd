@@ -1,4 +1,5 @@
 extends Node
+## LLM 叙事导演（NPC 台词与实时文本）
 
 signal npc_line_ready(npc_name: String, line: String)
 signal npc_line_failed(npc_name: String, reason: String)

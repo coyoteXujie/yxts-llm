@@ -250,7 +250,7 @@ func _draw_gradient_bar(canvas: Rect2, y0: float, y1: float, color_top: Color, c
 	if steps < 1:
 		steps = 1
 	var height := y1 - y0
-	if height <= 0.0:
+	if height <= 0.0 or canvas.size.x <= 0.5:
 		return
 	# 用 4 个顶点（矩形）+ 顶点色渐变，一次完成过渡，无接缝
 	var points := PackedVector2Array([
@@ -689,7 +689,7 @@ func _draw_side_vignette(canvas: Rect2, side_width: float, base_alpha: float, fr
 		draw_polygon(points, colors)
 
 func _draw_depth_haze(canvas: Rect2) -> void:
-	if region.is_empty():
+	if region.is_empty() or canvas.size.x <= 0.5 or canvas.size.y <= 0.5:
 		return
 	var theme := _region_theme()
 	# 冷灰青雾带，只在上半部，峰值 <=0.045；横带用顶点色渐变，避免硬边直线。

@@ -1,4 +1,5 @@
 extends Control
+## 区域地图画布
 class_name RegionMapCanvas
 
 signal region_clicked(region_id: String)

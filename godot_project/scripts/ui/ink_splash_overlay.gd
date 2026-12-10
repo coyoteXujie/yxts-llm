@@ -1,4 +1,5 @@
 extends ColorRect
+## 墨点溅射过场 shader 覆盖层
 class_name InkSplashOverlay
 
 signal splash_finished()
