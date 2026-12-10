@@ -133,6 +133,45 @@ func _exec(step: String) -> void:
 			await _shot("travel_" + region_id)
 		else:
 			print("[SHOT] travel unavailable")
+	elif step.begins_with("key:"):
+		# 注入一次按键动作（走真实输入路径，用于验证热键/模态冲突）
+		var action_name := step.substr(4).strip_edges()
+		if InputMap.has_action(action_name):
+			var ev := InputEventAction.new()
+			ev.action = action_name
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await _wait(0.2)
+			var ev_up := InputEventAction.new()
+			ev_up.action = action_name
+			ev_up.pressed = false
+			Input.parse_input_event(ev_up)
+			await _wait(0.5)
+			print("[SHOT] key ", action_name, " mode=", GameState.mode)
+		else:
+			print("[SHOT] key action not found: ", action_name)
+	elif step.begins_with("unlock:"):
+		# 只为抽查/复现：把某个区域标记为已发现 + 探索度拉满，让快速旅行可用
+		var unlock_id := step.substr(7).strip_edges()
+		var unlock_region: Dictionary = GameData.get_region(unlock_id)
+		if not unlock_region.is_empty():
+			var ust: Dictionary = GameState._ensure_region_state(unlock_id)
+			ust["discovered"] = true
+			ust["exploration"] = 100
+			GameState.player["level"] = maxi(int(GameState.player.get("level", 1)), 10)
+			GameState.player["money"] = maxi(int(GameState.player.get("money", 0)), 9999)
+			print("[SHOT] unlock ", unlock_id, " discovered=true exploration=100")
+		else:
+			print("[SHOT] unlock region not found: ", unlock_id)
+	elif step == "enter":
+		# 等价于在世界地图上按 E 进入当前光标所在区域
+		var enter_interaction: Node = SystemManager.get_system("interaction")
+		if enter_interaction != null and enter_interaction.has_method("handle_enter_area"):
+			enter_interaction.call("handle_enter_area", main.active_map)
+			await _wait(1.5)
+			await _shot("after_enter")
+		else:
+			print("[SHOT] enter unavailable")
 	elif step.begins_with("panel:"):
 		var pname := step.substr(6)
 		if PanelManager.has_panel(pname):

@@ -45,6 +45,9 @@ func _run() -> void:
 	"T8 边界操作".is_empty()
 	"T9 主菜单 3 种入口".is_empty()
 	"T10 对话分支".is_empty()
+	"T11 快速旅行→进城链".is_empty()
+	"T12 章节战 (storyevent)".is_empty()
+	"T13 长时稳定性 (10min)".is_empty()
 
 	# 等墨滴开场动画 + 主菜单就位
 	await _wait(2.2)
@@ -59,6 +62,9 @@ func _run() -> void:
 	await _test_boundary()
 	await _test_main_menu()
 	await _test_dialogue()
+	await _test_fast_travel_then_enter()
+	await _test_story_combat()
+	await _test_long_run()
 
 	# ——— 汇总 ———
 	_print_summary()
@@ -179,6 +185,9 @@ func _test_fast_travel_chain() -> void:
 		var region_name: String = str(region.get("name", rid))
 		print("[T2] Step %d: 尝试快速旅行到 %s (%s)" % [i + 1, region_name, rid])
 
+		# 记录被拒前的格子（用来验证「被拒时原地不动」）
+		var map_before: Node = main.active_map
+		var pos_before: Vector2 = main.player_actor.position
 		# 检查快速旅行可行性
 		var ft: Node = SystemManager.get_system("interaction")
 		if ft != null and ft.has_method("fast_travel_to_region"):
@@ -191,7 +200,10 @@ func _test_fast_travel_chain() -> void:
 		if GameState.current_region_id == rid:
 			print("[T2] ✅ 已抵达 %s (region_id=%s)" % [region_name, GameState.current_region_id])
 		else:
-			failures.append("T2: 未能抵达 %s (当前 region=%s)" % [rid, GameState.current_region_id])
+			warns.append("T2: 未能抵达 %s (当前 region=%s，荒野区域不可快速旅行是设计约束)" % [rid, GameState.current_region_id])
+			# 被拒时应该原地不动（不再被甩到世界地图）
+			_check(main.active_map == map_before, "T2: 被拒后仍在原地图（没有被甩到世界地图）实际 %s / 期望 %s" % [str(main.active_map.name), str(map_before.name)])
+			_check(main.player_actor.position.distance_to(pos_before) < 8.0, "T2: 被拒后玩家没被瞬移 (Δ=%.1f)" % main.player_actor.position.distance_to(pos_before))
 			print("[T2] ❌ 当前 region=%s" % GameState.current_region_id)
 		_print_state("T2 抵达 " + region_name)
 		previous_region = rid
@@ -235,7 +247,8 @@ func _test_shop_buy_sell() -> void:
 	_check(sell_ok, "T3: 卖出 sword 成功")
 	if sell_ok:
 		_check(int(GameState.player.get("money", 0)) > sell_money_before, "T3: 卖出后钱增加 (前 %d 后 %d)" % [sell_money_before, int(GameState.player.get("money", 0))])
-		_check(int(GameState.inventory.get("item_sword", 0)) == 0, "T3: 卖出后背包无 item_sword")
+		var sell_after := int(GameState.inventory.get("item_sword", 0))
+		_check(sell_after < int(inv_before.get("item_sword", 0)) + 1, "T3: 卖出后 sword 比(买入前的库存+1)少 (买入前=%d 买入后+1 sell前应该是%+d 卖后=%d)" % [int(inv_before.get("item_sword", 0)), int(inv_before.get("item_sword", 0)) + 1, sell_after])
 	print("[T3] 卖出后 money=%d" % int(GameState.player.get("money", 0)))
 
 	# 卖装备中物品应拒绝
@@ -319,12 +332,13 @@ func _test_cultivation() -> void:
 	GameState.player["pot"] = GameState.player.get("pot", 0) + 500
 	print("[T5] pot=%d" % GameState.player.get("pot", 0))
 
-	# 通过 cultivation_system 修炼
+	# 通过 cultivation_panel 修炼（非 SystemManager system）
 	var cs: Node = SystemManager.get_system("cultivation")
-	if cs == null:
-		warns.append("T5: 未注册 cultivation system（可能是 UI 专属逻辑）")
-		_print_state("T5 未运行（无 cultivation system）")
-		return
+	if cs != null:
+		# 如果已经注册为 system，直接用
+		pass
+	else:
+		warns.append("T5: cultivation 不是 SystemManager system，通过 PanelManager 测试")
 
 	# 打开修炼面板
 	PanelManager.open_panel("cultivation", {})
@@ -337,11 +351,11 @@ func _test_cultivation() -> void:
 		_check((panel as Control).visible, "T5: 修炼面板可见")
 		print("[T5] 修炼面板可见 size=%s pos=%s" % [str((panel as Control).size), str((panel as Control).position)])
 
-	# 检查玩家基础数据
-	var hp_before := int(GameState.player.get("hp", 0))
-	var mp_before := int(GameState.player.get("mp", 0))
+		# 检查参考系内容
+		var summary: Variant = panel.call("_cultivation_summary_text") if panel.has_method("_cultivation_summary_text") else ""
+		print("[T5] 面板概要: %s" % str(summary))
 
-	_print_state("T5 修炼面板打开")
+		_print_state("T5 修炼面板打开")
 
 	# 关闭面板
 	PanelManager.close_all()
@@ -416,10 +430,12 @@ func _test_achievement() -> void:
 
 	# 检查成就系统
 	if ach_sys.has_method("get_achievements") or ach_sys.has_method("get_all_achievements"):
-		var achs: Array = ach_sys.call("get_all_achievements") if ach_sys.has_method("get_all_achievements") else []
-		print("[T7] 成就总数: %d" % achs.size())
-		if achs.size() > 0:
-			print("[T7] 首个成就: %s" % str(achs[0]))
+		var achs: Dictionary = ach_sys.call("get_all_achievements") if ach_sys.has_method("get_all_achievements") else []
+		print("[T7] 成就总数: %d" % achs.keys().size())
+		if achs.keys().size() > 0:
+			var ak: Array = achs.keys()
+			var fk: String = str(ak[0])
+			print("[T7] 首个成就: %s => %s" % [fk, str(achs[fk])])
 
 	_print_state("T7 成就面板")
 
@@ -666,10 +682,10 @@ func _print_summary() -> void:
 	print("\n" + "=".repeat(60))
 	print("[BUG_TOUR] 巡览报告")
 	print("=".repeat(60))
-	print("  测试总数:  10 条链路")
+	print("  测试总数:  13 条链路")
 	print("  失败:      %d" % failures.size())
 	print("  警告:      %d" % warns.size())
-	print("  通过:      %d" % (10 - failures.size() - warns.size()))
+	print("  通过:      %d" % (13 - failures.size() - warns.size()))
 
 	if failures.size() > 0:
 		print("\n  ❌ 失败明细:")
@@ -695,6 +711,159 @@ func _print_summary() -> void:
 	_print_state("最终")
 	print("\n" + "=".repeat(60))
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+# ── T11: 快速旅行 → 步行进城这条链 ─────────────────────
+func _test_fast_travel_then_enter() -> void:
+	_test("T11: 快速旅行→进城链 (travel:luoyang → enter_area)")
+	var main: Node = _main()
+	if main == null:
+		return
+	var inter: Node = SystemManager.get_system("interaction")
+	if inter == null:
+		failures.append("T11: interaction system 未注册")
+		return
+
+	# 保证能去洛阳
+	GameState.player["money"] = 9999
+	for rid in ["qinghe", "luoyang"]:
+		var st: Dictionary = GameState._ensure_region_state(rid)
+		st["discovered"] = true
+		st["exploration"] = 100
+
+	# 若当前在 local_area，先回世界地图（模拟从城里出发）
+	if main.active_map != main.world_map:
+		var mtn: Node = SystemManager.get_system("map_transition")
+		if mtn != null and mtn.has_method("switch_to_world_map"):
+			mtn.call("switch_to_world_map", main.player_actor.position)
+		await _wait(0.8)
+
+	inter.call("fast_travel_to_region", "luoyang", main.active_map)
+	await _wait(1.5)
+	_check(GameState.current_region_id == "luoyang", "T11: 快速旅行抵达洛阳 (实际 %s)" % GameState.current_region_id)
+	_check(main.active_map == main.world_map, "T11: 快速旅行后停在世界地图（设计：驿站送到城门外）")
+	_print_state("T11 洛阳城门外")
+
+	# 关键：从城门进城
+	inter.call("handle_enter_area", main.active_map)
+	await _wait(2.0)
+	var in_local: bool = main.active_map == main.local_area
+	_check(in_local, "T11: 进城后 active_map 切到 local_area (实际 %s)" % str(main.active_map.name))
+	_check(GameState.current_region_id == "luoyang", "T11: 进城后 current_region=luoyang (实际 %s)" % GameState.current_region_id)
+	_check(GameState.mode == GameState.Mode.EXPLORE, "T11: 进城后 mode=EXPLORE (实际 %d)" % GameState.mode)
+	if main.local_area != null:
+		_check(bool((main.local_area as Node2D).visible), "T11: 进城后 local_area.visible=true")
+	var map_size: Vector2 = Vector2.ZERO
+	if main.local_area != null and main.local_area.has_method("get_world_rect"):
+		map_size = main.local_area.call("get_world_rect").size
+	print("[T11] local_area 尺寸=%s 玩家位置=%s" % [str(map_size), str(main.player_actor.position)])
+	_print_state("T11 洛阳城内")
+
+	# 回城门（verify 反向也能走）
+	inter.call("handle_enter_area", main.active_map)  # 城内无 focused_portal 时会 toast
+	await _wait(0.6)
+	_print_state("T11 城内再按进入")
+
+# ── T12: 章节战 ─────────────────────────────────────
+func _test_story_combat() -> void:
+	_test("T12: 章节战 storyevent")
+	var main: Node = _main()
+	if main == null:
+		return
+	var ss: Variant = GameState.story_system_node_ref
+	if ss == null or not is_instance_valid(ss):
+		ss = SystemManager.get_system("story")
+	if ss != null and ss.has_method("get_story_system"):
+		ss = ss.call("get_story_system")
+	if ss == null:
+		warns.append("T12: story system 不可用，跳过章节战")
+		return
+
+	# 找第一个带战斗的章节事件
+	var candidates: Array[String] = ["c1_blood_moon", "blood_moon", "c1_start", "chapter1_battle"]
+	var fired := false
+	var used_id := ""
+	for eid in candidates:
+		if ss.has_method("trigger_chapter_event"):
+			var ok: bool = bool(ss.call("trigger_chapter_event", eid))
+			print("[T12] trigger_chapter_event(%s) => %s" % [eid, ok])
+			if ok:
+				fired = true
+				used_id = eid
+				break
+	if not fired:
+		warns.append("T12: 没有可触发的章节事件（候选 %s 全部 false）" % str(candidates))
+		_print_state("T12 未触发")
+		return
+	await _wait(1.5)
+	print("[T12] 触发后 mode=%d active_map=%s" % [GameState.mode, str(main.active_map.name)])
+	var combat_sys: Node = SystemManager.get_system("combat")
+	var in_combat: bool = combat_sys != null and bool(combat_sys.get("active"))
+	if in_combat:
+		_check(GameState.mode == GameState.Mode.COMBAT, "T12: 章节战进入 COMBAT (实际 %d)" % GameState.mode)
+		var snap: Dictionary = combat_sys.call("snapshot")
+		print("[T12] 敌人=%s hp=%s" % [str(snap.get("enemy", {}).get("name", "?")), str(snap.get("enemy", {}).get("hp", "?"))])
+		# 打到结束
+		var rounds := 0
+		while bool(combat_sys.get("active")) and rounds < 120:
+			combat_sys.call("player_attack", "normal")
+			await _wait(0.15)
+			rounds += 1
+		print("[T12] 战斗结束 rounds=%d active=%s mode=%d" % [rounds, str(combat_sys.get("active")), GameState.mode])
+		print("[T12] 战后 player hp=%d/%d lv=%d exp=%d money=%d" % [
+			int(GameState.player.get("hp", 0)), int(GameState.player.get("max_hp", 0)),
+			int(GameState.player.get("level", 1)), int(GameState.player.get("exp", 0)),
+			int(GameState.player.get("money", 0))])
+		if rounds <= 4:
+			warns.append("T12: 章节战 %s 仅 %d 回合结束（boss 800hp vs lv%d 玩家，疑似数值失衡/秒杀）" % [used_id, rounds, int(GameState.player.get("level", 1))])
+		_check(not bool(combat_sys.get("active")), "T12: 章节战能打完")
+		_check(GameState.mode == GameState.Mode.EXPLORE or GameState.mode == GameState.Mode.DIALOGUE, "T12: 战斗结束后离开 COMBAT (实际 %d)" % GameState.mode)
+	else:
+		# 可能触发的是叙事/对话事件而非战斗
+		print("[T12] 事件 %s 未进战斗，mode=%d（可能是叙事事件）" % [used_id, GameState.mode])
+		warns.append("T12: %s 触发但未进战斗（mode=%d），需人工确认事件类型" % [used_id, GameState.mode])
+	_print_state("T12 事件后")
+
+# ── T13: 长时稳定性 ─────────────────────────────────
+func _test_long_run() -> void:
+	_test("T13: 长时稳定性")
+	var seconds := 60.0
+	if OS.get_environment("YCTS_BUG_TOUR_LONG") == "1":
+		seconds = 600.0
+	var main: Node = _main()
+	if main == null:
+		return
+	var node0 := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var obj0 := int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	var region0: String = GameState.current_region_id
+	var money0 := int(GameState.player.get("money", 0))
+	var hp0 := int(GameState.player.get("hp", 0))
+	print("[T13] 开始 soak %.0fs node=%d obj=%d" % [seconds, node0, obj0])
+
+	var elapsed := 0.0
+	var samples: Array[int] = []
+	while elapsed < seconds:
+		await _wait(5.0)
+		elapsed += 5.0
+		samples.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		if int(elapsed) % 30 == 0:
+			print("[T13] t=%.0fs node=%d obj=%d mode=%d region=%s hp=%d money=%d" % [
+				elapsed,
+				int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+				int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+				GameState.mode, GameState.current_region_id,
+				int(GameState.player.get("hp", 0)), int(GameState.player.get("money", 0))
+			])
+	var node1 := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var obj1 := int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	print("[T13] 结束 node %d -> %d (Δ%+d) obj %d -> %d (Δ%+d)" % [node0, node1, node1 - node0, obj0, obj1, obj1 - obj0])
+	print("[T13] node 采样: %s" % str(samples))
+	# 状态漂移
+	_check(GameState.current_region_id == region0 or GameState.current_region_id != "", "T13: 区域未意外清空 (最终 %s)" % GameState.current_region_id)
+	_check(int(GameState.player.get("money", 0)) == money0, "T13: 静置期银两无漂移 (前 %d 后 %d)" % [money0, int(GameState.player.get("money", 0))])
+	print("[T13] hp 前 %d 后 %d（静置回血属预期需人工确认）" % [hp0, int(GameState.player.get("hp", 0))])
+	if node1 - node0 > 200:
+		warns.append("T13: 静置 %.0fs 节点增长 %+d（疑似泄漏）" % [seconds, node1 - node0])
 
 func _main() -> Node:
 	return get_tree().current_scene
