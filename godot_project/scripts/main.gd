@@ -212,8 +212,20 @@ func _handle_cancel() -> void:
 			PanelManager.open_panel("main_menu", {"show_saved": false})
 	elif GameState.mode == GameState.Mode.EXPLORE:
 		PanelManager.open_panel("main_menu", {"show_saved": true})
+	elif GameState.mode == GameState.Mode.DIALOGUE:
+		# 对话面板不走 PanelManager.open_panel（interaction 直接调 dialogue.show_npc），
+		# 所以它不在面板栈里 —— close_top_panel() 什么都关不掉，模式永远停在 DIALOGUE：
+		# HUD 隐藏、B/J/M/Esc 全部失效，玩家跟第一个人说完话就卡死。这里直接关对话。
+		var dialogue_panel: Node = PanelManager.get_panel("dialogue")
+		if dialogue_panel != null and dialogue_panel.has_method("close_panel"):
+			dialogue_panel.call("close_panel")
+		elif not PanelManager.has_open_panel():
+			GameState.set_mode(GameState.Mode.EXPLORE)
 	else:
 		PanelManager.close_top_panel()
+		# 兜底：面板栈空但模式仍是阻塞态（例如面板自己 hide 了没改模式），把控制权还给玩家
+		if not PanelManager.has_open_panel() and not GameState.can_explore():
+			GameState.set_mode(GameState.Mode.EXPLORE)
 
 func _start_new_game(config: Dictionary) -> void:
 	game_started = true
