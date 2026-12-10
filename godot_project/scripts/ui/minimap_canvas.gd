@@ -9,6 +9,16 @@ const COL_INK := Color(0.086, 0.092, 0.075, 0.96)
 const COL_SKY := Color(0.58, 0.78, 0.96)
 
 var marker_target: Texture2D
+# 当前所在地图节点（世界图 / 城镇 / 商铺内景），由 HUD 推过来。
+# 站在街上时小地图不该继续画整张天下舆图 —— 那颗点会缩成米粒，
+# 玩家根本读不出「我在哪条街、谁在我旁边」。
+var active_map: Node = null
+var player_node: Node2D = null
+
+func set_active_map(map: Node, player: Node2D = null) -> void:
+	active_map = map
+	player_node = player
+	queue_redraw()
 var redraw_timer := 0.0
 var pulse_time := 0.0
 
@@ -53,6 +63,11 @@ func _draw() -> void:
 	# ── 地图区域 ──────────────────────────────
 	var map_rect := _fit_map_rect(Rect2(Vector2(0, header_h + 4), Vector2(size.x, size.y - header_h - legend_h - 6)))
 	draw_rect(map_rect, COL_INK, true)
+	if _local_view_available():
+		_draw_local_view(map_rect, font)
+		_draw_compass(map_rect)
+		draw_rect(map_rect, Color(0.46, 0.40, 0.26, 0.55), false, 1.0)
+		return
 	_draw_grid(map_rect)
 
 	for region in GameData.get_regions():
@@ -266,3 +281,88 @@ func _region_color(region_type: String, danger: int) -> Color:
 			if danger >= 2:
 				return Color(0.42, 0.58, 0.34)
 			return Color(0.34, 0.54, 0.34)
+
+# ── 局部视图：把脚下这条街画进小地图 ────────────────
+func _local_view_available() -> bool:
+	if active_map == null or not is_instance_valid(active_map):
+		return false
+	if not active_map.has_method("get_world_rect"):
+		return false
+	return str(active_map.get("current_mode")) != "world"
+
+func _draw_local_view(rect: Rect2, font: Font) -> void:
+	var world: Rect2 = active_map.call("get_world_rect")
+	if world.size.x <= 1.0 or world.size.y <= 1.0:
+		return
+	var scale: float = minf(rect.size.x / world.size.x, rect.size.y / world.size.y)
+	var drawn := world.size * scale
+	var origin: Vector2 = rect.position + (rect.size - drawn) * 0.5
+	var to_rect := func(world_pos: Vector2) -> Vector2:
+		return origin + (world_pos - world.position) * scale
+
+	# 天空：薄薄一层冷灰，否则近黑的屋顶贴在近黑的底上完全看不出来
+	draw_rect(Rect2(origin, Vector2(drawn.x, drawn.y * 0.58)), Color(0.16, 0.18, 0.20, 1.0), true)
+
+	# 地面带：舞台的下半部分是可行走的街面，上半是建筑。
+	var ground_top: float = origin.y + drawn.y * 0.56
+	draw_rect(Rect2(Vector2(origin.x, ground_top), Vector2(drawn.x, origin.y + drawn.y - ground_top)),
+		Color(0.16, 0.14, 0.11, 0.95), true)
+	# 街道中轴亮带（能走的区域）
+	draw_rect(Rect2(Vector2(origin.x, ground_top + drawn.y * 0.16), Vector2(drawn.x, drawn.y * 0.20)),
+		Color(0.34, 0.29, 0.20, 0.55), true)
+	# 屋顶剪影：一条街两边的房檐，用梯形顶压出「镇子」的读感。
+	# （之前画成等宽方块，读起来像表格，不像街。）
+	var roof_count := 7
+	for i in range(roof_count):
+		var bw: float = drawn.x / float(roof_count) * 0.92
+		var bx: float = origin.x + float(i) * (drawn.x / float(roof_count)) + 1.5
+		var bh: float = drawn.y * (0.16 + 0.05 * float(i % 3))
+		var top := ground_top - bh
+		draw_rect(Rect2(Vector2(bx, top + bh * 0.28), Vector2(bw, bh * 0.72)), Color(0.062, 0.056, 0.048, 0.98), true)
+		var eave := PackedVector2Array([
+			Vector2(bx - bw * 0.06, top + bh * 0.30),
+			Vector2(bx + bw * 0.5, top),
+			Vector2(bx + bw * 1.06, top + bh * 0.30),
+		])
+		draw_colored_polygon(eave, Color(0.048, 0.044, 0.038, 1.0))
+		draw_polyline(PackedVector2Array([eave[0], eave[1], eave[2]]), Color(0.62, 0.50, 0.28, 0.42), 1.0, true)
+
+	# NPC / 敌人 / 任务目标
+	# 玩家坐标必须换算到 active_map 的局部空间，才能和 NPC 的 position 对齐
+	# （GameState.player_position 是世界空间的，直接画会偏上去一截）。
+	var player_pos := GameState.player_position
+	if player_node != null and is_instance_valid(player_node) and active_map is Node2D:
+		player_pos = (active_map as Node2D).to_local(player_node.global_position)
+	for child in active_map.get_children():
+		if not (child is Node2D):
+			continue
+		var data: Variant = child.get("data")
+		if not (data is Dictionary) or (data as Dictionary).is_empty():
+			continue
+		var npc_name := str((data as Dictionary).get("name", ""))
+		if npc_name.is_empty():
+			continue
+		if not (child as CanvasItem).visible:
+			continue
+		var pos: Vector2 = (child as Node2D).position
+		if not world.has_point(pos):
+			continue
+		var rp: Vector2 = to_rect.call(pos)
+		var npc_type := str((data as Dictionary).get("npc_type", ""))
+		var is_foe := npc_type in ["bandit", "thug", "enemy", "boss", "assassin"]
+		var has_quest := bool((data as Dictionary).get("has_quests", false))
+		var col := Color(0.72, 0.70, 0.62, 0.85)
+		if is_foe:
+			col = Color(0.86, 0.34, 0.28, 0.95)
+		elif has_quest:
+			col = Color(0.96, 0.82, 0.42, 0.95)
+		draw_circle(rp, 2.4 if not has_quest else 3.0, col)
+
+	# 玩家：金色脉冲
+	if world.has_point(player_pos):
+		var pp: Vector2 = to_rect.call(player_pos)
+		var t: float = fmod(pulse_time, 1.4) / 1.4
+		draw_arc(pp, 3.0 + t * 6.0, 0.0, TAU, 18, Color(0.96, 0.84, 0.45, 0.55 * (1.0 - t)), 1.2, true)
+		draw_circle(pp, 3.2, Color(0.99, 0.90, 0.62))
+
+	draw_string(font, Vector2(rect.position.x + 4, rect.position.y + 11), "所在街区", HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8, 10, Color(0.72, 0.66, 0.50, 0.75))

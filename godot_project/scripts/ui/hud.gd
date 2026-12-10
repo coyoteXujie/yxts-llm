@@ -57,6 +57,15 @@ var toast_panel: PanelContainer
 var toast_label: Label
 var minimap
 var minimap_panel: PanelContainer
+# 当前所在地图（世界图 / 城镇 / 商铺内景）。小地图靠它决定画「天下舆图」还是「脚下这条街」。
+var active_map: Node = null
+var active_player: Node2D = null
+
+func set_active_map(map: Node, player: Node2D = null) -> void:
+	active_map = map
+	active_player = player
+	if minimap != null and minimap.has_method("set_active_map"):
+		minimap.call("set_active_map", active_map, active_player)
 var region_banner_panel: PanelContainer
 var region_banner_label: Label
 var region_title_panel
@@ -304,6 +313,8 @@ func _build_minimap() -> void:
 	minimap = MINIMAP_SCRIPT.new()
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	minimap_panel.add_child(minimap)
+	if minimap.has_method("set_active_map"):
+		minimap.call("set_active_map", active_map, active_player)
 
 # ── 底部操作提示条 ───────────────────────────────────────
 func _build_prompt() -> void:

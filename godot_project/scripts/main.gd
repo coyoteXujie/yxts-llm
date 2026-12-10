@@ -401,6 +401,7 @@ func _on_map_transition_completed() -> void:
 	_update_camera_limits()
 	_wire_interaction_references()
 	_refresh_hud_visibility()
+	_push_active_map_to_hud()
 
 ## 为 InteractionManager 注入运行时节点引用（唯一入口，避免参数个数不一致）
 func _wire_interaction_references() -> void:
@@ -463,6 +464,11 @@ func _wire_combat_panel() -> void:
 		return
 	if combat_panel.has_method("set_combat_system"):
 		combat_panel.call("set_combat_system", combat_sys)
+
+func _push_active_map_to_hud() -> void:
+	var hud_node: Node = _hud_node()
+	if hud_node != null and hud_node.has_method("set_active_map"):
+		hud_node.call("set_active_map", active_map, player_actor)
 
 func _update_current_region() -> void:
 	if active_map == null or player_actor == null:
