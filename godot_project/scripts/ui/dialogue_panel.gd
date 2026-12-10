@@ -327,14 +327,40 @@ func _npc_objective_involvement() -> Dictionary:
 
 func _set_next_line() -> void:
 	_clear_story_choice_buttons()
-	var lines := GameData.get_dialogue_lines(str(npc_data.get("name", "")))
+	var npc_name := str(npc_data.get("name", ""))
+	# ── 优先走剧情线对话 ──────────────────────────────
+	# 从 StorySystem 获取分阶段对话（随任务进度变化）
+	var story_lines: Array = []
+	var ss_node := GameState.story_system_node_ref
+	if ss_node != null and ss_node.has_method("get_story_system"):
+		var ss = ss_node.get_story_system()
+		if ss != null and ss.has_method("get_contextual_dialogue_lines"):
+			story_lines = ss.get_contextual_dialogue_lines(npc_name)
+	if story_lines.is_empty():
+		story_lines = GameData.get_dialogue_lines(npc_name)
+	# ── 填充动机线/道德反应/剧情抉择回应 ───────────────
+	var daode_line := ""
+	var choice_ack := ""
+	if ss_node != null and ss_node.has_method("get_story_system"):
+		var ss = ss_node.get_story_system()
+		if ss != null:
+			if ss.has_method("get_daode_reactive_line"):
+				daode_line = ss.get_daode_reactive_line(npc_data)
+			if ss.has_method("get_story_choice_acknowledgment"):
+				choice_ack = ss.get_story_choice_acknowledgment(npc_name)
 	var director_line := LLMDirector.generate_npc_line(npc_data, talk_index)
 	LLMDirector.request_live_npc_line(npc_data)
-	if lines.is_empty():
+	if story_lines.is_empty():
 		body_label.text = _fit_body_text(director_line if not director_line.is_empty() else "江湖路远，少侠保重。")
 		talk_index += 1
 		return
-	var line := str(lines[talk_index % lines.size()])
+	var line := str(story_lines[talk_index % story_lines.size()])
+	# 加入道德反应行（仅非初识时）
+	if not daode_line.is_empty() and talk_index > 0:
+		line = "%s（%s）" % [line, daode_line]
+	# 加入剧情抉择回应（仅在相关抉择做过之后）
+	if not choice_ack.is_empty():
+		line = "%s\n%s" % [line, choice_ack]
 	if not director_line.is_empty():
 		line = "%s\n%s" % [director_line, line]
 	if talk_index == 0:

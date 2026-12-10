@@ -24,6 +24,9 @@ func _ready() -> void:
 	# ENDING 模式（黑屏）。这里把结局文案真正送到 EndingPanel。
 	if not EventBus.ending_triggered.is_connected(_on_ending_triggered):
 		EventBus.ending_triggered.connect(_on_ending_triggered)
+	# 种子江湖传闻：首次启动时注入初始传闻，使江湖页进游戏就有内容
+	if story_system != null and story_system.has_method("seed_initial_rumors"):
+		story_system.seed_initial_rumors()
 
 ## 信号桥 — EventBus.region_changed 携带 region/state 字典
 func _on_region_changed_ev(region: Dictionary, _state: Dictionary) -> void:

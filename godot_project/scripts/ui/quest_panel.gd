@@ -403,6 +403,12 @@ func _objective_progress(quest_id: String, objective: Dictionary) -> int:
 
 # ── 江湖页 ──────────────────────────────────────────────
 func _build_rumor_tab() -> void:
+	# 江湖页是传闻的唯一出口：进页面前补一次种子（幂等，与 StorySystemNode 启动时的注入互为兜底）
+	var ss_node := GameState.story_system_node_ref
+	if ss_node != null and ss_node.has_method("get_story_system"):
+		var story_system = ss_node.get_story_system()
+		if story_system != null and story_system.has_method("seed_initial_rumors"):
+			story_system.seed_initial_rumors()
 	var has_content := false
 	var clues := GameState.get_adventure_clues(8)
 	if not clues.is_empty():
