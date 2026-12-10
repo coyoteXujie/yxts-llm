@@ -124,6 +124,9 @@ func _draw_near_ground_haze(accent: Color, terrain: String) -> void:
 		_draw_soft_band(Rect2(Vector2(x, y), Vector2(width, tile_size * (0.22 + float(i) * 0.07))), Color(color.r, color.g, color.b, color.a * (0.7 + float(i) * 0.12)))
 
 func _draw_vertical_gradient(rect: Rect2, top_color: Color, bottom_color: Color) -> void:
+	# 零面积矩形会让 draw_polygon 退化，Godot 每帧刷 "Invalid polygon data, triangulation failed."
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	draw_polygon(PackedVector2Array([
 		rect.position,
 		rect.position + Vector2(rect.size.x, 0.0),
@@ -132,6 +135,8 @@ func _draw_vertical_gradient(rect: Rect2, top_color: Color, bottom_color: Color)
 	]), PackedColorArray([top_color, top_color, bottom_color, bottom_color]))
 
 func _draw_horizontal_gradient(rect: Rect2, left_color: Color, right_color: Color) -> void:
+	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+		return
 	draw_polygon(PackedVector2Array([
 		rect.position,
 		rect.position + Vector2(rect.size.x, 0.0),

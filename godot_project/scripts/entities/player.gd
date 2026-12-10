@@ -601,6 +601,9 @@ func _refresh_sprite_texture(force: bool = false) -> void:
 		sprite_texture = GameData.load_texture("res://assets/characters/player/player_male_none.png", true)
 
 func _draw_shadow(center: Vector2, radius: Vector2, color: Color) -> void:
+	# 半径为 0 时 24 个点全部重合 → draw_polygon 三角化失败（每帧刷错误日志）
+	if radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in range(24):
@@ -612,6 +615,8 @@ func _draw_shadow(center: Vector2, radius: Vector2, color: Color) -> void:
 func _draw_soft_ground_ellipse(center: Vector2, radius: Vector2, base_color: Color, rings: int) -> void:
 	# CPU 端没有 shader 可用的径向渐变，用「由外向内叠画多层椭圆」近似软阴影，
 	# 层数够多时边界会自然过渡，不会出现硬边圆盘。
+	if rings < 1 or radius.x <= 0.01 or radius.y <= 0.01:
+		return
 	if rings < 1:
 		rings = 1
 	for i in range(rings):
