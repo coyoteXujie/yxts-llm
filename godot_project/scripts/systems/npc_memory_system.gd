@@ -4,6 +4,21 @@ class_name NpcMemorySystem
 
 var _state: Node
 
+## 8 维性格对好感变化幅度的乘数（主性格权重 70%，副性格 30%）
+const PERSONALITY_FAVOR_MULTIPLIER := {
+	"kind": 1.5,
+	"righteous": 1.2,
+	"cunning": 1.1,
+	"fierce": 1.3,
+	"gloomy": 0.8,
+	"lively": 1.3,
+	"cold": 0.7,
+	"passionate": 1.4
+}
+const PERSONALITY_PRIMARY_WEIGHT := 0.7
+const PERSONALITY_SECONDARY_WEIGHT := 0.3
+const PERSONALITY_NEUTRAL_MULTIPLIER := 1.0
+
 const CORE_RUMOR_NPCS := [
 	"苏梦瑶",
 	"陈天行",
@@ -78,6 +93,7 @@ func record_npc_interaction(npc_data: Dictionary, kind: String) -> Dictionary:
 	state["last_day"] = _state.day
 	_append_npc_memory(state, _npc_memory_label(kind, favor_delta))
 	_state.npc_memory[npc_name] = state
+	_propagate_favor(npc_name, favor_delta)
 	return state.duplicate(true)
 
 func _apply_story_choice_memory(choice: Dictionary) -> void:
@@ -93,6 +109,7 @@ func _apply_story_choice_memory(choice: Dictionary) -> void:
 		_append_npc_memory(state, memory_line)
 		state["favor"] = clampi(int(state.get("favor", 0)) + 4, -100, 100)
 		_state.npc_memory[npc_name] = state
+		_propagate_favor(npc_name, 4)
 
 func _default_npc_memory() -> Dictionary:
 	return {
@@ -121,9 +138,15 @@ func _npc_favor_delta(npc_data: Dictionary, kind: String) -> int:
 		"talk":
 			base = 1
 		"teach":
-			base = 1
+			base = 2
 		"quest_accept":
 			base = 3
+		"quest_complete":
+			base = 6
+		"quest_choice_good":
+			base = 5
+		"quest_choice_bad":
+			base = -4
 		"trade":
 			base = 1
 		"join":
@@ -140,9 +163,34 @@ func _npc_favor_delta(npc_data: Dictionary, kind: String) -> int:
 			base += 1
 		elif personality.contains("冷") or personality.contains("阴") or personality.contains("沉默") or personality.contains("多疑"):
 			base = max(0, base - 1)
-	if bool(npc_data.get("is_master", false)) or str(npc_data.get("npc_type", "")) == "master":
+	if kind == "quest_complete":
 		base = max(1, base)
-	return base
+	return _apply_personality_multiplier(npc_data, base)
+
+func _apply_personality_multiplier(npc_data: Dictionary, base: int) -> int:
+	var multiplier := _personality_favor_multiplier(npc_data)
+	if multiplier <= 0.0:
+		return base
+	return int(round(float(base) * multiplier))
+
+func _personality_favor_multiplier(npc_data: Dictionary) -> float:
+	var primary := str(npc_data.get("personality_primary", ""))
+	var secondary := str(npc_data.get("personality_secondary", ""))
+	if primary.is_empty() and secondary.is_empty():
+		return PERSONALITY_NEUTRAL_MULTIPLIER
+	var primary_factor := float(PERSONALITY_FAVOR_MULTIPLIER.get(primary, PERSONALITY_NEUTRAL_MULTIPLIER))
+	var secondary_factor := float(PERSONALITY_FAVOR_MULTIPLIER.get(secondary, PERSONALITY_NEUTRAL_MULTIPLIER))
+	var weighted := primary_factor * PERSONALITY_PRIMARY_WEIGHT + secondary_factor * PERSONALITY_SECONDARY_WEIGHT
+	return maxf(0.1, weighted)
+
+func _propagate_favor(npc_name: String, favor_delta: int) -> void:
+	if favor_delta == 0 or npc_name.is_empty():
+		return
+	if not SystemManager.has_system("npc_relation"):
+		return
+	var relation_system: Node = SystemManager.get_system("npc_relation")
+	if relation_system != null and relation_system.has_method("propagate"):
+		relation_system.call("propagate", npc_name, favor_delta)
 
 func _npc_memory_label(kind: String, favor_delta: int) -> String:
 	var suffix := ""
@@ -155,6 +203,12 @@ func _npc_memory_label(kind: String, favor_delta: int) -> String:
 			return "指点武学%s" % suffix
 		"quest_accept":
 			return "托付任务%s" % suffix
+		"quest_complete":
+			return "你替他办妥了事%s" % suffix
+		"quest_choice_good":
+			return "你这一手他很承情%s" % suffix
+		"quest_choice_bad":
+			return "你这一手让他冷了脸%s" % suffix
 		"trade":
 			return "与你交易%s" % suffix
 		"join":

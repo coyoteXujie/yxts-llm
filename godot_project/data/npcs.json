@@ -291,7 +291,9 @@
       "kf_basic_force",
       "kf_basic_parry"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "kind",
+    "personality_secondary": "righteous"
   },
   {
     "id": 13,
@@ -354,7 +356,9 @@
     "exp_reward": 8,
     "pos_x": 27,
     "pos_y": 18,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "kind",
+    "personality_secondary": "passionate"
   },
   {
     "id": 16,
@@ -2244,7 +2248,9 @@
     "teach_skills": [
       "kf_huafei"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "lively",
+    "personality_secondary": "kind"
   },
   {
     "id": 302,
@@ -2268,7 +2274,9 @@
     "teach_skills": [
       "kf_basic_sword"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "righteous",
+    "personality_secondary": "cold"
   },
   {
     "id": 303,
@@ -2292,7 +2300,9 @@
     "teach_skills": [
       "kf_basic_parry"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "cunning",
+    "personality_secondary": "passionate"
   },
   {
     "id": 304,
@@ -2318,7 +2328,9 @@
       "kf_bazhen",
       "kf_hunyuan"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "righteous",
+    "personality_secondary": "cold"
   },
   {
     "id": 305,
@@ -2344,7 +2356,9 @@
       "kf_huatuan",
       "kf_meihua"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "cold",
+    "personality_secondary": "kind"
   },
   {
     "id": 306,
@@ -2370,7 +2384,9 @@
       "kf_taizu",
       "kf_pifeng"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "fierce",
+    "personality_secondary": "righteous"
   },
   {
     "id": 307,
@@ -2396,7 +2412,9 @@
       "kf_renshu",
       "kf_yidao"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "gloomy",
+    "personality_secondary": "cunning"
   },
   {
     "id": 308,
@@ -2422,7 +2440,9 @@
       "kf_taiji_fist",
       "kf_taiji_force"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "righteous",
+    "personality_secondary": "kind"
   },
   {
     "id": 309,
@@ -2448,7 +2468,9 @@
       "kf_xueshan_sword",
       "kf_xueshang"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "cold",
+    "personality_secondary": "righteous"
   },
   {
     "id": 310,
@@ -2474,7 +2496,9 @@
       "kf_xiaoyao_you",
       "kf_beiming"
     ],
-    "has_quests": true
+    "has_quests": true,
+    "personality_primary": "lively",
+    "personality_secondary": "kind"
   },
   {
     "name": "林婉清",
@@ -2500,7 +2524,9 @@
     "pos_y": 20,
     "has_quests": true,
     "title": "花间派掌门",
-    "id": 311
+    "id": 311,
+    "personality_primary": "cold",
+    "personality_secondary": "kind"
   },
   {
     "name": "张铁牛",
@@ -2526,7 +2552,9 @@
     "pos_y": 18,
     "has_quests": true,
     "title": "武馆教头",
-    "id": 312
+    "id": 312,
+    "personality_primary": "fierce",
+    "personality_secondary": "kind"
   },
   {
     "name": "李清风",
@@ -2552,7 +2580,9 @@
     "pos_y": 8,
     "has_quests": true,
     "title": "终南隐士",
-    "id": 313
+    "id": 313,
+    "personality_primary": "gloomy",
+    "personality_secondary": "righteous"
   },
   {
     "name": "王小二",
@@ -2578,7 +2608,9 @@
     "pos_y": 22,
     "has_quests": false,
     "title": "小商贩",
-    "id": 314
+    "id": 314,
+    "personality_primary": "lively",
+    "personality_secondary": "cunning"
   },
   {
     "name": "赵德",
@@ -3511,7 +3543,9 @@
     "exp_reward": 60,
     "pos_x": 31,
     "pos_y": 26,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "kind",
+    "personality_secondary": "cold"
   },
   {
     "id": 348,
@@ -3532,7 +3566,9 @@
     "exp_reward": 200,
     "pos_x": 22,
     "pos_y": 13,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "lively",
+    "personality_secondary": "kind"
   },
   {
     "id": 349,
@@ -3553,7 +3589,9 @@
     "exp_reward": 180,
     "pos_x": 20,
     "pos_y": 36,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "righteous",
+    "personality_secondary": "fierce"
   },
   {
     "id": 350,
@@ -3574,7 +3612,9 @@
     "exp_reward": 100,
     "pos_x": 85,
     "pos_y": 50,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "passionate",
+    "personality_secondary": "cunning"
   },
   {
     "id": 351,
@@ -3595,7 +3635,9 @@
     "exp_reward": 80,
     "pos_x": 4,
     "pos_y": 47,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "kind",
+    "personality_secondary": "cold"
   },
   {
     "id": 352,
@@ -3637,7 +3679,9 @@
     "exp_reward": 30,
     "pos_x": 83,
     "pos_y": 49,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "lively",
+    "personality_secondary": "kind"
   },
   {
     "id": 354,
@@ -3658,7 +3702,9 @@
     "exp_reward": 90,
     "pos_x": 65,
     "pos_y": 33,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "cunning",
+    "personality_secondary": "passionate"
   },
   {
     "id": 355,
@@ -3679,7 +3725,9 @@
     "exp_reward": 60,
     "pos_x": 68,
     "pos_y": 35,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "kind",
+    "personality_secondary": "cold"
   },
   {
     "id": 356,
@@ -3700,7 +3748,9 @@
     "exp_reward": 50,
     "pos_x": 89,
     "pos_y": 53,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "passionate",
+    "personality_secondary": "cunning"
   },
   {
     "id": 357,
@@ -3721,7 +3771,9 @@
     "exp_reward": 500,
     "pos_x": 76,
     "pos_y": 50,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "cold",
+    "personality_secondary": "cunning"
   },
   {
     "id": 358,
@@ -3742,7 +3794,9 @@
     "exp_reward": 400,
     "pos_x": 90,
     "pos_y": 20,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "kind",
+    "personality_secondary": "lively"
   },
   {
     "id": 359,
@@ -3763,7 +3817,9 @@
     "exp_reward": 350,
     "pos_x": 22,
     "pos_y": 35,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "cold",
+    "personality_secondary": "lively"
   },
   {
     "id": 360,
@@ -3784,7 +3840,9 @@
     "exp_reward": 350,
     "pos_x": 87,
     "pos_y": 53,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "cold",
+    "personality_secondary": "righteous"
   },
   {
     "id": 361,
@@ -3805,7 +3863,9 @@
     "exp_reward": 100,
     "pos_x": 18,
     "pos_y": 34,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "cunning",
+    "personality_secondary": "gloomy"
   },
   {
     "id": 362,
@@ -3826,7 +3886,9 @@
     "exp_reward": 250,
     "pos_x": 35,
     "pos_y": 38,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "fierce",
+    "personality_secondary": "kind"
   },
   {
     "id": 363,
@@ -3847,7 +3909,9 @@
     "exp_reward": 450,
     "pos_x": 50,
     "pos_y": 11,
-    "has_quests": false
+    "has_quests": false,
+    "personality_primary": "cunning",
+    "personality_secondary": "fierce"
   },
   {
     "id": 364,
@@ -3878,7 +3942,9 @@
         "item": "item_yao",
         "chance": 0.3
       }
-    ]
+    ],
+    "personality_primary": "gloomy",
+    "personality_secondary": "cold"
   },
   {
     "id": 365,
@@ -3905,7 +3971,9 @@
         "item": "item_meat",
         "chance": 0.5
       }
-    ]
+    ],
+    "personality_primary": "gloomy",
+    "personality_secondary": "cunning"
   },
   {
     "id": 366,
@@ -3932,7 +4000,9 @@
         "item": "item_yao",
         "chance": 0.35
       }
-    ]
+    ],
+    "personality_primary": "cold",
+    "personality_secondary": "cunning"
   },
   {
     "id": 367,
@@ -3959,7 +4029,9 @@
         "item": "item_meat",
         "chance": 0.5
       }
-    ]
+    ],
+    "personality_primary": "fierce",
+    "personality_secondary": "gloomy"
   },
   {
     "id": 368,
@@ -3986,7 +4058,9 @@
         "item": "item_yao",
         "chance": 0.3
       }
-    ]
+    ],
+    "personality_primary": "cold",
+    "personality_secondary": "cunning"
   },
   {
     "id": 369,
@@ -4013,7 +4087,9 @@
         "item": "item_yao",
         "chance": 0.35
       }
-    ]
+    ],
+    "personality_primary": "cold",
+    "personality_secondary": "kind"
   },
   {
     "id": 370,
@@ -4040,7 +4116,9 @@
         "item": "item_meat",
         "chance": 0.4
       }
-    ]
+    ],
+    "personality_primary": "fierce",
+    "personality_secondary": "cunning"
   },
   {
     "id": 371,
@@ -4071,7 +4149,9 @@
         "item": "item_yao",
         "chance": 0.3
       }
-    ]
+    ],
+    "personality_primary": "cunning",
+    "personality_secondary": "cold"
   },
   {
     "id": 372,
@@ -4102,6 +4182,8 @@
         "item": "item_yao",
         "chance": 0.3
       }
-    ]
+    ],
+    "personality_primary": "cunning",
+    "personality_secondary": "gloomy"
   }
 ]

@@ -179,6 +179,7 @@ func show_ambient_line(line: String, duration: float = 5.2) -> void:
 			return
 	_ambient_owner = weakref(self)
 	_ensure_ambient_bubble()
+	_apply_ambient_bubble_tone()
 	ambient_label.text = _trim_ambient_line(line)
 	ambient_panel.position = _ambient_bubble_position()
 	ambient_panel.modulate.a = 1.0
@@ -236,6 +237,24 @@ func _ensure_ambient_bubble() -> void:
 	ambient_label.add_theme_constant_override("shadow_offset_y", 1)
 	ambient_panel.add_child(ambient_label)
 
+## 根据好感度调节气泡外观
+func _apply_ambient_bubble_tone() -> void:
+	if ambient_panel == null or name.is_empty():
+		return
+	var favor := GameState.get_npc_favor(name)
+	var style := _ambient_bubble_style()
+	if favor >= 50:
+		style.border_color = Color(0.42, 0.86, 0.58, 0.70)
+		style.bg_color = Color(0.06, 0.08, 0.05, 0.88)
+		style.border_width_left = 2
+		style.border_width_right = 2
+	elif favor <= -20:
+		style.border_color = Color(0.86, 0.28, 0.22, 0.70)
+		style.bg_color = Color(0.08, 0.04, 0.04, 0.88)
+		style.border_width_left = 2
+		style.border_width_right = 2
+	ambient_panel.add_theme_stylebox_override("panel", style)
+
 func _ambient_bubble_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.07, 0.045, 0.035, 0.86)
@@ -262,9 +281,16 @@ func _ambient_bubble_position() -> Vector2:
 	return Vector2(-AMBIENT_BUBBLE_WIDTH * 0.5, y)
 
 func _trim_ambient_line(line: String) -> String:
+	line = line.strip_edges()
 	if line.length() <= 34:
 		return line
-	return "%s..." % line.substr(0, 34)
+	# 尽量断在句读处，避免气泡里出现半截话
+	var clipped := line.substr(0, 34)
+	for mark in ["。", "！", "？", "，", "；"]:
+		var cut := clipped.rfind(mark)
+		if cut >= 12:
+			return clipped.substr(0, cut + 1)
+	return "%s..." % clipped
 
 func _refresh_label_visibility() -> void:
 	if name_label == null:

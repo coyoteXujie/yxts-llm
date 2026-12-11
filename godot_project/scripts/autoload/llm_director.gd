@@ -41,12 +41,18 @@ func generate_npc_line(npc_data: Dictionary, turn_index: int = 0) -> String:
 	var hook := _npc_story_hook(npc_name, npc_data)
 	var world := _world_line(npc_name, turn_index)
 	var relation := _relation_line(npc_name)
+	var mindset := _personality_mindset(npc_data, npc_name, turn_index)
 	var lines: Array[String] = []
-	if not hook.is_empty():
+	# 心绪：优先人物专属钩子，其次按性格+好感生成的内在独白，交替出现避免重复
+	if not hook.is_empty() and turn_index % 2 == 0:
+		lines.append("【心绪】%s" % hook)
+	elif not mindset.is_empty():
+		lines.append("【心绪】%s" % mindset)
+	elif not hook.is_empty():
 		lines.append("【心绪】%s" % hook)
 	if not world.is_empty():
 		lines.append("【风声】%s" % world)
-	if not relation.is_empty() and turn_index % 2 == 1:
+	if not relation.is_empty() and turn_index % 3 == 2:
 		lines.append("【旧识】%s" % relation)
 	if lines.is_empty():
 		return "【风声】江湖路远，今日也有新的传闻。"
@@ -158,12 +164,29 @@ func _world_line(npc_name: String, turn_index: int) -> String:
 	var event_hint := _recent_event_hint()
 	if not event_hint.is_empty():
 		quest_hint = event_hint
-	var variants := [
-		"%s%s，有人从%s带来消息：%s。" % [region, weather_hint, _nearby_region_name(), quest_hint],
-		"%s%s，脚店里传得最急的是%s。" % [region, weather_hint, quest_hint],
-		"%s%s，%s听见风里有不寻常的脚步。" % [region, weather_hint, npc_name]
-	]
-	return variants[abs(hash("%s:%d:%s" % [npc_name, turn_index, quest])) % variants.size()]
+	var favor := GameState.get_npc_favor(npc_name)
+	var time_str := "清晨"
+	if GameState.hour >= 19.0:
+		time_str = "入夜"
+	elif GameState.hour >= 14.0:
+		time_str = "黄昏"
+	elif GameState.hour >= 8.0:
+		time_str = "正午"
+	var variants: Array[String] = []
+	variants.append("%s%s，有人从%s带来消息：%s。" % [region, weather_hint, _nearby_region_name(), quest_hint])
+	variants.append("脚店里传得最急的是%s。" % quest_hint)
+	variants.append("你来得巧，%s%s，%s那边刚有人快马过来。" % [region, weather_hint, _nearby_region_name()])
+	variants.append("%s了，江湖上没几处是安静的——%s。" % [time_str, quest_hint])
+	if quest.contains("洛阳") or quest.contains("暗影"):
+		variants.append("暗影司的暗桩已经布到%s，走漏风声就是掉脑袋的事。" % _nearby_region_name())
+	else:
+		variants.append("有人夜里在%s见过穿黑衣、鞋底干净的人影。" % _nearby_region_name())
+	if favor >= 50:
+		variants.append("我多嘴一句：%s的药材铺后门有个通风口，没人看着。" % region)
+	elif favor <= -20:
+		variants.append("你我之间，最好少提江湖上的事。")
+	var seed := "%s:%d:%d" % [npc_name, turn_index, GameState.day * 100 + int(GameState.hour)]
+	return variants[abs(hash(seed)) % variants.size()]
 
 func _ambient_variants(npc_name: String, npc_data: Dictionary, event_hint: String, quest: String, weather_hint: String, relation: String) -> Array[String]:
 	var region := GameState.current_region_name
@@ -212,6 +235,33 @@ func _ambient_variants(npc_name: String, npc_data: Dictionary, event_hint: Strin
 		lines.append("近来都在传%s，少侠也听见了吧。" % quest)
 	else:
 		lines.append("%s%s，路上人声比昨日杂。" % [region, weather_hint])
+	# 性格驱动的通用街谈：保证任何 NPC 都有多句可轮换，不会永远同一句
+	var personality := str(npc_data.get("personality", ""))
+	if personality.contains("善") or personality.contains("温") or personality.contains("慈"):
+		lines.append("%s这天气，少侠当心脚下，莫要着凉。" % region)
+		lines.append("相逢即是有缘，坐下喝碗热茶再走。")
+	elif personality.contains("冷") or personality.contains("阴") or personality.contains("沉默"):
+		lines.append("有些路，看得越清楚，越不该走。")
+		lines.append("%s的风向来不干净，少问为妙。" % region)
+	elif personality.contains("豪") or personality.contains("粗") or personality.contains("热"):
+		lines.append("来来来！这碗酒我请，江湖话下酒最痛快！")
+		lines.append("%s的汉子说话算话，少侠尽管开口。" % region)
+	elif personality.contains("精") or personality.contains("算") or personality.contains("商"):
+		lines.append("消息也是货，就看少侠出不出得起价。")
+		lines.append("%s的行情一日三变，买卖要趁早。" % region)
+	elif personality.contains("活") or personality.contains("天") or personality.contains("稚"):
+		lines.append("你会耍剑吗？我长大也要当大侠！")
+		lines.append("刚才有个黑影从屋檐飞过去，像猫一样！")
+	# 玩家门派：江湖人最会借师门搭话
+	var sect := _player_sect_name()
+	if not sect.is_empty():
+		match npc_name.hash() % 3:
+			0:
+				lines.append("听说少侠是%s门下？难怪气度不凡。" % sect)
+			1:
+				lines.append("%s的人最近可好？江湖上都在看你们的动静。" % sect)
+			_:
+				lines.append("若少侠是%s的，这事我劝你别沾太深。" % sect)
 	if relation == "好友" or relation == "知己" or relation == "挚友":
 		lines.append("你来了，有些话便能说得更明白。")
 	elif relation == "疏远" or relation == "敌视":
@@ -318,6 +368,57 @@ func _npc_story_hook(npc_name: String, npc_data: Dictionary) -> String:
 	if personality.contains("冷") or personality.contains("阴"):
 		return "%s把话藏得很深，只露出一点可追的线头。" % npc_name
 	return ""
+
+## 玩家门派名（只读 GameState），未拜师返回空串
+func _player_sect_name() -> String:
+	var faction_id := GameData.normalize_faction_id(str(GameState.player.get("faction", "none")))
+	if faction_id == "none":
+		return ""
+	return GameData.get_faction_name(faction_id)
+
+## 按性格 + 好感 + 玩家门派 + 近期事件，生成一句可轮换的「心绪」独白，
+## 保证离线时同一 NPC 反复交谈也不会永远同样一句。
+func _personality_mindset(npc_data: Dictionary, npc_name: String, turn_index: int) -> String:
+	var personality := str(npc_data.get("personality", ""))
+	var npc_type := str(npc_data.get("npc_type", "normal"))
+	var favor := GameState.get_npc_favor(npc_name)
+	var pool: Array[String] = []
+	var sect := _player_sect_name()
+	var quest := _active_quest_title()
+	var event_hint := _recent_event_hint()
+	if personality.contains("善") or personality.contains("温") or personality.contains("慈"):
+		pool.append("说话时总先替你着想几分。")
+		pool.append("见你风尘仆仆，眼里透着不忍。")
+	elif personality.contains("冷") or personality.contains("阴") or personality.contains("沉默"):
+		pool.append("目光在你身上停了停，又移开了。")
+		pool.append("话到嘴边又咽了回去，像藏着什么。")
+	elif personality.contains("豪") or personality.contains("粗") or personality.contains("热"):
+		pool.append("一拍桌子，嗓门比方才又高了些。")
+		pool.append("笑得爽利，倒像早就认识你。")
+	elif personality.contains("精") or personality.contains("算") or personality.contains("商"):
+		pool.append("手指在算盘上不紧不慢地拨着。")
+		pool.append("上下打量你，像在估量一桩买卖。")
+	elif personality.contains("活") or personality.contains("天") or personality.contains("稚"):
+		pool.append("眼睛亮晶晶地盯着你的佩剑。")
+		pool.append("话没说完就自己先笑出了声。")
+	if npc_type == "enemy":
+		pool.append("手已经按在了兵刃上。")
+	elif bool(npc_data.get("is_master", false)) or npc_type == "master":
+		pool.append("气度沉稳，一言一行都带着分寸。")
+	if not sect.is_empty():
+		pool.append("听说你是%s的人，神色里多了几分掂量。" % sect)
+	if not quest.is_empty() and quest != "自由探索江湖":
+		pool.append("也听说了「%s」这桩事。" % quest)
+	if not event_hint.is_empty():
+		pool.append("开口前先叹了句世道不太平。")
+	if favor >= 50:
+		pool.append("待你的神色，已经像待自家故人。")
+	elif favor <= -20:
+		pool.append("看你的眼神里，戒备压过了客套。")
+	if pool.is_empty():
+		return ""
+	var seed := "%s:%d:%d" % [npc_name, turn_index, GameState.day]
+	return pool[abs(hash(seed)) % pool.size()]
 
 func _active_quest_title() -> String:
 	if GameState.active_quests.is_empty():

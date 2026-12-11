@@ -15,6 +15,7 @@ var favor_bar: ProgressBar
 var memory_label: Label
 var rumor_label: Label
 var portrait_texture: TextureRect
+var history_rich_label: RichTextLabel
 var story_choice_box: HBoxContainer
 var talk_button: Button
 var teach_button: Button
@@ -33,10 +34,28 @@ var _story_glow: ColorRect
 var _auto_dialogue_timer: Timer
 var _auto_dialogue_enabled := false
 var _last_line: String = ""
+var _last_speaker: String = ""
+
+# 打字机效果
+var _typewriter_timer: Timer
+var _typewriter_target_text: String = ""
+var _typewriter_index := 0
+var _typewriter_active := false
+var _typewriter_speed := 30.0  # 字符/秒
+
+# 对话历史
+var _history_lines: Array[Dictionary] = []
 
 const NARRATIVE_BG_COLOR := Color(0.15, 0.08, 0.05, 0.85)
 const NARRATIVE_BORDER_COLOR := Color(0.85, 0.60, 0.30, 0.5)
 const STANDARD_BG_COLOR := Color(0.12, 0.10, 0.08, 0.80)
+
+const FRIEND_COLOR := Color(0.58, 0.96, 0.74)
+const NEUTRAL_COLOR := Color(0.98, 0.82, 0.45)
+const HOSTILE_COLOR := Color(0.96, 0.38, 0.32)
+const FRIEND_TONE_EMOJI := "（语气友好）"
+const NEUTRAL_TONE_EMOJI := ""
+const HOSTILE_TONE_EMOJI := "（语气冷淡）"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -50,12 +69,16 @@ func _ready() -> void:
 	_build()
 	_build_story_glow()
 	_build_auto_dialogue_timer()
+	_build_typewriter_timer()
 	if not LLMDirector.npc_line_ready.is_connected(_on_director_line_ready):
 		LLMDirector.npc_line_ready.connect(_on_director_line_ready)
 
 func show_npc(data: Dictionary) -> void:
 	npc_data = data
 	talk_index = 0
+	_last_speaker = str(npc_data.get("name", "NPC"))
+	_history_lines.clear()
+	_refresh_history_ui()
 	var faction := GameData.get_faction_name(str(npc_data.get("faction", "none")))
 	title_label.text = "%s  ·  %s" % [str(npc_data.get("name", "NPC")), faction]
 	GameState.record_npc_interaction(npc_data, "talk")
@@ -78,7 +101,7 @@ func _build() -> void:
 	panel.anchor_right = 0.95
 	panel.anchor_bottom = 1.0
 	panel.offset_left = 0
-	panel.offset_top = -372
+	panel.offset_top = -462
 	panel.offset_right = 0
 	panel.offset_bottom = -20
 	panel.add_theme_stylebox_override("panel", _panel_style())
@@ -117,8 +140,19 @@ func _build() -> void:
 	meta_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(meta_label)
 
+	history_rich_label = RichTextLabel.new()
+	history_rich_label.custom_minimum_size = Vector2(560, 50)
+	history_rich_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	history_rich_label.bbcode_enabled = true
+	history_rich_label.add_theme_font_size_override("normal_font_size", 13)
+	history_rich_label.add_theme_color_override("default_color", Color(0.78, 0.74, 0.62))
+	history_rich_label.scroll_active = true
+	history_rich_label.scroll_following = true
+	history_rich_label.fit_content = false
+	box.add_child(history_rich_label)
+
 	body_label = Label.new()
-	body_label.custom_minimum_size = Vector2(560, 112)
+	body_label.custom_minimum_size = Vector2(560, 90)
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UI_ART.apply_body_label(body_label, 20)
 	box.add_child(body_label)
@@ -260,6 +294,7 @@ func _build() -> void:
 
 func _talk() -> void:
 	_clear_story_choice_buttons()
+	_skip_typewriter()
 	GameState.record_npc_interaction(npc_data, "talk")
 	_update_meta()
 	_set_next_line()
@@ -329,8 +364,6 @@ func _npc_objective_involvement() -> Dictionary:
 func _set_next_line() -> void:
 	_clear_story_choice_buttons()
 	var npc_name := str(npc_data.get("name", ""))
-	# ── 优先走剧情线对话 ──────────────────────────────
-	# 从 StorySystem 获取分阶段对话（随任务进度变化）
 	var story_lines: Array = []
 	var ss_node := GameState.story_system_node_ref
 	if ss_node != null and ss_node.has_method("get_story_system"):
@@ -339,7 +372,6 @@ func _set_next_line() -> void:
 			story_lines = ss.get_contextual_dialogue_lines(npc_name)
 	if story_lines.is_empty():
 		story_lines = GameData.get_dialogue_lines(npc_name)
-	# ── 填充动机线/道德反应/剧情抉择回应 ───────────────
 	var daode_line := ""
 	var choice_ack := ""
 	if ss_node != null and ss_node.has_method("get_story_system"):
@@ -352,14 +384,13 @@ func _set_next_line() -> void:
 	var director_line := _sanitize_director_line(LLMDirector.generate_npc_line(npc_data, talk_index), npc_name)
 	LLMDirector.request_live_npc_line(npc_data)
 	if story_lines.is_empty():
-		body_label.text = _fit_body_text(director_line if not director_line.is_empty() else "江湖路远，少侠保重。")
+		var fallback := director_line if not director_line.is_empty() else "江湖路远，少侠保重。"
+		_display_text(fallback, npc_name)
 		talk_index += 1
 		return
 	var line := str(story_lines[talk_index % story_lines.size()])
-	# 加入道德反应行（仅非初识时）
 	if not daode_line.is_empty() and talk_index > 0:
 		line = "%s（%s）" % [line, daode_line]
-	# 加入剧情抉择回应（仅在相关抉择做过之后）
 	if not choice_ack.is_empty():
 		line = "%s\n%s" % [line, choice_ack]
 	if not director_line.is_empty():
@@ -368,8 +399,119 @@ func _set_next_line() -> void:
 		var memory_line := _opening_memory_line()
 		if not memory_line.is_empty():
 			line = "%s\n%s" % [memory_line, line]
-	body_label.text = _fit_body_text(line)
+	_display_text(line, npc_name)
 	talk_index += 1
+
+
+## 显示文本：先记录历史，再启动打字机
+func _display_text(text: String, speaker: String) -> void:
+	var colored := _color_text_by_affinity(text, speaker)
+	_last_speaker = speaker
+	_last_line = text
+	var clean := colored.replace("\n", "").replace("（", "").replace("）", "")
+	if not clean.strip_edges().is_empty():
+		_history_lines.append({"speaker": speaker, "text": text, "color": _favor_color(GameState.get_npc_favor(speaker))})
+	_refresh_history_ui()
+	_start_typewriter(colored)
+
+
+## 打字机效果：逐字显示
+func _start_typewriter(full_text: String) -> void:
+	if _typewriter_timer == null:
+		body_label.text = full_text
+		return
+	_typewriter_active = true
+	_typewriter_target_text = full_text
+	_typewriter_index = 0
+	body_label.text = ""
+	var delay := 1.0 / maxf(_typewriter_speed, 1.0)
+	_typewriter_timer.wait_time = delay
+	_typewriter_timer.start()
+
+func _build_typewriter_timer() -> void:
+	_typewriter_timer = Timer.new()
+	_typewriter_timer.one_shot = false
+	_typewriter_timer.timeout.connect(_on_typewriter_tick)
+	add_child(_typewriter_timer)
+
+func _on_typewriter_tick() -> void:
+	if _typewriter_index >= _typewriter_target_text.length():
+		_typewriter_timer.stop()
+		_typewriter_active = false
+		return
+	var remaining := _typewriter_target_text.length() - _typewriter_index
+	var chars_this_tick := maxi(1, int(ceilf(remaining / 4.0)))
+	_typewriter_index += chars_this_tick
+	_typewriter_index = mini(_typewriter_index, _typewriter_target_text.length())
+	body_label.text = _typewriter_target_text.substr(0, _typewriter_index)
+	if _typewriter_index >= _typewriter_target_text.length():
+		_typewriter_timer.stop()
+		_typewriter_active = false
+
+
+## 文本框完整显示（跳过打字机）
+func _skip_typewriter() -> void:
+	if not _typewriter_active:
+		return
+	_typewriter_timer.stop()
+	_typewriter_active = false
+	body_label.text = _typewriter_target_text
+	_typewriter_index = _typewriter_target_text.length()
+
+
+## 立即显示一条系统/动作反馈（同时记入对话历史）
+func _say(text: String) -> void:
+	_skip_typewriter()
+	_last_line = text
+	_history_lines.append({
+		"speaker": _last_speaker,
+		"text": text,
+		"color": _favor_color(GameState.get_npc_favor(_last_speaker))
+	})
+	_refresh_history_ui()
+	body_label.text = _fit_body_text(text)
+
+
+## 刷新对话历史 RichTextLabel
+func _refresh_history_ui() -> void:
+	if history_rich_label == null:
+		return
+	var bb := "[color=#c4b89a]—— 对话历史 ——[/color]\n"
+	var start := maxi(0, _history_lines.size() - 6)
+	for i in range(start, _history_lines.size()):
+		var entry: Dictionary = _history_lines[i]
+		var s := str(entry.get("speaker", ""))
+		var t := str(entry.get("text", ""))
+		var c: Color = entry.get("color", Color(0.78, 0.74, 0.62))
+		var hex := "#%s" % c.to_html(false)
+		var display := t.replace("\n", " ").strip_edges()
+		if display.length() > 60:
+			display = display.substr(0, 60) + "…"
+		bb += "[color=%s]%s：[/color]%s\n" % [hex, s, display]
+	history_rich_label.text = bb
+
+
+## 好感度染色文本
+func _color_text_by_affinity(text: String, speaker: String) -> String:
+	var favor := GameState.get_npc_favor(speaker)
+	if favor >= 50:
+		return "（语气热忱）%s" % text
+	if favor <= -20:
+		return text
+	return text
+
+
+func _on_director_line_ready(npc_name: String, line: String) -> void:
+	if not visible or body_label == null:
+		return
+	if npc_name != str(npc_data.get("name", "")) or line.strip_edges().is_empty():
+		return
+	var cleaned := _sanitize_director_line(line.strip_edges(), npc_name)
+	if cleaned.is_empty():
+		return
+	if cleaned == _last_line:
+		return
+	_display_text(cleaned, npc_name)
 
 
 ## 正文有固定高度（面板 372px 内要挤下标题/近况/正文/下一步/按钮），
@@ -440,17 +582,6 @@ func _sanitize_director_line(raw: String, npc_name: String) -> String:
 			continue
 		kept.append(text)
 	return "\n".join(kept)
-
-func _on_director_line_ready(npc_name: String, line: String) -> void:
-	if not visible or body_label == null:
-		return
-	if npc_name != str(npc_data.get("name", "")) or line.strip_edges().is_empty():
-		return
-	# 实时 LLM 行同样要过一遍：它也会带【风声】拼接句
-	var cleaned := _sanitize_director_line(line.strip_edges(), npc_name)
-	if cleaned.is_empty():
-		return
-	body_label.text = _fit_body_text(cleaned)
 
 func _update_meta() -> void:
 	if meta_label == null:
@@ -564,7 +695,9 @@ func _update_relation_sidebar(npc_name: String, memory: Dictionary) -> void:
 	var relation := GameState.get_npc_relation_label(npc_name)
 	var favor := int(memory.get("favor", 0))
 	relation_label.text = "%s  %s" % [relation, _favor_tone(favor)]
+	relation_label.add_theme_color_override("font_color", _favor_color(favor))
 	favor_bar.value = clampi(favor + 50, 0, 100)
+	_apply_favor_bar_style(favor)
 	var memories: Array = memory.get("memories", [])
 	var memory_lines: Array[String] = []
 	var start: int = max(0, memories.size() - 3)
@@ -577,15 +710,39 @@ func _update_relation_sidebar(npc_name: String, memory: Dictionary) -> void:
 	rumor_label.text = _short_rumor_text()
 
 func _favor_tone(favor: int) -> String:
+	if favor >= 90:
+		return "生死之交，愿意托底"
 	if favor >= 70:
-		return "愿意托底"
+		return "引为知己，言无不尽"
+	if favor >= 50:
+		return "称兄道弟，语气熟络"
 	if favor >= 30:
-		return "语气熟络"
+		return "渐渐信你，愿意多说"
 	if favor >= 10:
-		return "略有信任"
-	if favor < 0:
-		return "仍有戒心"
-	return "正在观望"
+		return "略有信任，不再设防"
+	if favor >= 0:
+		return "正在观望，话留三分"
+	if favor >= -30:
+		return "心存芥蒂，语气生硬"
+	return "视你若仇，冷眼相向"
+
+func _favor_color(favor: int) -> Color:
+	if favor >= 50:
+		return FRIEND_COLOR
+	if favor >= 0:
+		return NEUTRAL_COLOR
+	return HOSTILE_COLOR
+
+func _apply_favor_bar_style(favor: int) -> void:
+	if favor_bar == null:
+		return
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = _favor_color(favor)
+	fill.corner_radius_top_left = 4
+	fill.corner_radius_top_right = 4
+	fill.corner_radius_bottom_left = 4
+	fill.corner_radius_bottom_right = 4
+	favor_bar.add_theme_stylebox_override("fill", fill)
 
 func _short_rumor_text() -> String:
 	var events := GameState.get_recent_world_events(2)
@@ -628,26 +785,28 @@ func _set_portrait() -> void:
 
 func _teach() -> void:
 	_clear_story_choice_buttons()
+	_skip_typewriter()
 	var skills: Array = npc_data.get("teach_skills", [])
 	if skills.is_empty():
-		body_label.text = "%s 摇了摇头：我没有可教你的武学。" % str(npc_data.get("name", "对方"))
+		_say("%s 摇了摇头：我没有可教你的武学。" % str(npc_data.get("name", "对方")))
 		return
 	var skill_id := str(skills[0])
 	var level := GameState.learn_skill(skill_id, 1)
 	GameState.record_npc_interaction(npc_data, "teach")
 	_update_meta()
-	body_label.text = "%s 指点了你一番，%s 提升到 %d 级。" % [
+	_say("%s 指点了你一番，%s 提升到 %d 级。" % [
 		str(npc_data.get("name", "对方")),
 		GameData.get_skill_name(skill_id),
 		level
-	]
+	])
 	EventBus.emit_toast("学会/提升：%s" % GameData.get_skill_name(skill_id))
 
 func _quest() -> void:
 	_clear_story_choice_buttons()
+	_skip_typewriter()
 	var quests := GameData.get_quests_for_npc(str(npc_data.get("name", "")))
 	if quests.is_empty():
-		body_label.text = "%s 暂时没有事情托付给你。" % str(npc_data.get("name", "对方"))
+		_say("%s 暂时没有事情托付给你。" % str(npc_data.get("name", "对方")))
 		return
 	var blocked_lines: Array[String] = []
 	for quest in quests:
@@ -655,7 +814,7 @@ func _quest() -> void:
 		if GameState.completed_quests.has(quest_id):
 			continue
 		if GameState.active_quests.has(quest_id):
-			body_label.text = GameState.get_quest_brief_text(quest_id, "任务进行中")
+			_say(GameState.get_quest_brief_text(quest_id, "任务进行中"))
 			return
 		var block_reason := GameState.get_quest_block_reason(quest_id)
 		if not block_reason.is_empty():
@@ -666,13 +825,13 @@ func _quest() -> void:
 		_update_meta()
 		_refresh_action_buttons()
 		_refresh_next_step()
-		body_label.text = GameState.get_quest_brief_text(quest_id, "接下任务")
+		_say(GameState.get_quest_brief_text(quest_id, "接下任务"))
 		return
 	if not blocked_lines.is_empty():
-		body_label.text = "%s 沉吟片刻：眼下还不到时候。\n%s" % [
+		_say("%s 沉吟片刻：眼下还不到时候。\n%s" % [
 			str(npc_data.get("name", "对方")),
 			"\n".join(blocked_lines.slice(0, 3))
-		]
+		])
 		return
 	var completed_titles: Array[String] = []
 	for quest in quests:
@@ -680,17 +839,18 @@ func _quest() -> void:
 		if GameState.completed_quests.has(quest_id):
 			completed_titles.append(str(quest.get("title", quest_id)))
 	var completed_text := "、".join(completed_titles) if not completed_titles.is_empty() else "这些委托"
-	body_label.text = "%s 点点头：%s已经办妥。\n%s" % [
+	_say("%s 点点头：%s已经办妥。\n%s" % [
 		str(npc_data.get("name", "对方")),
 		completed_text,
 		GameState.get_active_story_quest_hint()
-	]
+	])
 
 func _story_choice() -> void:
+	_skip_typewriter()
 	var choices := _get_merged_story_choices(str(npc_data.get("name", "")))
 	if choices.is_empty():
 		_clear_story_choice_buttons()
-		body_label.text = "%s 低声道：眼下还没有必须落子的抉择。" % str(npc_data.get("name", "对方"))
+		_say("%s 低声道：眼下还没有必须落子的抉择。" % str(npc_data.get("name", "对方")))
 		return
 	_clear_story_choice_buttons()
 	var lines: Array[String] = ["这一步会改变后续江湖风声。"]
@@ -707,7 +867,7 @@ func _story_choice() -> void:
 		story_choice_box.add_child(button)
 		lines.append("【%s】%s" % [str(choice_data.get("title", "")), str(choice_data.get("description", ""))])
 	story_choice_box.show()
-	body_label.text = "\n".join(lines)
+	_say("\n".join(lines))
 
 func _choose_story_choice(choice_id: String) -> void:
 	if choice_id.is_empty():
@@ -720,14 +880,15 @@ func _choose_story_choice(choice_id: String) -> void:
 	elif story != null and accepted:
 		# GameState 版本只写 flag，不接尾声任务 —— 由 StorySystem 补上这半环
 		story.apply_choice_followup(choice_id)
+	_skip_typewriter()
 	_clear_story_choice_buttons()
 	_update_meta()
 	_refresh_action_buttons()
 	_refresh_next_step()
 	if accepted:
-		body_label.text = "你做出了抉择。\n%s" % GameState.get_world_event_summary(1)
+		_say("你做出了抉择。\n%s" % GameState.get_world_event_summary(1))
 	else:
-		body_label.text = "这一步已经无从更改。"
+		_say("这一步已经无从更改。")
 
 
 ## 合并两处剧情抉择定义，按 id 去重（GameState 优先，它是玩家面板的主表）
@@ -762,9 +923,10 @@ func _story_system():
 
 func _shop() -> void:
 	_clear_story_choice_buttons()
+	_skip_typewriter()
 	var sell_items: Array = npc_data.get("sell_items", [])
 	if sell_items.is_empty():
-		body_label.text = "%s 不做买卖。" % str(npc_data.get("name", "对方"))
+		_say("%s 不做买卖。" % str(npc_data.get("name", "对方")))
 		return
 	GameState.record_npc_interaction(npc_data, "trade")
 	hide()
@@ -786,30 +948,32 @@ func _open_forge() -> void:
 
 func _join_faction() -> void:
 	_clear_story_choice_buttons()
+	_skip_typewriter()
 	var faction_id := GameData.normalize_faction_id(str(npc_data.get("faction", "none")))
 	if faction_id == "none" or not GameData.is_master_like_npc(npc_data):
-		body_label.text = "%s 不是可拜师的门派掌门。" % str(npc_data.get("name", "对方"))
+		_say("%s 不是可拜师的门派掌门。" % str(npc_data.get("name", "对方")))
 		return
 	if GameState.join_faction(faction_id):
 		GameState.record_npc_interaction(npc_data, "join")
 		_update_meta()
 		_refresh_action_buttons()
-		body_label.text = "你拜入%s门下。" % GameData.get_faction_name(faction_id)
+		_say("你拜入%s门下。" % GameData.get_faction_name(faction_id))
 	else:
-		body_label.text = "拜师未成。"
+		_say("拜师未成。")
 
 func _rest() -> void:
 	_clear_story_choice_buttons()
+	_skip_typewriter()
 	if not _can_rest_here():
-		body_label.text = "这里不能住店休息。"
+		_say("这里不能住店休息。")
 		return
 	if GameState.rest(12):
 		GameState.record_npc_interaction(npc_data, "rest")
 		_update_meta()
 		_refresh_action_buttons()
-		body_label.text = "你在客栈歇下，醒来时精神恢复。"
+		_say("你在客栈歇下，醒来时精神恢复。")
 	else:
-		body_label.text = "银两不足，住不了店。"
+		_say("银两不足，住不了店。")
 
 func _clear_story_choice_buttons() -> void:
 	if story_choice_box == null:
@@ -939,7 +1103,7 @@ func _show_next_auto_line() -> void:
 	if _auto_sequence_index >= _auto_sequence_lines.size():
 		_auto_dialogue_enabled = false
 		return
-	body_label.text = _auto_sequence_lines[_auto_sequence_index]
+	_say(_auto_sequence_lines[_auto_sequence_index])
 	_auto_sequence_index += 1
 	# 启动自动推进计时器
 	_auto_dialogue_timer.wait_time = max(1.0, min(4.0, body_label.text.length() * 0.04))

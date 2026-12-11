@@ -800,6 +800,8 @@ var regions: Dictionary = {}
 var region_order: Array[String] = []
 var story_chapters: Dictionary = {}
 var story_chapter_order: Array[String] = []
+# 运行时对话表：以 DIALOGUES 常量为兜底，再用 data/dialogues.json 覆盖（人工/Agent 扩写以 JSON 为准）
+var dialogues: Dictionary = {}
 
 const STAGE_LAYER_FALLBACK_BY_TYPE := {
 	"city": "luoyang",
@@ -875,6 +877,20 @@ func load_database() -> void:
 	_load_region_market_assets()
 	_load_regions()
 	_load_story_chapters()
+	_load_dialogues()
+
+func _load_dialogues() -> void:
+	dialogues = DIALOGUES.duplicate(true)
+	var file := FileAccess.open("res://data/dialogues.json", FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	for npc_name in parsed.keys():
+		var lines: Variant = parsed[npc_name]
+		if typeof(lines) == TYPE_ARRAY and not lines.is_empty():
+			dialogues[str(npc_name)] = lines
 
 func _load_items() -> void:
 	items.clear()
@@ -1734,8 +1750,8 @@ func get_skill_name(skill_id: String) -> String:
 	return str(SKILL_NAMES.get(skill_id, skill_id))
 
 func get_dialogue_lines(npc_name: String) -> Array:
-	if DIALOGUES.has(npc_name):
-		return DIALOGUES[npc_name]
+	if dialogues.has(npc_name):
+		return dialogues[npc_name]
 	var npc := get_npc_by_name(npc_name)
 	if npc.is_empty():
 		return ["江湖路远，少侠保重。"]

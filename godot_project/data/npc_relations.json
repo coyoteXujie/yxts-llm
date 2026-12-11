@@ -1,0 +1,326 @@
+[
+  {
+    "id_a": "苏梦瑶",
+    "id_b": "花如玉",
+    "relation_type": "master",
+    "strength": 2.0
+  },
+  {
+    "id_a": "苏梦瑶",
+    "id_b": "林婉清",
+    "relation_type": "family",
+    "strength": 2.0
+  },
+  {
+    "id_a": "苏梦瑶",
+    "id_b": "陈天行",
+    "relation_type": "friend",
+    "strength": 1.5
+  },
+  {
+    "id_a": "苏梦瑶",
+    "id_b": "王小二",
+    "relation_type": "friend",
+    "strength": 1.0
+  },
+  {
+    "id_a": "苏梦瑶",
+    "id_b": "赵无极",
+    "relation_type": "rival",
+    "strength": 1.0
+  },
+  {
+    "id_a": "陈天行",
+    "id_b": "赵无极",
+    "relation_type": "colleague",
+    "strength": 1.2
+  },
+  {
+    "id_a": "陈天行",
+    "id_b": "无面君",
+    "relation_type": "rival",
+    "strength": 1.2
+  },
+  {
+    "id_a": "赵无极",
+    "id_b": "玄机子",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "玄机子",
+    "id_b": "古松道人",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "玄机子",
+    "id_b": "太极真人",
+    "relation_type": "rival",
+    "strength": 1.0
+  },
+  {
+    "id_a": "花如玉",
+    "id_b": "林婉清",
+    "relation_type": "master",
+    "strength": 1.5
+  },
+  {
+    "id_a": "花如玉",
+    "id_b": "小蝶",
+    "relation_type": "master",
+    "strength": 1.0
+  },
+  {
+    "id_a": "花如玉",
+    "id_b": "柳如烟",
+    "relation_type": "master",
+    "strength": 1.2
+  },
+  {
+    "id_a": "林婉清",
+    "id_b": "柳如烟",
+    "relation_type": "master",
+    "strength": 1.2
+  },
+  {
+    "id_a": "林婉清",
+    "id_b": "花无缺",
+    "relation_type": "friend",
+    "strength": 1.0
+  },
+  {
+    "id_a": "烈火",
+    "id_b": "于红儒",
+    "relation_type": "master",
+    "strength": 1.5
+  },
+  {
+    "id_a": "烈火",
+    "id_b": "铁手何",
+    "relation_type": "colleague",
+    "strength": 1.5
+  },
+  {
+    "id_a": "寒冰",
+    "id_b": "铁手何",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "烈火",
+    "id_b": "楚红灯",
+    "relation_type": "master",
+    "strength": 1.0
+  },
+  {
+    "id_a": "蛇王",
+    "id_b": "蝎子",
+    "relation_type": "master",
+    "strength": 1.2
+  },
+  {
+    "id_a": "蛇王",
+    "id_b": "藤王",
+    "relation_type": "master",
+    "strength": 1.0
+  },
+  {
+    "id_a": "蛇王",
+    "id_b": "玄机子",
+    "relation_type": "rival",
+    "strength": 1.0
+  },
+  {
+    "id_a": "太极真人",
+    "id_b": "清虚道人",
+    "relation_type": "colleague",
+    "strength": 1.5
+  },
+  {
+    "id_a": "太极真人",
+    "id_b": "清风道长",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "冰魄",
+    "id_b": "白瑞德",
+    "relation_type": "rival",
+    "strength": 1.2
+  },
+  {
+    "id_a": "冰魄",
+    "id_b": "玄冥",
+    "relation_type": "master",
+    "strength": 1.2
+  },
+  {
+    "id_a": "冰魄",
+    "id_b": "寒霜",
+    "relation_type": "master",
+    "strength": 1.0
+  },
+  {
+    "id_a": "逍遥子",
+    "id_b": "棋仙",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "逍遥子",
+    "id_b": "周伯通",
+    "relation_type": "friend",
+    "strength": 1.5
+  },
+  {
+    "id_a": "道德和尚",
+    "id_b": "魔化和尚",
+    "relation_type": "rival",
+    "strength": 2.0
+  },
+  {
+    "id_a": "史婆婆",
+    "id_b": "白瑞德",
+    "relation_type": "family",
+    "strength": 2.0
+  },
+  {
+    "id_a": "阿秀",
+    "id_b": "史婆婆",
+    "relation_type": "master",
+    "strength": 1.5
+  },
+  {
+    "id_a": "万剑",
+    "id_b": "白瑞德",
+    "relation_type": "master",
+    "strength": 1.5
+  },
+  {
+    "id_a": "绿珠",
+    "id_b": "平一指",
+    "relation_type": "master",
+    "strength": 1.2
+  },
+  {
+    "id_a": "平一指",
+    "id_b": "白素贞",
+    "relation_type": "colleague",
+    "strength": 1.2
+  },
+  {
+    "id_a": "扁鹊",
+    "id_b": "白素贞",
+    "relation_type": "colleague",
+    "strength": 1.2
+  },
+  {
+    "id_a": "苏文达",
+    "id_b": "赵德",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "苏文达",
+    "id_b": "陈天行",
+    "relation_type": "rival",
+    "strength": 1.0
+  },
+  {
+    "id_a": "秦琼",
+    "id_b": "赵德",
+    "relation_type": "colleague",
+    "strength": 1.2
+  },
+  {
+    "id_a": "秦琼",
+    "id_b": "苏文达",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "李慕白",
+    "id_b": "李白",
+    "relation_type": "rival",
+    "strength": 1.0
+  },
+  {
+    "id_a": "王铁山",
+    "id_b": "铁匠",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "阎商",
+    "id_b": "葛朗台",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "神偷",
+    "id_b": "采花大盗",
+    "relation_type": "rival",
+    "strength": 1.2
+  },
+  {
+    "id_a": "捕快",
+    "id_b": "衙役",
+    "relation_type": "colleague",
+    "strength": 1.0
+  },
+  {
+    "id_a": "巡捕",
+    "id_b": "赵德",
+    "relation_type": "master",
+    "strength": 1.2
+  },
+  {
+    "id_a": "厨师",
+    "id_b": "店小二",
+    "relation_type": "colleague",
+    "strength": 1.2
+  },
+  {
+    "id_a": "村长",
+    "id_b": "老婆婆",
+    "relation_type": "friend",
+    "strength": 1.0
+  },
+  {
+    "id_a": "无面君",
+    "id_b": "暗影司主",
+    "relation_type": "master",
+    "strength": 1.5
+  },
+  {
+    "id_a": "无面君",
+    "id_b": "血月使者",
+    "relation_type": "master",
+    "strength": 1.2
+  },
+  {
+    "id_a": "暗影司影主",
+    "id_b": "铁面判官",
+    "relation_type": "master",
+    "strength": 1.5
+  },
+  {
+    "id_a": "铁面判官",
+    "id_b": "暗影杀手",
+    "relation_type": "master",
+    "strength": 1.0
+  },
+  {
+    "id_a": "张铁牛",
+    "id_b": "赵德",
+    "relation_type": "friend",
+    "strength": 1.0
+  },
+  {
+    "id_a": "李清风",
+    "id_b": "逍遥子",
+    "relation_type": "friend",
+    "strength": 1.0
+  }
+]
