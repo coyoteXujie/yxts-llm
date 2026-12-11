@@ -27,6 +27,11 @@ var _title_label: Label
 var _panel_container: PanelContainer
 var _chapter_separator: HSeparator
 var _chapter_glow: ColorRect
+var _ink_wash: ColorRect
+var _ink_wash_mat: ShaderMaterial
+var _bottom_prompt: Label
+var _start_prompt: Label
+var _prompt_tween: Tween
 
 # 打字机状态
 var _typing_index := 0
@@ -115,6 +120,7 @@ func show_panel(player_name: String) -> void:
 	current_index = 0
 	_show_current_paragraph()
 	PANEL_ANIM.fade_in(self)
+	_cinematic_reveal()
 	_enter_story_mode()
 	# 在 headless/测试模式下叙事立即结束
 	if DisplayServer.get_name() == "headless":
@@ -174,6 +180,7 @@ func _do_chapter_transition(title: String, narrative: String, subtitle: String =
 	current_index = 0
 	_show_current_paragraph()
 	PANEL_ANIM.fade_in(self)
+	_cinematic_reveal()
 	_enter_story_mode()
 	if DisplayServer.get_name() == "headless":
 		_exit_story_mode()
@@ -296,6 +303,7 @@ func _show_current_paragraph() -> void:
 	
 	progress_label.text = "%d / %d" % [current_index + 1, paragraphs.size()]
 	continue_button.text = "开始冒险" if current_index == paragraphs.size() - 1 else "继续"
+	_update_prompts(is_marker, current_index == paragraphs.size() - 1)
 	
 	# 段落切换淡入
 	if body_label.modulate.a > 0:
@@ -309,6 +317,38 @@ func _show_current_paragraph() -> void:
 	fade_tween.tween_property(_title_label, "modulate:a", 1.0, 0.40).set_ease(Tween.EASE_OUT)
 	fade_tween.tween_property(chapter_label, "modulate:a", 1.0, 0.40).set_ease(Tween.EASE_OUT)
 	fade_tween.tween_property(subtitle_label, "modulate:a", 1.0, 0.35).set_ease(Tween.EASE_OUT)
+
+func _update_prompts(is_marker: bool, is_last: bool) -> void:
+	if _bottom_prompt == null or _start_prompt == null:
+		return
+	# 章节卡不显示继续提示（本身就是视觉停顿）；正文段才显示。
+	var show_bottom := not is_marker and not is_last
+	var show_start := not is_marker and is_last
+	_bottom_prompt.visible = show_bottom
+	_start_prompt.visible = show_start
+	if _prompt_tween != null and _prompt_tween.is_valid():
+		_prompt_tween.kill()
+	_prompt_tween = create_tween()
+	if show_bottom:
+		_bottom_prompt.modulate.a = 0.0
+		_prompt_tween.tween_property(_bottom_prompt, "modulate:a", 1.0, 0.5)
+		# 缓慢呼吸闪烁，提示「还可以继续」，不刺眼。
+		_prompt_tween.tween_property(_bottom_prompt, "modulate:a", 0.45, 1.0)
+		_prompt_tween.tween_property(_bottom_prompt, "modulate:a", 1.0, 1.0)
+		_prompt_tween.set_loops()
+	elif show_start:
+		_start_prompt.modulate.a = 0.0
+		_prompt_tween.tween_property(_start_prompt, "modulate:a", 1.0, 0.6).set_ease(Tween.EASE_OUT)
+		_prompt_tween.tween_property(_start_prompt, "modulate:a", 0.55, 1.2)
+		_prompt_tween.tween_property(_start_prompt, "modulate:a", 1.0, 1.2)
+		_prompt_tween.set_loops()
+
+func _cinematic_reveal() -> void:
+	# 序章电影感：水墨暗角从 0 缓缓浮现 + 底部提示就位。
+	if _ink_wash != null:
+		_ink_wash.modulate.a = 0.0
+		var t := create_tween()
+		t.tween_property(_ink_wash, "modulate:a", 1.0, 1.1).set_ease(Tween.EASE_OUT)
 
 func _on_continue() -> void:
 	# 如果正在打字，点击后立刻显示全文
@@ -367,6 +407,38 @@ func _build() -> void:
 
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
+
+	# 水墨暗角：径向渐变把四角压成柔和的墨色（不是硬边），营造「宣纸晕染」的电影感。
+	# 用径向 GradientTexture2D，成本一次性，无逐帧开销。
+	_ink_wash = ColorRect.new()
+	_ink_wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ink_wash.color = Color(1.0, 1.0, 1.0, 1.0)
+	_ink_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ink_wash.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_ink_wash.z_index = 11
+	var wash_gradient := Gradient.new()
+	wash_gradient.offsets = PackedFloat32Array([0.0, 0.42, 0.72, 1.0])
+	wash_gradient.colors = PackedColorArray([
+		Color(0.0, 0.0, 0.0, 0.0),
+		Color(0.02, 0.015, 0.02, 0.18),
+		Color(0.02, 0.015, 0.02, 0.46),
+		Color(0.01, 0.008, 0.012, 0.78),
+	])
+	var wash_tex := GradientTexture2D.new()
+	wash_tex.gradient = wash_gradient
+	wash_tex.fill = GradientTexture2D.FILL_RADIAL
+	wash_tex.fill_from = Vector2(0.5, 0.5)
+	wash_tex.fill_to = Vector2(1.0, 1.0)
+	wash_tex.width = 512
+	wash_tex.height = 512
+	var wash_rect := TextureRect.new()
+	wash_rect.texture = wash_tex
+	wash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wash_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wash_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	wash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ink_wash.add_child(wash_rect)
+	add_child(_ink_wash)
 
 	# 章节标记全屏辉光
 	_chapter_glow = ColorRect.new()
@@ -519,6 +591,47 @@ func _build() -> void:
 	UI_ART.apply_button(continue_button)
 	continue_button.pressed.connect(_on_continue)
 	actions.add_child(continue_button)
+
+	# 底部「点击任意处继续」提示：打字机叙事时淡入，读完闪烁。电影感的「请继续」而不是「按钮」。
+	_bottom_prompt = Label.new()
+	_bottom_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bottom_prompt.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_bottom_prompt.add_theme_font_size_override("font_size", 13)
+	_bottom_prompt.add_theme_color_override("font_color", Color(0.72, 0.70, 0.60, 0.55))
+	_bottom_prompt.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.70))
+	_bottom_prompt.add_theme_constant_override("shadow_offset_x", 1)
+	_bottom_prompt.add_theme_constant_override("shadow_offset_y", 1)
+	_bottom_prompt.text = "— 点击画面继续 —"
+	_bottom_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_bottom_prompt.offset_left = -160
+	_bottom_prompt.offset_right = 160
+	_bottom_prompt.offset_top = 280
+	_bottom_prompt.offset_bottom = 300
+	_bottom_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bottom_prompt.z_index = 22
+	_bottom_prompt.modulate.a = 0.0
+	add_child(_bottom_prompt)
+
+	# 「开始冒险」大提示：最后一段出现，替代继续提示，更大、更醒目。
+	_start_prompt = Label.new()
+	_start_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_start_prompt.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_start_prompt.add_theme_font_size_override("font_size", 20)
+	_start_prompt.add_theme_color_override("font_color", Color(0.96, 0.78, 0.38, 0.85))
+	_start_prompt.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_start_prompt.add_theme_constant_override("shadow_offset_x", 1)
+	_start_prompt.add_theme_constant_override("shadow_offset_y", 2)
+	_start_prompt.text = "— 开  始 —"
+	_start_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_start_prompt.offset_left = -160
+	_start_prompt.offset_right = 160
+	_start_prompt.offset_top = 278
+	_start_prompt.offset_bottom = 302
+	_start_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_start_prompt.z_index = 22
+	_start_prompt.modulate.a = 0.0
+	add_child(_start_prompt)
+
 	# 构建完先藏起来：面板由 PanelManager 打开时才显示。
 	# （不藏的话开局主菜单背后会露出一张空白的叙事卡。）
 	hide()

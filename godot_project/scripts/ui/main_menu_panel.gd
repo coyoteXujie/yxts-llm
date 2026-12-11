@@ -43,14 +43,14 @@ func _build() -> void:
 	add_child(_build_scrim())
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(74, 74)
-	panel.size = Vector2(500, 572)
-	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(34, 30, 34, 30)))
+	panel.position = Vector2(74, 40)
+	panel.size = Vector2(500, 640)
+	panel.add_theme_stylebox_override("panel", UI_ART.panel_texture_style(Vector4(30, 22, 30, 22)))
 	add_child(panel)
 
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 9)
 	panel.add_child(box)
 
 	var title := Label.new()
@@ -58,8 +58,17 @@ func _build() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", Color(1.0, 0.80, 0.36))
-	UI_ART.apply_label_shadow(title)
+	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
+	title.add_theme_constant_override("shadow_offset_x", 2)
+	title.add_theme_constant_override("shadow_offset_y", 3)
 	box.add_child(title)
+
+	# 标题下金线
+	var title_line := ColorRect.new()
+	title_line.custom_minimum_size = Vector2(240, 2)
+	title_line.color = Color(0.82, 0.62, 0.28, 0.60)
+	title_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(title_line)
 
 	var subtitle := Label.new()
 	subtitle.text = "一局可继续成长的江湖"
@@ -70,7 +79,7 @@ func _build() -> void:
 	box.add_child(subtitle)
 
 	save_summary_label = Label.new()
-	save_summary_label.custom_minimum_size = Vector2(440, 84)
+	save_summary_label.custom_minimum_size = Vector2(440, 76)
 	save_summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	save_summary_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	save_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -180,8 +189,8 @@ func _gradient_texture(gradient: Gradient, width: int, height: int) -> GradientT
 func _menu_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(300, 46)
-	button.add_theme_font_size_override("font_size", 17)
+	button.custom_minimum_size = Vector2(320, 40)
+	button.add_theme_font_size_override("font_size", 16)
 	UI_ART.apply_button(button)
 	return button
 

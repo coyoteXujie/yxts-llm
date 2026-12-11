@@ -10,6 +10,7 @@ var _current_theme := "plain"
 var _sect_aura := false
 var _sect_color := Color(1.0, 0.86, 0.38, 0.28)
 var _hour := 8.0
+var _elapsed := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -18,6 +19,23 @@ func _ready() -> void:
 	_shader_material = ShaderMaterial.new()
 	_shader_material.shader = preload("res://shaders/ink_weather.gdshader")
 	material = _shader_material
+
+func _process(delta: float) -> void:
+	if _shader_material == null:
+		return
+	_elapsed += delta
+	# 随时间段微微调整画面色调：夜里偏冷，黄昏偏暖
+	var hour := _hour
+	var twilight := 0.0
+	if hour < 6.0 or hour >= 20.0:
+		twilight = 0.35
+	elif hour < 7.5 or hour >= 18.0:
+		twilight = 0.18
+	_shader_material.set_shader_parameter("grade_saturation", lerpf(0.74, 0.62, twilight))
+	# 风向随时间缓慢摆动（用累计时间，避免逐帧 delta 造成抖动）
+	var wind_angle := 0.30 + sin(_elapsed * 0.11) * 0.15
+	_shader_material.set_shader_parameter("wind_direction", Vector2(wind_angle, 0.0))
+	_shader_material.set_shader_parameter("wind_strength", lerpf(0.5, 0.8, twilight))
 
 func set_weather(weather: String) -> void:
 	if _shader_material == null:
@@ -65,3 +83,6 @@ func set_sect_aura(has_aura: bool, color: Color) -> void:
 	if _shader_material:
 		_shader_material.set_shader_parameter("sect_aura", 1.0 if has_aura else 0.0)
 		_shader_material.set_shader_parameter("sect_color", color)
+
+func set_time(hour: float) -> void:
+	_hour = hour

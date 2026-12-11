@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 		region_banner_timer -= step
 		region_banner_panel.modulate.a = min(1.0, region_banner_timer)
 		if region_banner_timer <= 0.0:
-					region_banner_panel.hide()
+			region_banner_panel.hide()
 
 func set_prompt(text: String) -> void:
 	if text == last_prompt_text:
@@ -181,11 +181,11 @@ func _build_top_panel() -> void:
 	_style_label(time_label, 13, COL_TEXT_MUTED, false)
 	header.add_child(time_label)
 
-	hp_bar = _make_stat_bar(Color(0.58, 0.10, 0.08, 0.94), Color(0.92, 0.36, 0.24, 0.96))
+	hp_bar = _make_stat_bar("hp")
 	box.add_child(hp_bar)
 	hp_value_label = _make_bar_text(hp_bar, "气血")
 
-	mp_bar = _make_stat_bar(Color(0.08, 0.22, 0.50, 0.92), Color(0.34, 0.64, 0.96, 0.96))
+	mp_bar = _make_stat_bar("mp")
 	box.add_child(mp_bar)
 	mp_value_label = _make_bar_text(mp_bar, "内力")
 
@@ -409,14 +409,15 @@ func _style_label(label: Label, font_size: int, color: Color, bold_outline: bool
 	label.add_theme_constant_override("shadow_offset_x", 0)
 	label.add_theme_constant_override("shadow_offset_y", 1)
 
-func _make_stat_bar(fill_base: Color, fill_edge: Color) -> ProgressBar:
+func _make_stat_bar(bar_type: String) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.custom_minimum_size = Vector2(0, 17)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override("background", _bar_background())
-	bar.add_theme_stylebox_override("fill", _bar_fill(fill_base, fill_edge))
+	bar.add_theme_stylebox_override("background", UI_ART.bar_background_style())
+	var fill := UI_ART.bar_texture_style(bar_type)
+	bar.add_theme_stylebox_override("fill", fill)
 	return bar
 
 func _make_bar_text(bar: ProgressBar, title: String) -> Label:
@@ -688,21 +689,20 @@ func _make_prompt_chip(key: String, label_text: String, primary: bool) -> PanelC
 func _show_region_banner(region: Dictionary, state: Dictionary) -> void:
 	if region_banner_panel == null or region_banner_label == null:
 		return
-	region_banner_label.text = "进入 %s   ·   %s   ·   %s   ·   探索 %d%%" % [
-		str(region.get("name", region.get("id", ""))),
-		_region_type_name(str(region.get("type", "wild"))),
-		_danger_text(int(region.get("danger", 0))),
-		int(state.get("exploration", 0))
+	var region_name := str(region.get("name", region.get("id", "")))
+	var region_type := _region_type_name(str(region.get("type", "wild")))
+	var danger := _danger_text(int(region.get("danger", 0)))
+	var exploration_pct := int(state.get("exploration", 0))
+	# 更精简的横幅内容：区域名 + 类型 + 危险 + 探索度
+	region_banner_label.text = "「 %s 」  ·  %s  ·  %s  ·  探索 %d%%" % [
+		region_name, region_type, danger, exploration_pct
 	]
 	region_banner_panel.modulate.a = 1.0
 	region_banner_panel.show()
-	region_banner_timer = 2.6
+	region_banner_timer = 3.2
 
 	# 触发水墨区域名称浮现效果
 	if region_title_panel != null:
-		var region_name: String = str(region.get("name", region.get("id", "")))
-		var region_type: String = _region_type_name(str(region.get("type", "wild")))
-		var danger: String = _danger_text(int(region.get("danger", 0)))
 		var subtitle := "%s  ·  %s" % [region_type, danger]
 		region_title_panel.show_title(region_name, subtitle)
 

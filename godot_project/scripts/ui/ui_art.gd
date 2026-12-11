@@ -7,6 +7,8 @@ const PANEL_INK := "res://assets/ui/panel_ink.png"
 const BUTTON_GOLD := "res://assets/ui/button_gold.png"
 const SLOT_ITEM := "res://assets/ui/slot_item.png"
 const WORLD_MAP_BACKDROP := "res://assets/ui/world_map_backdrop_v1.png"
+const BAR_HP := "res://assets/ui/bar_hp.png"
+const BAR_MP := "res://assets/ui/bar_mp.png"
 
 const COLOR_GOLD := Color(0.788, 0.663, 0.431)
 const COLOR_GOLD_BRIGHT := Color(0.980, 0.860, 0.580)
@@ -34,12 +36,13 @@ static func _get_slot_shader() -> Shader:
 		inst._slot_shader = load("res://shaders/ui_slot.gdshader") as Shader
 	return inst._slot_shader
 
+static var _shared_inst = null
+
 static func _get_inst():
-	# 避免 class_name 自引用导致 autoload 时序问题
-	var inst: Variant = Engine.get_singleton("UiArt")
-	if inst == null:
-		inst = load("res://scripts/ui/ui_art.gd").new()
-	return inst
+	# UiArt 是 class_name，不是 autoload 单例：用静态缓存持有唯一实例（避免 Engine.get_singleton 报错）
+	if _shared_inst == null:
+		_shared_inst = load("res://scripts/ui/ui_art.gd").new()
+	return _shared_inst
 
 
 static func load_texture(path: String, use_mipmaps: bool = true) -> Texture2D:
@@ -129,6 +132,44 @@ static func button_texture_style() -> StyleBox:
 	style.content_margin_top = 8
 	style.content_margin_bottom = 8
 	style.draw_center = true
+	return style
+
+static func bar_texture_style(bar_type: String) -> StyleBox:
+	var path := BAR_HP if bar_type == "hp" else BAR_MP
+	var texture := load_texture(path, true)
+	if texture == null:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = Color(0.58, 0.10, 0.08, 0.94) if bar_type == "hp" else Color(0.08, 0.22, 0.50, 0.92)
+		flat.corner_radius_top_left = 4
+		flat.corner_radius_top_right = 4
+		flat.corner_radius_bottom_left = 4
+		flat.corner_radius_bottom_right = 4
+		return flat
+	var style := StyleBoxTexture.new()
+	style.texture = texture
+	style.texture_margin_left = 2
+	style.texture_margin_top = 2
+	style.texture_margin_right = 2
+	style.texture_margin_bottom = 2
+	style.content_margin_left = 6
+	style.content_margin_right = 6
+	style.content_margin_top = 1
+	style.content_margin_bottom = 1
+	style.draw_center = true
+	return style
+
+static func bar_background_style() -> StyleBox:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.02, 0.018, 0.014, 0.82)
+	style.border_color = Color(0.46, 0.37, 0.22, 0.50)
+	style.border_width_left = 1
+	style.border_width_right = 1
+	style.border_width_top = 1
+	style.border_width_bottom = 1
+	style.corner_radius_top_left = 4
+	style.corner_radius_top_right = 4
+	style.corner_radius_bottom_left = 4
+	style.corner_radius_bottom_right = 4
 	return style
 
 static func slot_texture_style() -> StyleBox:
@@ -262,8 +303,7 @@ static func apply_button_shader(button: Button) -> void:
 	# 使用信号绑定方式连接
 	_connect_shader_signals(button)
 
-	# 初始 disabled 状态
-	button.disabled_changed.connect(_on_shader_disabled.bind(button))
+	# 初始 disabled 状态（Godot 4 Button 无 disabled_changed 信号，禁用态视觉在初次设定时应用）
 	_on_shader_disabled(button)
 
 	# 音效

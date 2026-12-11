@@ -294,12 +294,18 @@ func _draw_region_atmosphere(region_id: String, region_type: String, terrain: St
 	)
 	var sun_width := map_size.x * 0.30
 	var sun_len := map_size.y * 0.86
+	var top_left := sun_origin + Vector2(-sun_width * 0.16, 0.0)
+	var top_right := sun_origin + Vector2(sun_width * 0.16, 0.0)
+	var bottom_a := sun_origin + Vector2(sun_side * sun_width * 1.10, sun_len)
+	var bottom_b := sun_origin + Vector2(sun_side * sun_width * 0.62, sun_len)
+	var bottom_left := bottom_a if bottom_a.x <= bottom_b.x else bottom_b
+	var bottom_right := bottom_b if bottom_a.x <= bottom_b.x else bottom_a
 	draw_polygon(
 		PackedVector2Array([
-			sun_origin + Vector2(-sun_width * 0.16, 0.0),
-			sun_origin + Vector2(sun_width * 0.16, 0.0),
-			sun_origin + Vector2(sun_side * sun_width * 1.10, sun_len),
-			sun_origin + Vector2(sun_side * sun_width * 0.62, sun_len),
+			top_left,
+			top_right,
+			bottom_right,
+			bottom_left,
 		]),
 		PackedColorArray([
 			Color(sun_color.r, sun_color.g, sun_color.b, sun_alpha),

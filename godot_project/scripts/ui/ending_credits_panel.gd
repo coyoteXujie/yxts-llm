@@ -2,13 +2,15 @@ extends Control
 ## 结局致谢面板
 class_name EndingCreditsPanel
 
+const UI_ART := preload("res://scripts/ui/ui_art.gd")
+
 const FONT_SIZE_TITLE := 38
 const FONT_SIZE_SUBTITLE := 22
 const FONT_SIZE_BODY := 17
 const SCROLL_DURATION := 28.0
 const FADE_DURATION := 2.0
 
-var _credits_label: Label
+var _credits_label: RichTextLabel
 var _scroll_tween: Tween
 var _is_closing := false
 
@@ -17,23 +19,34 @@ func show_credits(epilogue: String) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	modulate.a = 0.0
 
-	# 墨底背景
+	# 墨底背景：先铺极暗底，再叠主菜单水墨图做远景，最后压暗，形成致谢的「夜色留灯」氛围。
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.012, 0.010, 0.008, 1.0)
 	add_child(bg)
 
-	# 滚动文本
-	_credits_label = Label.new()
-	_credits_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_credits_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_credits_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_credits_label.add_theme_font_size_override("font_size", 17)
-	_credits_label.add_theme_color_override("font_color", Color(0.85, 0.78, 0.62))
-	_credits_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
-	_credits_label.add_theme_constant_override("shadow_offset_x", 1)
-	_credits_label.add_theme_constant_override("shadow_offset_y", 1)
-	_credits_label.size = Vector2(560, 6000)
+	var backdrop := UI_ART.full_rect_texture(UI_ART.MAIN_MENU_BACKDROP)
+	backdrop.modulate = Color(0.55, 0.55, 0.62, 0.34)
+	add_child(backdrop)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.012, 0.010, 0.008, 0.72)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+
+	# 滚动文本（RichTextLabel，正确渲染 BBCode）
+	_credits_label = RichTextLabel.new()
+	_credits_label.bbcode_enabled = true
+	_credits_label.fit_content = true
+	_credits_label.scroll_active = false
+	_credits_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_credits_label.add_theme_font_override("normal_font", UiTheme.body_font())
+	_credits_label.add_theme_font_override("bold_font", UiTheme.title_font())
+	_credits_label.add_theme_font_size_override("normal_font_size", FONT_SIZE_BODY)
+	_credits_label.add_theme_font_size_override("bold_font_size", FONT_SIZE_BODY + 3)
+	_credits_label.add_theme_color_override("default_color", Color(0.85, 0.78, 0.62))
+	_credits_label.size = Vector2(560, 0)
 	_credits_label.position = Vector2(
 		(get_viewport_rect().size.x - 560) * 0.5,
 		get_viewport_rect().size.y
@@ -47,9 +60,11 @@ func show_credits(epilogue: String) -> void:
 	var fade_in := create_tween()
 	fade_in.tween_property(self, "modulate:a", 1.0, FADE_DURATION).set_ease(Tween.EASE_IN)
 
-	# 滚动
+	# 滚动：等一帧让 fit_content 算出真实高度，再确定滚动终点
+	await get_tree().process_frame
+	var content_height := _credits_label.size.y
 	_scroll_tween = create_tween()
-	_scroll_tween.tween_property(_credits_label, "position:y", -_credits_label.size.y, SCROLL_DURATION).set_ease(Tween.EASE_OUT).set_delay(FADE_DURATION)
+	_scroll_tween.tween_property(_credits_label, "position:y", -content_height, SCROLL_DURATION).set_ease(Tween.EASE_OUT).set_delay(FADE_DURATION)
 	_scroll_tween.chain().tween_callback(_on_scroll_complete)
 
 func _build_credits_text(epilogue: String) -> String:
@@ -58,11 +73,11 @@ func _build_credits_text(epilogue: String) -> String:
 
 	var npc_epilogues := _build_npc_epilogues(epilogue)
 
-	return """[center][b]白金英雄坛说[/b]
+	return """[center][font_size=40][b]白金英雄坛说[/b][/font_size]
 
 
 
-—— 终章 · %s ——
+[color=#c8a86c]—— 终章 · %s ——[/color]
 
 
 
@@ -125,9 +140,8 @@ Godot Engine 4.6
 江湖路远，后会有期。
 
 
-
-© 2025 白金英雄坛说开发组
-按任意键返回主菜单[/center]""" % [epilogue_title, epilogue_line, npc_epilogues]
+[color=#8a7d64][font_size=13]© 2025 白金英雄坛说开发组[/font_size]
+[font_size=13]按任意键返回主菜单[/font_size][/color][/center]""" % [epilogue_title, epilogue_line, npc_epilogues]
 
 func _build_npc_epilogues(epilogue: String) -> String:
 	if epilogue == "mercy":

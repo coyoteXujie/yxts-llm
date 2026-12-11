@@ -17,6 +17,9 @@ var weather_overlay: Control  # WeatherOverlay (GPU 粒子层) 由 main.gd 注�
 var _focus_veil: ColorRect
 var _focus_veil_material: ShaderMaterial
 var _focus_amount := 0.0
+# 重绘节流：氛围是缓慢动画，30fps 足够，避免 60fps 全屏重绘的开销
+var _redraw_accum := 0.0
+const REDRAW_INTERVAL := 1.0 / 30.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,7 +33,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	phase += delta
 	_update_focus_veil(delta)
-	queue_redraw()
+	# 对焦层透明度需要逐帧平滑，但氛围重绘节流到 30fps
+	_redraw_accum += delta
+	if _redraw_accum >= REDRAW_INTERVAL:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 ## 建立对焦层：一块全屏 ColorRect，正常是 0 强度的透明，面板出现才淡入。
 func _build_focus_veil() -> void:
@@ -76,9 +83,13 @@ func _on_time_changed(_day: int, next_hour: float, next_weather: String) -> void
 	hour = next_hour
 	weather = next_weather
 	queue_redraw()
+	_redraw_accum = 0.0
 	# 同步到 GPU 天气层
-	if weather_overlay != null and weather_overlay.has_method("set_weather"):
-		weather_overlay.set_weather(next_weather)
+	if weather_overlay != null:
+		if weather_overlay.has_method("set_weather"):
+			weather_overlay.set_weather(next_weather)
+		if weather_overlay.has_method("set_time"):
+			weather_overlay.set_time(next_hour)
 	# 同步环境音
 	AudioManager.play_ambient(_ambient_key_for_weather(next_weather))
 
