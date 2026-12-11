@@ -1098,13 +1098,7 @@ func advance_hours(hours_to_add: float) -> void:
 	EventBus.time_changed.emit(day, hour, weather)
 
 func _region_center_tile(region: Dictionary) -> Vector2i:
-	var center_data: Array = region.get("center", [])
-	if center_data.size() >= 2:
-		return Vector2i(int(center_data[0]), int(center_data[1]))
-	var rect: Array = region.get("rect", [])
-	if rect.size() >= 4:
-		return Vector2i(int(rect[0]) + int(rect[2]) / 2, int(rect[1]) + int(rect[3]) / 2)
-	return current_tile
+	return TravelPlanner.region_center_tile(region, current_tile)
 
 func _current_travel_source_region() -> Dictionary:
 	var region := GameData.get_region(current_region_id)
@@ -1188,17 +1182,10 @@ func _region_travel_edge_cost(source: Dictionary, target: Dictionary) -> float:
 	return distance + danger * 1.35 + type_cost
 
 func _region_center_distance(source: Dictionary, target: Dictionary) -> float:
-	var source_tile := _region_center_tile(source)
-	var target_tile := _region_center_tile(target)
-	return Vector2(float(source_tile.x), float(source_tile.y)).distance_to(Vector2(float(target_tile.x), float(target_tile.y)))
+	return TravelPlanner.region_center_distance(source, target, current_tile)
 
 func _route_distance(route: Array[String]) -> float:
-	if route.size() <= 1:
-		return 0.0
-	var distance := 0.0
-	for index in range(route.size() - 1):
-		distance += _region_center_distance(GameData.get_region(route[index]), GameData.get_region(route[index + 1]))
-	return roundf(distance * 10.0) / 10.0
+	return TravelPlanner.route_distance(route, current_tile)
 
 func _estimate_route_hours(route: Array[String], target_region: Dictionary) -> float:
 	if target_region.is_empty():
@@ -1281,35 +1268,13 @@ func _route_risk_level(route: Array[String]) -> int:
 	return clampi(risk, 1, 5)
 
 func _route_risk_label(risk_level: int) -> String:
-	if risk_level >= 5:
-		return "极险"
-	if risk_level >= 4:
-		return "险路"
-	if risk_level >= 3:
-		return "危险"
-	if risk_level >= 2:
-		return "谨慎"
-	return "平稳"
+	return TravelPlanner.route_risk_label(risk_level)
 
 func _route_risk_note(risk_level: int) -> String:
-	if risk_level >= 5:
-		return "天气和地势都不利，路上很可能遭遇伏击。"
-	if risk_level >= 4:
-		return "路段险峻，最好备足伤药。"
-	if risk_level >= 3:
-		return "沿途有盗匪和暗哨传闻。"
-	if risk_level >= 2:
-		return "官道可行，但仍需留心。"
-	return "多为熟路，适合赶路。"
+	return TravelPlanner.route_risk_note(risk_level)
 
 func _route_region_names(route: Array[String]) -> Array[String]:
-	var names: Array[String] = []
-	for region_id in route:
-		var region := GameData.get_region(region_id)
-		if region.is_empty():
-			continue
-		names.append(str(region.get("name", region_id)))
-	return names
+	return TravelPlanner.route_region_names(route)
 
 func _record_fast_travel_event(plan: Dictionary) -> void:
 	var target_id := str(plan.get("target_region_id", ""))
