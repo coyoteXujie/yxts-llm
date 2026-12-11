@@ -502,9 +502,23 @@ func _region_detail_lines(region_id: String) -> String:
 		lines.append(travel_line)
 	return "\n".join(lines)
 
+func _water_crossing_reason(region_id: String) -> String:
+	if region_id.is_empty():
+		return ""
+	var source_id := str(GameState.current_region_id)
+	if source_id.is_empty() or source_id == region_id:
+		return ""
+	var direct := TravelPlanner.connection_passability(source_id, region_id)
+	if not bool(direct.get("passable", true)):
+		return str(direct.get("blocked_reason", TravelPlanner.BLOCKED_WATER_MESSAGE))
+	var route := TravelPlanner.find_region_route(source_id, region_id, GameState.current_tile)
+	return TravelPlanner.route_blocked_water_reason(route)
+
 func _fast_travel_line(region_id: String) -> String:
 	var plan := GameState.build_region_travel_plan(region_id)
 	var reason := str(plan.get("blocked_reason", ""))
+	if reason.is_empty():
+		reason = _water_crossing_reason(region_id)
 	var route_summary := str(plan.get("route_summary", ""))
 	var risk_label := str(plan.get("risk_label", ""))
 	var fare := int(plan.get("fare", 0))
@@ -541,6 +555,8 @@ func _update_action_buttons(region_id: String) -> void:
 		clear_target_button.tooltip_text = "清除当前地图目的地"
 	var plan := GameState.build_region_travel_plan(region_id)
 	var reason := str(plan.get("blocked_reason", ""))
+	if reason.is_empty():
+		reason = _water_crossing_reason(region_id)
 	travel_button.disabled = not reason.is_empty()
 	if reason.is_empty():
 		var familiarity_note := str(plan.get("familiarity_note", ""))
@@ -572,6 +588,8 @@ func _request_fast_travel() -> void:
 	if selected_region_id.is_empty():
 		return
 	var reason := GameState.get_fast_travel_block_reason(selected_region_id)
+	if reason.is_empty():
+		reason = _water_crossing_reason(selected_region_id)
 	if not reason.is_empty():
 		EventBus.emit_toast(reason)
 		return

@@ -675,6 +675,20 @@ func is_tile_walkable(tile: Vector2i) -> bool:
 	var tile_id := int(tiles[tile.y][tile.x])
 	return tile_id != Tile.WATER and tile_id != Tile.BUILDING and tile_id != Tile.SHOP and tile_id != Tile.WALL and tile_id != Tile.COUNTER
 
+## 当前局部地图是否具备过河设施（桥/渡/涉水点）：地图里存在任何 BRIDGE 瓦片即视为可渡。
+func has_water_crossing() -> bool:
+	for y in range(tiles.size()):
+		var row: Array = tiles[y] as Array
+		for x in range(row.size()):
+			if int(row[x]) == Tile.BRIDGE:
+				return true
+	return false
+
+## 当前区域通往目标区域的连通性（水连接需有桥/渡才可通过）。
+func get_connection_passability(target_region_id: String) -> Dictionary:
+	var region_id := str(current_region.get("id", ""))
+	return TravelPlanner.connection_passability(region_id, target_region_id)
+
 func _find_nearest_walkable_tile(preferred: Vector2i) -> Vector2i:
 	if is_tile_walkable(preferred):
 		return preferred
@@ -1573,8 +1587,21 @@ func _add_region_travel_portals() -> void:
 		var direction_index := int(direction_counts.get(direction, 0))
 		direction_counts[direction] = direction_index + 1
 		var tile := _travel_portal_tile(direction, direction_index)
-		_paint_travel_path(tile, direction)
+		var passability := TravelPlanner.connection_passability(region_id, target_id)
+		var passable := bool(passability.get("passable", true))
+		if passable:
+			_paint_travel_path(tile, direction, true)
+		else:
+			tile = _find_nearest_walkable_tile(tile)
+			_paint_travel_path(tile, direction, false)
 		var travel_meta := _travel_portal_metadata(target, direction)
+		travel_meta["connection_type"] = str(passability.get("type", ""))
+		travel_meta["crossing_kind"] = str(passability.get("crossing_kind", ""))
+		travel_meta["impassable"] = not passable
+		travel_meta["blocked_reason"] = str(passability.get("blocked_reason", ""))
+		if not passable:
+			travel_meta["action_label"] = "无法通行"
+			travel_meta["risk_label"] = "无桥可渡"
 		_add_portal(
 			"travel_%s" % target_id,
 			"前往%s" % str(target.get("name", target_id)),
@@ -1615,7 +1642,7 @@ func _travel_portal_tile(direction: String, index: int) -> Vector2i:
 			return Vector2i(6, clampi(map_height / 2 + offset, 8, map_height - 9))
 	return Vector2i(map_width / 2, map_height - 6)
 
-func _paint_travel_path(tile: Vector2i, direction: String) -> void:
+func _paint_travel_path(tile: Vector2i, direction: String, allow_crossing: bool = true) -> void:
 	var inner := Vector2i(map_width / 2, map_height / 2)
 	match direction:
 		"north":
@@ -1626,8 +1653,26 @@ func _paint_travel_path(tile: Vector2i, direction: String) -> void:
 			inner = Vector2i(max(tile.x - 8, map_width / 2), tile.y)
 		"west":
 			inner = Vector2i(min(tile.x + 8, map_width / 2), tile.y)
-	_paint_line([tile, inner, Vector2i(map_width / 2, map_height / 2)], Tile.ROAD, 1)
-	_fill_rect(Rect2i(tile.x - 2, tile.y - 1, 5, 3), Tile.ROAD)
+	var points := [tile, inner, Vector2i(map_width / 2, map_height / 2)]
+	for index in range(points.size() - 1):
+		var start := Vector2(points[index].x, points[index].y)
+		var end := Vector2(points[index + 1].x, points[index + 1].y)
+		var steps := int(max(abs(end.x - start.x), abs(end.y - start.y)) * 3.0) + 1
+		for step in range(steps + 1):
+			var t := float(step) / float(max(steps, 1))
+			var point := start.lerp(end, t)
+			for ox in range(-1, 2):
+				for oy in range(-1, 2):
+					var tx := roundi(point.x) + ox
+					var ty := roundi(point.y) + oy
+					if not allow_crossing and _tile_id_at(tx, ty) == Tile.WATER:
+						continue
+					_set_tile(tx, ty, Tile.ROAD)
+	for y in range(tile.y - 1, tile.y + 2):
+		for x in range(tile.x - 2, tile.x + 3):
+			if not allow_crossing and _tile_id_at(x, y) == Tile.WATER:
+				continue
+			_set_tile(x, y, Tile.ROAD)
 
 func _opposite_direction(direction: String) -> String:
 	match direction:
@@ -1648,18 +1693,31 @@ func _region_center(region: Dictionary) -> Vector2:
 	return Vector2.ZERO
 
 func _travel_portal_metadata(target: Dictionary, direction: String) -> Dictionary:
+	var source_id := str(current_region.get("id", ""))
+	var target_id := str(target.get("id", ""))
+	var passability: Dictionary = {}
+	if not source_id.is_empty() and not target_id.is_empty():
+		passability = TravelPlanner.connection_passability(source_id, target_id)
+	var passable := bool(passability.get("passable", true))
+	var crossing_kind := str(passability.get("crossing_kind", ""))
+	var crossing_label := "过桥" if crossing_kind == "bridge" else "摆渡" if crossing_kind == "ferry" else "涉渡" if crossing_kind == "ford" else ""
 	var distance := _local_route_distance(current_region, target)
 	var risk_level := clampi(maxi(int(current_region.get("danger", 1)), int(target.get("danger", 1))), 1, 5)
-	var hours := roundf(clampf(distance / 7.5 + float(risk_level) * 0.42, 0.5, 8.0) * 2.0) / 2.0
+	var total_hours := roundf(clampf(distance / 7.5 + float(risk_level) * 0.42, 0.5, 8.0) * 2.0) / 2.0
 	return {
-		"action_label": "前往",
+		"action_label": "无法通行" if not passable else "前往",
 		"interaction_hint": "驿路",
 		"direction": direction,
 		"direction_label": _travel_direction_label(direction),
 		"travel_distance": distance,
-		"travel_hours": hours,
+		"travel_hours": total_hours,
 		"risk_level": risk_level,
-		"risk_label": _local_route_risk_label(risk_level)
+		"risk_label": _local_route_risk_label(risk_level),
+		"connection_type": str(passability.get("type", "")),
+		"crossing_kind": crossing_kind,
+		"crossing_label": crossing_label,
+		"impassable": not passable,
+		"blocked_reason": str(passability.get("blocked_reason", ""))
 	}
 
 func _local_route_distance(source: Dictionary, target: Dictionary) -> float:
@@ -2223,8 +2281,12 @@ func _build_portal_labels() -> void:
 		if portal_type == "shop" or portal_type == "shop_service" or portal_type == "travel_region" or portal_type == "landmark" or portal_type == "resource" or portal_type == "hidden_clue" or portal_type == "adventure_clue":
 			var board := StyleBoxFlat.new()
 			if portal_type == "travel_region":
-				board.bg_color = Color(0.06, 0.12, 0.10, 0.82)
-				board.border_color = _travel_risk_color(int(portal.get("risk_level", 1)), 0.68)
+				if bool(portal.get("impassable", false)):
+					board.bg_color = Color(0.16, 0.06, 0.05, 0.86)
+					board.border_color = Color(0.86, 0.30, 0.24, 0.78)
+				else:
+					board.bg_color = Color(0.06, 0.12, 0.10, 0.82)
+					board.border_color = _travel_risk_color(int(portal.get("risk_level", 1)), 0.68)
 			elif portal_type == "shop_service":
 				var shop: Dictionary = SHOP_DEFINITIONS.get(str(portal.get("shop_id", active_shop_id)), {})
 				var accent: Color = shop.get("accent", Color(0.86, 0.58, 0.28))
@@ -2281,10 +2343,16 @@ func _portal_label_text(portal: Dictionary) -> String:
 		return str(portal.get("label", "入口"))
 	var label := str(portal.get("label", "入口"))
 	var direction := str(portal.get("direction_label", "路"))
+	if bool(portal.get("impassable", false)):
+		return "%s\n%s路 · 无桥可渡" % [label, direction]
 	var hours := float(portal.get("travel_hours", 0.0))
 	var risk := str(portal.get("risk_label", ""))
+	var crossing_kind := str(portal.get("crossing_kind", ""))
+	var crossing_label := "过桥" if crossing_kind == "bridge" else "摆渡" if crossing_kind == "ferry" else "涉渡" if crossing_kind == "ford" else ""
 	if hours <= 0.0:
 		return "%s\n%s路 · %s" % [label, direction, risk]
+	if not crossing_label.is_empty():
+		return "%s\n%s路 %.1f时辰 · %s · %s" % [label, direction, hours, crossing_label, risk]
 	return "%s\n%s路 %.1f时辰 · %s" % [label, direction, hours, risk]
 
 func _clear_portal_labels() -> void:

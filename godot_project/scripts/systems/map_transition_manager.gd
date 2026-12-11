@@ -213,11 +213,21 @@ func travel_to_linked_region(portal: Dictionary) -> void:
 	if target_region.is_empty():
 		EventBus.emit_toast("这条路暂时走不通")
 		return
+	var source_id := str(local_area.current_region.get("id", GameState.current_region_id)) if local_area != null else GameState.current_region_id
+	var passability := TravelPlanner.connection_passability(source_id, target_id)
+	if not bool(passability.get("passable", true)):
+		EventBus.emit_toast(str(passability.get("blocked_reason", TravelPlanner.BLOCKED_WATER_MESSAGE)))
+		return
 	var source_name := str(local_area.current_region.get("name", GameState.current_region_name)) if local_area != null else GameState.current_region_name
 	var travel_hours := float(portal.get("travel_hours", 0.0))
 	var risk_label := str(portal.get("risk_label", ""))
+	var crossing_kind := str(passability.get("crossing_kind", ""))
+	var crossing_hours := 0.5 if crossing_kind == "ferry" else 0.15 if crossing_kind == "bridge" else 0.0
+	var crossing_label := "过桥" if crossing_kind == "bridge" else "摆渡" if crossing_kind == "ferry" else "涉渡" if crossing_kind == "ford" else ""
+	if not crossing_label.is_empty():
+		EventBus.emit_toast(crossing_label)
 	if travel_hours > 0.0:
-		GameState.advance_hours(travel_hours)
+		GameState.advance_hours(travel_hours + crossing_hours)
 	world_return_position = world_map.get_region_entry_position(target_id)
 	local_area.setup_region(target_region)
 	local_area.show()

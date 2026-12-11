@@ -2,6 +2,11 @@ extends RefCounted
 ## 快速旅行系统（路线与耗时）
 class_name FastTravelSystem
 
+const HIDDEN_ENTRANCES_PATH := "res://data/region_hidden_entrances.json"
+
+static var _entrances_cache: Dictionary = {}
+static var _entrances_loaded := false
+
 var _state: Node
 
 func _init(state: Node) -> void:
@@ -69,10 +74,64 @@ func get_fast_travel_block_reason(region_id: String) -> String:
 	var access_msg := _check_region_access_rule(region_id)
 	if not access_msg.is_empty():
 		return access_msg
+	var water_msg := _check_water_crossing_block(region_id)
+	if not water_msg.is_empty():
+		return water_msg
 	return ""
 
+func _check_water_crossing_block(region_id: String) -> String:
+	var source_region := _current_travel_source_region()
+	var source_id := str(source_region.get("id", ""))
+	if source_id.is_empty():
+		return ""
+	var direct := TravelPlanner.connection_passability(source_id, region_id)
+	if not bool(direct.get("passable", true)):
+		return str(direct.get("blocked_reason", TravelPlanner.BLOCKED_WATER_MESSAGE))
+	var route := TravelPlanner.find_region_route(source_id, region_id, _state.current_tile)
+	return TravelPlanner.route_blocked_water_reason(route)
+
+func _region_access_rule(region_id: String) -> Dictionary:
+	if GameData.has_method("get_region_access_rule"):
+		var direct: Variant = GameData.call("get_region_access_rule", region_id)
+		if typeof(direct) == TYPE_DICTIONARY and not (direct as Dictionary).is_empty():
+			return direct
+	return _hidden_entrance_rule(region_id)
+
+func _hidden_entrance_rule(region_id: String) -> Dictionary:
+	if region_id.is_empty():
+		return {}
+	if not _entrances_loaded:
+		_entrances_loaded = true
+		var file := FileAccess.open(HIDDEN_ENTRANCES_PATH, FileAccess.READ)
+		if file != null:
+			var parsed: Variant = JSON.parse_string(file.get_as_text())
+			if typeof(parsed) == TYPE_DICTIONARY:
+				_entrances_cache = parsed
+	var entries: Variant = _entrances_cache.get(region_id, [])
+	if typeof(entries) != TYPE_ARRAY:
+		return {}
+	var source_region := _current_travel_source_region()
+	var source_id := str(source_region.get("id", ""))
+	var fallback: Dictionary = {}
+	for entry in entries:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var data: Dictionary = entry
+		var from_id := str(data.get("from", ""))
+		var rule := {
+			"required_item": str(data.get("required_item", "")),
+			"required_quest": str(data.get("required_quest", "")),
+			"required_source_exploration": int(data.get("required_source_exploration", 0)),
+			"blocked_note": str(data.get("note", ""))
+		}
+		if fallback.is_empty():
+			fallback = rule
+		if not source_id.is_empty() and from_id == source_id:
+			return rule
+	return fallback
+
 func _check_region_access_rule(region_id: String) -> String:
-	var rule := GameData.get_region_access_rule(region_id)
+	var rule := _region_access_rule(region_id)
 	if not rule.is_empty():
 		var required_item := str(rule.get("required_item", ""))
 		if not required_item.is_empty() and int(_state.inventory.get(required_item, 0)) <= 0:
@@ -109,7 +168,7 @@ func _check_secret_connection_block(region_id: String) -> String:
 	var source_id := str(source_region.get("id", ""))
 	if source_id.is_empty():
 		return ""
-	var connections: Array[Dictionary] = GameData.get_region_connections(source_id)
+	var connections: Array[Dictionary] = TravelPlanner.get_region_connections(source_id)
 	var has_normal_connection := false
 	var secret_conn: Dictionary = {}
 	for conn in connections:
@@ -149,7 +208,7 @@ func can_fast_travel_to_region(region_id: String) -> bool:
 	return get_fast_travel_block_reason(region_id).is_empty()
 
 func get_roadside_travel_block_reason(region_id: String) -> String:
-	var rule := GameData.get_region_access_rule(region_id)
+	var rule := _region_access_rule(region_id)
 	if rule.is_empty():
 		return ""
 	var required_item := str(rule.get("required_item", ""))

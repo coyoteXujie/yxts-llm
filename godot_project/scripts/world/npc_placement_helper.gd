@@ -182,7 +182,8 @@ func _is_tile_walkable(tile_pos: Vector2i) -> bool:
 	if idx < 0 or idx >= tiles.size():
 		return false
 	var tile_id := int(tiles[idx])
-	return tile_id not in [2, 3, 8, 9]  # 水、建筑、山、墙壁不可走
+	# 水、建筑、商铺、墙壁、山、柜台不可走；桥面可走。
+	return tile_id not in [2, 3, 4, 5, 8, 11]
 
 func _is_near_entry_tile(tile_pos: Vector2i) -> bool:
 	var cx := map_width / 2

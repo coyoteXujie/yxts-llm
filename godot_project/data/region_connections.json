@@ -6,7 +6,8 @@
     },
     {
       "target": "luoshui_river",
-      "type": "water"
+      "type": "water",
+      "crossing": "bridge"
     },
     {
       "target": "yanshi_plain",
@@ -78,27 +79,33 @@
   "linan": [
     {
       "target": "jiangnan_marsh",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "dongting_lake",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "xiaoyao_sect",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "jiaxing",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "shaoxing_water",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "taihu_lake",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "jiangling",
@@ -125,7 +132,8 @@
   "jiangling": [
     {
       "target": "hanjiang_river",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "tianmu_mtn",
@@ -145,7 +153,8 @@
     },
     {
       "target": "yunmeng_marsh",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "luoyang",
@@ -182,7 +191,8 @@
   "chengdu": [
     {
       "target": "minjiang_river",
-      "type": "water"
+      "type": "water",
+      "crossing": "bridge"
     },
     {
       "target": "dujiang_weir",
@@ -230,7 +240,8 @@
     },
     {
       "target": "weihe_river",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "xianyang_mound",
@@ -248,7 +259,8 @@
     },
     {
       "target": "luoshui_river",
-      "type": "water"
+      "type": "water",
+      "crossing": "bridge"
     },
     {
       "target": "yanshi",
@@ -296,11 +308,13 @@
   "mengjin": [
     {
       "target": "mengjin_ford",
-      "type": "water"
+      "type": "water",
+      "crossing": "ford"
     },
     {
       "target": "huanghe_valley",
-      "type": "water"
+      "type": "water",
+      "crossing": "ford"
     },
     {
       "target": "zhongtiao_mtn",
@@ -724,11 +738,13 @@
   "huanghe_valley": [
     {
       "target": "mengjin_ford",
-      "type": "water"
+      "type": "water",
+      "crossing": "ford"
     },
     {
       "target": "mengjin",
-      "type": "water"
+      "type": "water",
+      "crossing": "ford"
     },
     {
       "target": "zhongtiao_mtn",
@@ -810,11 +826,13 @@
   "mengjin_ford": [
     {
       "target": "huanghe_valley",
-      "type": "water"
+      "type": "water",
+      "crossing": "ford"
     },
     {
       "target": "mengjin",
-      "type": "water"
+      "type": "water",
+      "crossing": "ford"
     },
     {
       "target": "zhongtiao_mtn",
@@ -1154,7 +1172,9 @@
     },
     {
       "target": "dongting_lake",
-      "type": "water"
+      "type": "water",
+      "crossing": "none",
+      "blocked_note": "此处无桥可渡，水面开阔，须绕行他路。"
     },
     {
       "target": "linan",
@@ -1206,7 +1226,9 @@
     },
     {
       "target": "jiangnan_marsh",
-      "type": "water"
+      "type": "water",
+      "crossing": "none",
+      "blocked_note": "此处无桥可渡，水面开阔，须绕行他路。"
     },
     {
       "target": "linan",
@@ -1218,7 +1240,9 @@
     },
     {
       "target": "taihu_lake",
-      "type": "water"
+      "type": "water",
+      "crossing": "none",
+      "blocked_note": "此处无桥可渡，水面开阔，须绕行他路。"
     },
     {
       "target": "shaoxing_water",
@@ -1244,7 +1268,9 @@
     },
     {
       "target": "taihu_lake",
-      "type": "water"
+      "type": "water",
+      "crossing": "none",
+      "blocked_note": "此处无桥可渡，水面开阔，须绕行他路。"
     },
     {
       "target": "huangshan_peak",
@@ -1296,11 +1322,15 @@
     },
     {
       "target": "dongting_lake",
-      "type": "water"
+      "type": "water",
+      "crossing": "none",
+      "blocked_note": "此处无桥可渡，水面开阔，须绕行他路。"
     },
     {
       "target": "qiantang_tide",
-      "type": "water"
+      "type": "water",
+      "crossing": "none",
+      "blocked_note": "此处无桥可渡，水面开阔，须绕行他路。"
     }
   ],
   "huangshan_peak": [
@@ -1864,7 +1894,8 @@
   "hanjiang_river": [
     {
       "target": "jiangling",
-      "type": "water"
+      "type": "water",
+      "crossing": "ferry"
     },
     {
       "target": "yunmeng_marsh",
