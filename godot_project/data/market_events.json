@@ -1,0 +1,56 @@
+[
+	{
+		"id": "plague",
+		"name": "瘟疫",
+		"affects_types": ["consumable"],
+		"affects_categories": ["medicine"],
+		"affects_items": ["item_yao", "item_shengji", "item_dan", "item_xiaoyao_dan"],
+		"magnitude": 1.35,
+		"duration_days": 9
+	},
+	{
+		"id": "war",
+		"name": "战乱",
+		"affects_types": ["weapon", "armor"],
+		"affects_categories": [],
+		"affects_items": [],
+		"magnitude": 1.30,
+		"duration_days": 12
+	},
+	{
+		"id": "harvest",
+		"name": "丰收",
+		"affects_types": ["consumable", "material"],
+		"affects_categories": ["food"],
+		"affects_items": [],
+		"magnitude": 0.80,
+		"duration_days": 10
+	},
+	{
+		"id": "merchant_fair",
+		"name": "商队大集",
+		"affects_types": ["material", "treasure"],
+		"affects_categories": [],
+		"affects_items": [],
+		"magnitude": 0.85,
+		"duration_days": 5
+	},
+	{
+		"id": "cold_snap",
+		"name": "寒潮",
+		"affects_types": ["armor"],
+		"affects_categories": ["food", "medicine"],
+		"affects_items": [],
+		"magnitude": 1.20,
+		"duration_days": 6
+	},
+	{
+		"id": "ore_rush",
+		"name": "矿脉新开",
+		"affects_types": ["material"],
+		"affects_categories": [],
+		"affects_items": ["item_tiekuang", "item_meitong"],
+		"magnitude": 0.78,
+		"duration_days": 7
+	}
+]

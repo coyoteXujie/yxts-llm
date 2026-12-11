@@ -1,0 +1,54 @@
+{
+	"_meta": {
+		"season_length_days": 30,
+		"season_order": ["spring", "summer", "autumn", "winter"],
+		"season_mapping": "season_index = floor((day - 1) / 30) % 4，day 从 1 起；即每 30 天一季、120 天一循环，春→夏→秋→冬。",
+		"category_mapping": {
+			"medicine": "消耗品中的丹药/药材（按名称关键字判定）",
+			"food": "消耗品中的吃食酒水（默认消耗品归此）",
+			"weapon": "type=weapon",
+			"armor": "type=armor 或 accessory",
+			"material": "type=material",
+			"treasure": "type=treasure"
+		},
+		"factor_range": "0.90 ~ 1.15"
+	},
+	"factors": {
+		"medicine": {
+			"spring": 0.97,
+			"summer": 1.08,
+			"autumn": 0.98,
+			"winter": 1.12
+		},
+		"weapon": {
+			"spring": 1.03,
+			"summer": 0.96,
+			"autumn": 1.07,
+			"winter": 1.01
+		},
+		"armor": {
+			"spring": 1.01,
+			"summer": 0.95,
+			"autumn": 1.04,
+			"winter": 1.10
+		},
+		"material": {
+			"spring": 0.95,
+			"summer": 1.02,
+			"autumn": 1.10,
+			"winter": 1.05
+		},
+		"food": {
+			"spring": 1.09,
+			"summer": 0.91,
+			"autumn": 0.90,
+			"winter": 1.15
+		},
+		"treasure": {
+			"spring": 1.00,
+			"summer": 0.98,
+			"autumn": 1.02,
+			"winter": 1.04
+		}
+	}
+}

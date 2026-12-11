@@ -813,7 +813,8 @@ func _buy_price(item_id: String) -> int:
 	var base_price := _base_item_price(item_id)
 	if base_price <= 0:
 		return 0
-	return maxi(1, int(roundf(float(base_price) * _combined_buy_price_factor(item_id))))
+	var factor := _combined_buy_price_factor(item_id) * _dynamic_market_factor(item_id)
+	return maxi(1, int(roundf(float(base_price) * factor)))
 
 func _base_item_price(item_id: String) -> int:
 	var item := GameData.get_item(item_id)
@@ -825,7 +826,8 @@ func _sell_price(item_id: String) -> int:
 	var base_price := GameState.get_item_sell_price(item_id)
 	if base_price <= 0:
 		return 0
-	return maxi(1, int(roundf(float(base_price) * _region_sell_price_factor(item_id))))
+	var factor := _region_sell_price_factor(item_id) * _dynamic_market_factor(item_id)
+	return maxi(1, int(roundf(float(base_price) * factor)))
 
 func _buyback_price(item_id: String) -> int:
 	if buyback_prices.has(item_id):
@@ -981,6 +983,40 @@ func _reputation_system() -> Node:
 		return null
 	return SystemManager.get_system("reputation")
 
+## 动态行情系统（供需/时令/事件）。未注册时返回 null，价格因子回落 1.0。
+func _dynamic_market_system() -> Node:
+	if SystemManager == null:
+		return null
+	return SystemManager.get_system("dynamic_market")
+
+func _dynamic_market_factor(item_id: String) -> float:
+	var sys := _dynamic_market_system()
+	if sys == null or not sys.has_method("get_price_factor"):
+		return 1.0
+	var item_type := str(GameData.get_item(item_id).get("type", ""))
+	return clampf(float(sys.call("get_price_factor", _region_id(), item_id, item_type)), 0.6, 1.6)
+
+func _dynamic_market_reason(item_id: String) -> String:
+	var sys := _dynamic_market_system()
+	if sys == null or not sys.has_method("get_factor_reason"):
+		return ""
+	var item_type := str(GameData.get_item(item_id).get("type", ""))
+	return str(sys.call("get_factor_reason", _region_id(), item_id, item_type))
+
+func _dynamic_market_event_names() -> String:
+	var sys := _dynamic_market_system()
+	if sys == null or not sys.has_method("get_active_events"):
+		return ""
+	var parts: Array[String] = []
+	var events: Array = sys.call("get_active_events")
+	for raw_event in events:
+		if typeof(raw_event) != TYPE_DICTIONARY:
+			continue
+		var event_name := str((raw_event as Dictionary).get("name", ""))
+		if not event_name.is_empty():
+			parts.append(event_name)
+	return "、".join(parts)
+
 ## 商店声望归属：优先店铺 faction，其次玩家门派，最后当前/店铺地区。
 func _reputation_faction_id() -> String:
 	var rep := _reputation_system()
@@ -1056,6 +1092,15 @@ func _item_buy_market_label(item_id: String) -> String:
 	return "%s · %s" % [label, factor_label]
 
 func _shop_market_tip_text() -> String:
+	var base := _base_market_tip_text()
+	var event_names := _dynamic_market_event_names()
+	if event_names.is_empty():
+		return base
+	if base.is_empty():
+		return "市面风声：%s，货价随之起伏。" % event_names
+	return "%s 市面风声：%s。" % [base, event_names]
+
+func _base_market_tip_text() -> String:
 	var region_id := _region_id()
 	var market := _region_market()
 	if region_id.is_empty() or market.is_empty():
@@ -1232,13 +1277,16 @@ func _sell_item_detail(item_id: String, item: Dictionary) -> String:
 	if price != base_price:
 		var trend := "高于常价" if sell_factor > 1.0 else "低于常价"
 		market_line = "\n行情 %s（%s），卖价 %s。" % [trend, _format_discount_factor(sell_factor), "划算" if sell_factor > 1.0 else "亏了"]
-	return "%s\n%s\n类型：%s    出售价：%d 两\n%s%s%s" % [
+	var reason := _dynamic_market_reason(item_id)
+	var reason_line := "" if reason.is_empty() else "\n行情缘由：%s。" % reason
+	return "%s\n%s\n类型：%s    出售价：%d 两\n%s%s%s%s" % [
 		str(item.get("name", item_id)),
 		str(item.get("description", "")),
 		_type_name(str(item.get("type", ""))),
 		price,
 		_format_effects(item),
 		market_line,
+		reason_line,
 		blocked
 	]
 
@@ -1250,13 +1298,16 @@ func _buy_item_detail(item_id: String, item: Dictionary) -> String:
 		market_line = "\n行情 %s，比常价少 %d 两，买入合算。" % [_item_buy_market_label(item_id), base_price - price]
 	elif base_price > 0 and price > base_price:
 		market_line = "\n行情 %s，比常价多 %d 两，不妨压价。" % [_item_buy_market_label(item_id), price - base_price]
-	return "%s\n%s\n类型：%s    价格：%s\n%s%s" % [
+	var reason := _dynamic_market_reason(item_id)
+	var reason_line := "" if reason.is_empty() else "\n行情缘由：%s。" % reason
+	return "%s\n%s\n类型：%s    价格：%s\n%s%s%s" % [
 		str(item.get("name", item_id)),
 		str(item.get("description", "")),
 		_type_name(str(item.get("type", ""))),
 		_buy_price_label(price, base_price),
 		_format_effects(item),
-		market_line
+		market_line,
+		reason_line
 	]
 
 func _buyback_item_detail(item_id: String, item: Dictionary) -> String:
