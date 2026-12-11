@@ -191,7 +191,12 @@ func _refresh_summary() -> void:
 			hint = "▶ %s" % finale_line
 	_guide_title.text = tracker
 	_hint_label.text = hint
-	_guide_body.text = "所在地：%s   ·   %s" % [GameState.current_region_name, _target_summary_text()]
+	# 章节进度行：让玩家一眼看清自己在主线的第几章、整体走到哪一步
+	var chapter_line := _chapter_progress_text()
+	var body_text := "所在地：%s   ·   %s" % [GameState.current_region_name, _target_summary_text()]
+	if not chapter_line.is_empty():
+		body_text = "%s\n%s" % [chapter_line, body_text]
+	_guide_body.text = body_text
 
 	for c in _region_chip_row.get_children():
 		_region_chip_row.remove_child(c)
@@ -204,6 +209,21 @@ func _refresh_summary() -> void:
 		var region := GameData.get_region(target_id)
 		var region_name := str(region.get("name", target_id)) if not region.is_empty() else target_id
 		_region_chip_row.add_child(PK.chip("目的地：%s" % region_name, PK.GOLD, 12))
+
+## 章节进度文本：第几章 / 总章数 + 当前章标题；由 StorySystem 取当前可进入章节
+func _chapter_progress_text() -> String:
+	var story: Variant = _story_system()
+	if story == null or not story.has_method("get_current_active_chapter"):
+		return ""
+	var chapter: Dictionary = story.get_current_active_chapter()
+	if chapter.is_empty():
+		return ""
+	var total := _all_chapter_ids().size()
+	var idx := int(chapter.get("index", 0))
+	var title := str(chapter.get("title", ""))
+	var subtitle := str(chapter.get("subtitle", ""))
+	var label := title if subtitle.is_empty() else "%s（%s）" % [title, subtitle]
+	return "主线进度：第 %d/%d 章 · %s" % [maxi(1, idx + 1), total, label]
 
 ## StorySystem 是 RefCounted，不是 Node；这里只能弱取，取不到就当没有
 func _story_system():
@@ -229,12 +249,19 @@ func _fallback_next_step() -> String:
 		if not bool(GameState.can_accept_quest(quest_id)):
 			continue
 		candidates.append("【%s】找%s" % [str(quest.get("title", quest_id)), str(quest.get("giver", "NPC"))])
+	var base := ""
 	if candidates.is_empty():
-		return "下一步：打开舆图寻找任务标记，或与附近 NPC 交谈。"
-	var shown := candidates
-	if shown.size() > 3:
-		shown = shown.slice(0, 3)
-	return "下一步：现在就能接的委托 —— %s" % "、".join(shown)
+		base = "下一步：打开舆图寻找任务标记，或与附近 NPC 交谈。"
+	else:
+		var shown := candidates
+		if shown.size() > 3:
+			shown = shown.slice(0, 3)
+		base = "下一步：现在就能接的委托 —— %s" % "、".join(shown)
+	# 附上抉择后果（按步骤读，让玩家知道分支影响在哪里）
+	var cons := _consequence_hint()
+	if not cons.is_empty():
+		base += "\n⚑ 你已做出的关键抉择：\n" + cons
+	return base
 
 
 func _target_summary_text() -> String:
@@ -308,13 +335,61 @@ func _is_mainline_quest(quest_id: String) -> bool:
 		return true
 	if GameState.STORY_QUEST_PRIORITY.has(quest_id):
 		return true
-	for cid in ["prologue", "chapter1", "chapter2", "chapter3", "chapter4"]:
+	for cid in _all_chapter_ids():
 		var chapter := GameData.get_story_chapter(cid)
 		if chapter.is_empty():
 			continue
 		if (chapter.get("critical_quests", []) as Array).has(quest_id):
 			return true
 	return false
+
+## 所有章节 id 的顺序列表（用于主线下拉/进度展示，新增章节自动纳入）
+func _all_chapter_ids() -> Array[String]:
+	var ids: Array[String] = ["prologue", "chapter1", "chapter2", "chapter3", "chapter4", "chapter5", "chapter6"]
+	return ids
+
+## 任务所属章节（用于「第几章·链」标注），未找到返回空
+func _chapter_of_quest(quest_id: String) -> Dictionary:
+	for cid in _all_chapter_ids():
+		var chapter := GameData.get_story_chapter(cid)
+		if chapter.is_empty():
+			continue
+		if (chapter.get("critical_quests", []) as Array).has(quest_id):
+			return chapter
+	return {}
+
+## 主线链位置提示：如「第一章·白金之乱 · 第2步」
+func _quest_chain_step_text(quest_id: String) -> String:
+	var chapter := _chapter_of_quest(quest_id)
+	if chapter.is_empty():
+		return ""
+	var chapter_title := str(chapter.get("title", ""))
+	var criticals: Array = chapter.get("critical_quests", [])
+	var idx := criticals.find(quest_id)
+	var step_text := ""
+	if idx >= 0:
+		step_text = " · 第%d/%d步" % [idx + 1, criticals.size()]
+	return "%s%s" % [chapter_title, step_text]
+
+## 后果提示：把玩家已做出的关键抉择翻译成一句通俗提示，附在当前任务卡上。
+## 只读真实存在的 flag，不编造；没有相关抉择时返回空串。
+func _consequence_hint() -> String:
+	var hints: Array[String] = []
+	if GameState.game_flags.get("story_conclave_public", false):
+		hints.append("七派夜议你选择了「公开断令」——正道信任更深，但暗影司也记住了你。")
+	elif GameState.game_flags.get("story_conclave_secret", false):
+		hints.append("七派夜议你选择了「暗查旧账」——暗线拔得更干净，七派却多了一层疑心。")
+	elif GameState.game_flags.get("story_conclave_betray", false):
+		hints.append("七派夜议你选择了「倒戈投敌」——换来了横财与邪功，七派信任就此断裂。")
+	if GameState.game_flags.get("story_epilogue_mercy", false):
+		hints.append("旧案清算你选择了「清算有度」——给被胁迫的人留了回头路。")
+	elif GameState.game_flags.get("story_epilogue_reckoning", false):
+		hints.append("旧案清算你选择了「追剿残影」——旧怨被翻到明面，江湖更冷也更干净。")
+	if GameState.game_flags.get("story_remnant_pursue", false):
+		hints.append("残部余痕你选择了「追入西域」——名单上的暗桩被你亲手截断。")
+	elif GameState.game_flags.get("story_remnant_settle", false):
+		hints.append("残部余痕你选择了「以盟压残」——七派的通缉令替你走完了西域那条路。")
+	return "\n".join(hints)
 
 
 func _quest_card(quest_id: String, quest: Dictionary, is_main: bool) -> PanelContainer:
@@ -327,7 +402,11 @@ func _quest_card(quest_id: String, quest: Dictionary, is_main: bool) -> PanelCon
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	box.add_child(head)
-	head.add_child(PK.chip("主线" if is_main else "江湖", accent, 11))
+	var chain_text := _quest_chain_step_text(quest_id)
+	if chain_text.is_empty():
+		head.add_child(PK.chip("主线" if is_main else "江湖", accent, 11))
+	else:
+		head.add_child(PK.chip(chain_text, accent, 11))
 	var title := PK.label(str(quest.get("title", quest_id)), 17, PK.TEXT)
 	head.add_child(title)
 	head.add_child(PK.spacer())
@@ -338,6 +417,13 @@ func _quest_card(quest_id: String, quest: Dictionary, is_main: bool) -> PanelCon
 		var desc_label := PK.label(description, 13, PK.TEXT_DIM)
 		desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(desc_label)
+
+	# 限时提示：任务系统已注册时读取剩余时限，未注册则静默跳过，不影响面板
+	var deadline_text := _quest_deadline_text(quest_id)
+	if not deadline_text.is_empty():
+		var deadline_label := PK.label(deadline_text, 12, PK.WARN)
+		deadline_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(deadline_label)
 
 	# 目标进度
 	var objectives: Array = quest.get("objectives", [])
@@ -389,7 +475,33 @@ func _quest_card(quest_id: String, quest: Dictionary, is_main: bool) -> PanelCon
 		reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(reward_label)
 
+	# 抉择后果：只挂在「当前第一条主线任务」上，避免每张卡重复刷屏
+	var is_primary := false
+	var active_keys := GameState.active_quests.keys()
+	if not active_keys.is_empty() and str(active_keys[0]) == quest_id:
+		is_primary = true
+	if is_main and is_primary:
+		var consequence := _consequence_hint()
+		if not consequence.is_empty():
+			var cons_label := PK.label("⚑ 你的抉择：" + consequence, 12, Color(0.78, 0.62, 0.52, 0.95))
+			cons_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(cons_label)
+
 	return card
+
+## 限时任务剩余时间提示：通过 SystemManager 弱取任务系统，未注册时返回空串。
+func _quest_deadline_text(quest_id: String) -> String:
+	if SystemManager == null or not SystemManager.has_system("quest"):
+		return ""
+	var quest_system: Variant = SystemManager.get_system("quest")
+	if quest_system == null or not quest_system.has_method("get_quest_remaining_hours"):
+		return ""
+	var remaining := float(quest_system.get_quest_remaining_hours(quest_id, GameState.day, GameState.hour))
+	if remaining < 0.0:
+		return ""
+	if remaining < 1.0:
+		return "⏳ 时限将尽，任务即将判负"
+	return "⏳ 剩余时限：%.1f 时辰" % remaining
 
 func _objective_progress(quest_id: String, objective: Dictionary) -> int:
 	var state: Dictionary = GameState.active_quests.get(quest_id, {})

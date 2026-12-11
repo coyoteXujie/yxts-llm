@@ -3,9 +3,107 @@ extends RefCounted
 class_name QuestSystem
 
 var _state: Node
+## 限时任务内部状态：quest_id -> {"day": int, "hour": float, "limit_hours": int}
+var _deadlines: Dictionary = {}
+## 已失败任务：quest_id -> {"reason": String, "day": int, "hour": float}
+var _failed_quests: Dictionary = {}
 
 func _init(state: Node) -> void:
 	_state = state
+
+## 限时接取：任务数据存在 time_limit(小时) 时记录截止时刻；无时限则只接取不加期限。
+## current_day/current_hour 为接取时的游戏时间（以 GameState.day / hour 为准）。
+func accept_with_deadline(quest_id: String, current_day: int, current_hour: float) -> void:
+	if quest_id.is_empty():
+		return
+	var quest := GameData.get_quest(quest_id)
+	if quest.is_empty():
+		return
+	if _failed_quests.has(quest_id):
+		return
+	if not _state.active_quests.has(quest_id) and not _state.completed_quests.has(quest_id):
+		if not accept_quest(quest_id):
+			return
+	if not _state.active_quests.has(quest_id):
+		return
+	_deadlines.erase(quest_id)
+	var limit_hours := int(quest.get("time_limit", 0))
+	if limit_hours > 0:
+		_deadlines[quest_id] = {
+			"day": current_day,
+			"hour": current_hour,
+			"limit_hours": limit_hours
+		}
+	EventBus.quests_changed.emit()
+
+## 检查所有限时任务：返回已过期并标记失败的任务 id 列表，并逐个发出 quest_failed("超时")。
+## 由 GameState 在每个时间推进点调用（见 game_state.gd 的 advance_hours / advance_time 集成）。
+func check_deadlines(current_day: int, current_hour: float) -> Array:
+	var expired: Array = []
+	if _deadlines.is_empty():
+		return expired
+	for raw_id in _deadlines.keys():
+		var quest_id := str(raw_id)
+		if not _state.active_quests.has(quest_id):
+			_deadlines.erase(quest_id)
+			continue
+		var deadline: Dictionary = _deadlines[quest_id]
+		var elapsed := float(current_day - int(deadline.get("day", current_day))) * 24.0 \
+			+ (current_hour - float(deadline.get("hour", current_hour)))
+		if elapsed < float(deadline.get("limit_hours", 0)):
+			continue
+		expired.append(quest_id)
+		_mark_quest_failed(quest_id, "超时")
+	if not expired.is_empty():
+		EventBus.quests_changed.emit()
+	return expired
+
+func _mark_quest_failed(quest_id: String, reason: String) -> void:
+	_deadlines.erase(quest_id)
+	_state.active_quests.erase(quest_id)
+	if reason.is_empty():
+		reason = "任务失败"
+	_failed_quests[quest_id] = {
+		"reason": reason,
+		"day": _state.day,
+		"hour": _state.hour
+	}
+	if str(_state.active_quest) == str(GameData.get_quest(quest_id).get("title", quest_id)):
+		if _state.active_quests.is_empty():
+			_state.active_quest = "自由探索江湖"
+		else:
+			var first_id := str(_state.active_quests.keys()[0])
+			_state.active_quest = str(GameData.get_quest(first_id).get("title", first_id))
+	EventBus.quest_failed.emit(quest_id, reason)
+	EventBus.emit_toast("任务失败：%s（%s）" % [str(GameData.get_quest(quest_id).get("title", quest_id)), reason])
+
+func is_quest_failed(quest_id: String) -> bool:
+	return _failed_quests.has(quest_id)
+
+func get_failed_quest_ids() -> Array:
+	return _failed_quests.keys()
+
+## 剩余时限（小时）；无时限/未接取返回 -1.0。供任务面板显示倒计时提示。
+func get_quest_remaining_hours(quest_id: String, current_day: int, current_hour: float) -> float:
+	if not _deadlines.has(quest_id):
+		return -1.0
+	var deadline: Dictionary = _deadlines[quest_id]
+	var remaining := float(deadline.get("limit_hours", 0)) \
+		- (float(current_day - int(deadline.get("day", current_day))) * 24.0 \
+		+ (current_hour - float(deadline.get("hour", current_hour))))
+	return remaining
+
+func serialize() -> Dictionary:
+	return {
+		"deadlines": _deadlines.duplicate(true),
+		"failed_quests": _failed_quests.duplicate(true)
+	}
+
+func deserialize(data: Dictionary) -> void:
+	var deadlines: Variant = data.get("deadlines", {})
+	_deadlines = deadlines if typeof(deadlines) == TYPE_DICTIONARY else {}
+	var failed: Variant = data.get("failed_quests", {})
+	_failed_quests = failed if typeof(failed) == TYPE_DICTIONARY else {}
 
 func accept_quest(quest_id: String) -> bool:
 	var quest := GameData.get_quest(quest_id)
@@ -44,6 +142,8 @@ func get_quest_block_reason(quest_id: String) -> String:
 		return "任务已经在进行中"
 	if _state.completed_quests.has(quest_id):
 		return "任务已经完成"
+	if _failed_quests.has(quest_id):
+		return "任务已经失败"
 	var quest := GameData.get_quest(quest_id)
 	if quest.is_empty():
 		return "任务不存在"
@@ -165,6 +265,7 @@ func _check_quest_completion(quest_id: String) -> void:
 
 func _complete_quest(quest_id: String) -> void:
 	var quest := GameData.get_quest(quest_id)
+	_deadlines.erase(quest_id)
 	_state.active_quests.erase(quest_id)
 	_state.completed_quests.append(quest_id)
 	var rewards: Dictionary = quest.get("rewards", {})
@@ -265,6 +366,12 @@ func _record_quest_world_event(quest_id: String, quest: Dictionary) -> void:
 			_state.append_world_event("story", "江湖留灯", "苏梦瑶与七派共同封存旧案，只清点首恶和铁证，几处被胁迫的暗线得以改过。", "luoyang", 6)
 		"q_main_epilogue_reckoning":
 			_state.append_world_event("story", "残影清剿", "陈天行与武林盟连夜清查暗影司残部，几条蛰伏多年的旧怨被翻到明面。", "changan", 6)
+		"q_main_remnant_clue":
+			_state.append_world_event("story", "残部余痕", "半部暗影司旧账被人携往西域，苏梦瑶与陈天行开始追查驼队去向。", "luoyang", 5)
+		"q_main_remnant_hunt":
+			_state.append_world_event("story", "残影追猎", "少侠追入西域古道，截住了暗影司最后半部账册。残部伏诛，名单上的暗桩终于止步于沙海。", "longxi_desert", 5)
+		"q_main_last_page":
+			_state.append_world_event("story", "最后一页", "账册夹层藏着青云老人的亲笔信。少侠带信回青冥山，二十年的暗线恩怨在这里落下最后一笔。", "qinghe", 6)
 		_:
 			_state.append_world_event("quest", "完成%s" % quest_title, "你办完了%s，附近江湖人多了一桩谈资。" % quest_title, _state.current_region_id, 2)
 

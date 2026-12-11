@@ -58,7 +58,9 @@
     },
     "next_quest": "q_flower_thief",
     "auto_accept": true,
-    "min_level": 2
+    "min_level": 2,
+    "time_limit": 48,
+    "failure_condition": "恶徒闻讯远遁，镇上人心惶惶，捕快再无开口。"
   },
   {
     "id": "q_first_reading",
@@ -881,7 +883,9 @@
     },
     "next_quest": "q_hero_trial",
     "auto_accept": true,
-    "min_level": 3
+    "min_level": 3,
+    "time_limit": 36,
+    "failure_condition": "采花大盗远遁出镇，血花线索从此断了。"
   },
   {
     "id": "q_hero_trial",
@@ -1408,7 +1412,8 @@
         "item_dan": 2,
         "item_silk_cloth": 1
       }
-    }
+    },
+    "next_quest": "q_main_remnant_clue"
   },
   {
     "id": "q_main_epilogue_mercy",
@@ -1509,6 +1514,393 @@
     }
   },
   {
+    "id": "q_main_remnant_clue",
+    "title": "残部余痕",
+    "giver": "苏梦瑶",
+    "description": "陈观海伏法后，苏梦瑶从花间暗线得到消息：半部账册被人携往西域，上面记着暗影司最后的名单。你需要先向陈天行确认驼队路线，再请花如玉查出暗线中最熟悉西域的人。",
+    "requires_completed": [],
+    "requires_flags": [
+      "story_finale_open"
+    ],
+    "min_level": 52,
+    "next_hint": "驼队路线已定，去河西渡口截住持账人。",
+    "auto_accept": true,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "陈天行",
+        "count": 1,
+        "label": "向陈天行确认驼队出关路线"
+      },
+      {
+        "type": "talk",
+        "target": "花如玉",
+        "count": 1,
+        "label": "请花如玉找出暗线中的西域熟客"
+      }
+    ],
+    "rewards": {
+      "exp": 18000,
+      "money": 300,
+      "daode": 4,
+      "items": {
+        "item_dan": 2
+      }
+    },
+    "next_quest": "q_main_remnant_hunt"
+  },
+  {
+    "id": "q_main_remnant_hunt",
+    "title": "残影追猎",
+    "giver": "陈天行",
+    "description": "持账人在河西渡口换了马，直奔西域古道。你必须追上他——若账册落入沙匪之手，名单上的人将永无宁日。先去古道驿站问路，再击杀沙匪头目夺回账册。",
+    "requires_completed": [
+      "q_main_remnant_clue"
+    ],
+    "min_level": 53,
+    "next_hint": "账册到手，但最后一页夹层里有一封信，字迹很眼熟。",
+    "auto_accept": true,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "西域商人",
+        "count": 1,
+        "label": "在西域古道驿站找西域商人问路"
+      },
+      {
+        "type": "kill",
+        "target": "沙匪",
+        "count": 3,
+        "label": "击退拦路的沙匪"
+      },
+      {
+        "type": "kill",
+        "target": "土匪头目",
+        "count": 1,
+        "label": "找回半部账册"
+      }
+    ],
+    "rewards": {
+      "exp": 28000,
+      "money": 500,
+      "daode": 6,
+      "items": {
+        "item_dan": 2,
+        "item_mojiao_letter": 1
+      }
+    },
+    "next_quest": "q_main_last_page"
+  },
+  {
+    "id": "q_main_last_page",
+    "title": "最后一页",
+    "giver": "陈天行",
+    "description": "账册夹层中有一封青云老人的亲笔信。你带着账册回青冥山，师父在山门前的松树下等着你。二十年的答案，在这一页纸上。",
+    "requires_completed": [
+      "q_main_remnant_hunt"
+    ],
+    "min_level": 55,
+    "next_hint": "玉佩已合，尘缘终了。江湖的路，你还走吗？",
+    "auto_accept": true,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "苏梦瑶",
+        "count": 1,
+        "label": "向苏梦瑶辞行，告知要去青冥山面见师父"
+      }
+    ],
+    "rewards": {
+      "exp": 32000,
+      "money": 600,
+      "daode": 8,
+      "items": {
+        "item_dan": 3,
+        "item_jade_pendant": 1
+      }
+    }
+  },
+  {
+    "id": "q_side_merchant_wine",
+    "title": "陈年酒债",
+    "giver": "平阿四",
+    "description": "平阿四翻出一坛埋了十年的女儿红，说是年轻时欠阎商的一笔酒债。他让你把酒送到成都阎商的手上，顺带问一句：当年的借据还在不在。",
+    "requires_completed": [
+      "q_intro_town"
+    ],
+    "min_level": 5,
+    "next_hint": "阎商收下酒坛，沉默了一会儿说：借据早烧了，让他别惦记。",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "item_wine",
+        "count": 1,
+        "label": "带上平阿四窖藏的女儿红"
+      },
+      {
+        "type": "talk",
+        "target": "阎商",
+        "count": 1,
+        "label": "把酒送到成都阎商手上"
+      }
+    ],
+    "rewards": {
+      "exp": 800,
+      "money": 120,
+      "daode": 2,
+      "items": {
+        "item_baozi": 3,
+        "item_meat": 1
+      }
+    }
+  },
+  {
+    "id": "q_side_lihua_paper",
+    "title": "梨花笺",
+    "giver": "阿青",
+    "description": "阿青卖豆腐时收到一封无名的信，信上只有一行字和一朵压干的梨花。她不识字，请你帮她念一念——信上说洛阳城西的旧巷子里，有人在等一个会做青豆腐的人。",
+    "requires_completed": [
+      "q_intro_town"
+    ],
+    "min_level": 3,
+    "next_hint": "洛阳城西旧巷确有一间空了很久的豆腐坊，灶上还温着一锅豆浆。",
+    "objectives": [
+      {
+        "type": "skill",
+        "target": "kf_literate",
+        "count": 1,
+        "label": "认读信上的字"
+      },
+      {
+        "type": "talk",
+        "target": "阿青",
+        "count": 1,
+        "label": "把信的内容告诉阿青"
+      }
+    ],
+    "rewards": {
+      "exp": 600,
+      "money": 50,
+      "daode": 2,
+      "items": {
+        "item_green_doufu": 3
+      }
+    },
+    "next_quest": "q_side_lihua_old_shop"
+  },
+  {
+    "id": "q_side_lihua_old_shop",
+    "title": "旧坊新磨",
+    "giver": "阿青",
+    "description": "阿青决定去洛阳看看那间豆腐坊。她请你护送她走一趟——镇外不太平，她一个人不敢走官道。到了洛阳旧巷，豆腐坊的门虚掩着，里面有个人背对着门在磨豆浆。",
+    "requires_completed": [
+      "q_side_lihua_paper"
+    ],
+    "min_level": 5,
+    "next_hint": "磨豆浆的人是阿青失散多年的姐姐，当年洛阳大火后两人走散。姐妹重逢，阿青决定留在洛阳开店。",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "土匪甲",
+        "count": 2,
+        "label": "护送阿青穿过官道上的匪区"
+      },
+      {
+        "type": "talk",
+        "target": "阿青",
+        "count": 1,
+        "label": "到达洛阳旧巷豆腐坊"
+      }
+    ],
+    "rewards": {
+      "exp": 1200,
+      "money": 150,
+      "daode": 3,
+      "items": {
+        "item_dan": 1,
+        "item_white_doufu": 5
+      }
+    }
+  },
+  {
+    "id": "q_side_he_lost_manual",
+    "title": "铁手寻谱",
+    "giver": "何铁手",
+    "description": "何铁手说她的五毒掌谱被人偷了，偷的人还留了一根银针在桌上。她认出那是雪山派的暗器手法，让你去雪山派找冰魄打听——她不动手，只想知道谁在拿她的东西练功。",
+    "requires_completed": [
+      "q_intro_town"
+    ],
+    "min_level": 8,
+    "next_hint": "冰魄认出那根银针不是雪山派的——是仿制的，但银针上的淬毒手法确是何铁手的独门功夫。",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "冰魄",
+        "count": 1,
+        "label": "拿银针去向冰魄求证"
+      },
+      {
+        "type": "kill",
+        "target": "黑衣大盗",
+        "count": 1,
+        "label": "在雪山脚下截住偷谱的人"
+      }
+    ],
+    "rewards": {
+      "exp": 1400,
+      "money": 200,
+      "daode": 2,
+      "items": {
+        "item_whip": 1,
+        "item_yao": 1
+      }
+    }
+  },
+  {
+    "id": "q_side_mao17_letter",
+    "title": "兄长的信",
+    "giver": "茅十七",
+    "description": "茅十七收到一封来自成都的急信，信封上是他弟弟茅十八的笔迹，落款却是别人的名字。他不敢拆，让你先看——信里只有一句话：「哥，别去陇西。」茅十七的脸色变了。",
+    "requires_completed": [
+      "q_intro_town"
+    ],
+    "min_level": 6,
+    "next_hint": "茅十七决定去陇西一趟，但想先托你把回信送到成都的旧地址。",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "茅十七",
+        "count": 1,
+        "label": "听茅十七说信的事"
+      },
+      {
+        "type": "talk",
+        "target": "烈火",
+        "count": 1,
+        "label": "去成都烈火处打听茅十八的消息"
+      }
+    ],
+    "rewards": {
+      "exp": 900,
+      "money": 100,
+      "daode": 2,
+      "items": {
+        "item_herb_longxu": 2
+      }
+    },
+    "next_quest": "q_side_mao17_west"
+  },
+  {
+    "id": "q_side_mao17_west",
+    "title": "陇西寻弟",
+    "giver": "茅十七",
+    "description": "烈火说茅十八三个月前在西域的驼队里当护卫，最后一趟走的是陇西古道。茅十七决定亲自去找，让你先替他走一趟陇西驿站，问问守驿的老兵有没有见过他弟弟。",
+    "requires_completed": [
+      "q_side_mao17_letter"
+    ],
+    "min_level": 10,
+    "next_hint": "陇西驿站的老兵说茅十八在古道深处救过一个人，之后就没了消息。",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "西域商人",
+        "count": 1,
+        "label": "去陇西驿站向西域商人打听"
+      },
+      {
+        "type": "kill",
+        "target": "沙漠蝎",
+        "count": 3,
+        "label": "沿古道搜索茅十八的踪迹"
+      }
+    ],
+    "rewards": {
+      "exp": 1600,
+      "money": 200,
+      "daode": 3,
+      "items": {
+        "item_horse_meat": 2,
+        "item_yao": 2
+      }
+    },
+    "time_limit": 72,
+    "failure_condition": "驼队走远，茅十八的消息石沉大海。"
+  },
+  {
+    "id": "q_side_linan_tea",
+    "title": "临安茶约",
+    "giver": "公子哥",
+    "description": "公子哥说他在临安约了一位江南茶商谈生意，但路上听闻那茶商与暗影司旧部有来往。他不敢一个人去，请你同行——酬劳是一饼据说是御供的龙井茶。",
+    "requires_completed": [
+      "q_intro_town"
+    ],
+    "min_level": 6,
+    "next_hint": "茶商果然不是正经商人，他是暗影司的旧账房，在临安匿了三年。",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "item_xiangyang_tea",
+        "count": 1,
+        "label": "备好一饼好茶作见面礼"
+      },
+      {
+        "type": "kill",
+        "target": "魔教密探",
+        "count": 1,
+        "label": "识破茶商的真面目并拿下他"
+      }
+    ],
+    "rewards": {
+      "exp": 1300,
+      "money": 180,
+      "daode": 3,
+      "items": {
+        "item_xiangyang_tea": 2,
+        "item_fine_cloth": 1
+      }
+    }
+  },
+  {
+    "id": "q_side_chengdu_vine",
+    "title": "巴蜀蛇藤",
+    "giver": "平一指",
+    "description": "平一指急需一味叫「蛇藤」的药引，但全城的药铺都断货。他说这种藤只长在蜀地的深山里，崖壁上攀着一种毒蛇守着它。他让何铁手配了一瓶避蛇的药粉，托你去采。",
+    "requires_completed": [
+      "q_herb_gather"
+    ],
+    "min_level": 8,
+    "next_hint": "蛇藤采到了，但崖下还有一具枯骨——衣着是二十年前的官服，腰间挂着一枚调令。",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "item_antidote",
+        "count": 1,
+        "label": "带上何铁手配的避蛇药粉"
+      },
+      {
+        "type": "kill",
+        "target": "冰魄蛇",
+        "count": 2,
+        "label": "击杀护藤毒蛇"
+      },
+      {
+        "type": "collect",
+        "target": "item_herb_longxu",
+        "count": 3,
+        "label": "采集蛇藤（龙须草）"
+      }
+    ],
+    "rewards": {
+      "exp": 1600,
+      "money": 250,
+      "daode": 3,
+      "items": {
+        "item_shengji": 1,
+        "item_dan": 1
+      }
+    }
+  },
+  {
     "id": "q_deliver_letter",
     "title": "送信跑腿",
     "giver": "平阿四",
@@ -1577,7 +1969,9 @@
     },
     "next_hint": "顺着铜哨的纹路查下去",
     "next_quest": "q_beast_lair_whistle",
-    "min_level": 6
+    "min_level": 6,
+    "time_limit": 36,
+    "failure_condition": "猛兽再伤路人，猎户不敢再进山。"
   },
   {
     "id": "q_fish_event",
@@ -1768,7 +2162,9 @@
       "money": 80,
       "daode": 2
     },
-    "next_quest": "q_medicine_intercept"
+    "next_quest": "q_medicine_intercept",
+    "time_limit": 24,
+    "failure_condition": "送药延误，城中救急药材断了供。"
   },
   {
     "id": "q_escort_mission",
@@ -1792,7 +2188,9 @@
       "money": 150,
       "daode": 3
     },
-    "next_quest": "q_escort_ambush"
+    "next_quest": "q_escort_ambush",
+    "time_limit": 36,
+    "failure_condition": "官差脱了视线，护送半途而废。"
   },
   {
     "id": "q_find_mentor",
@@ -2028,7 +2426,9 @@
     "auto_accept": true,
     "requires_completed": [
       "q_main_after_shadow"
-    ]
+    ],
+    "time_limit": 96,
+    "failure_condition": "暗影司抢先烧了卷宗，西域线索断绝。"
   },
   {
     "id": "q_west_treasure_2",
@@ -2909,7 +3309,9 @@
         "item_xuetong": 2,
         "item_dan": 2
       }
-    }
+    },
+    "time_limit": 24,
+    "failure_condition": "被劫药材转走，追查的线头断了。"
   },
   {
     "id": "q_escort_ambush",
@@ -2943,7 +3345,9 @@
       "items": {
         "item_iron_bracers": 1
       }
-    }
+    },
+    "time_limit": 24,
+    "failure_condition": "伏兵走脱，没人知道谁递的信。"
   },
   {
     "id": "q_trade_smuggled_crate",

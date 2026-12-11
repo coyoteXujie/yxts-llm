@@ -1295,5 +1295,298 @@
         "story_complete"
       ]
     }
+  },
+  {
+    "id": "chapter5",
+    "index": 5,
+    "title": "第五章·余波暗涌",
+    "subtitle": "残烛照影",
+    "prerequisites": {
+      "level": 52,
+      "completed_chapters": [
+        "chapter4"
+      ],
+      "any_quest_completed": [
+        "q_main_epilogue_mercy",
+        "q_main_epilogue_reckoning"
+      ]
+    },
+    "description": "旧案虽封，暗处的火种未熄。陈观海虽倒，他在朝中留下的暗桩却趁乱将半部账册转入西域。你必须在残部重建暗影司之前，截住最后一条线。",
+    "opening_narrative": "洛阳城终于安静了三天。\n苏梦瑶在茶寮里给你斟了最后一杯茶，杯底沉着半片焦叶。\n「陈观海死了，但账册少了一本，」她放下茶壶，\n「有人在户部衙门关门的那个夜里，从后窗翻了出去。」\n「带走了什么？」你问。\n「半部账册——上面记的不是银两，是名单。」\n她顿了顿：「你还走得了吗？」\n你摸了摸铁剑的剑柄，没有说话。\n窗外的风吹进来，带着一丝远方的沙土气味——那是西域的方向。",
+    "critical_quests": [
+      "q_main_remnant_clue",
+      "q_main_remnant_hunt"
+    ],
+    "events": [
+      {
+        "id": "c5_remnant_dawn",
+        "title": "残部新影",
+        "type": "narrative",
+        "trigger": {
+          "kind": "quest_completed",
+          "id": "q_main_remnant_clue"
+        },
+        "dialogue": [
+          {
+            "speaker": "旁白",
+            "text": "你刚接下追查残部账册的事，苏梦瑶从花间暗线带来了最新消息。"
+          },
+          {
+            "speaker": "苏梦瑶",
+            "text": "陈观海在死前三个月，把一半的旧账抄了副本，交给了西域驼队。"
+          },
+          {
+            "speaker": "苏梦瑶",
+            "text": "上面不仅有暗影司的名单，还有……你的名字。"
+          }
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_remnant_alert"
+          ],
+          "add_world_event": {
+            "title": "残部新影",
+            "description": "陈观海死后，半部账册被暗影司残部携往西域，上面记着尚未清算的名单。"
+          }
+        },
+        "priority": 0
+      },
+      {
+        "id": "c5_remnant_choice",
+        "title": "追与不追",
+        "type": "narrative",
+        "trigger": {
+          "kind": "flag_set",
+          "id": "story_remnant_alert"
+        },
+        "dialogue": [
+          {
+            "speaker": "陈天行",
+            "text": "西域那条线，你若不去，我去。"
+          },
+          {
+            "speaker": "陈天行",
+            "text": "但我不是主角——那半本账册是针对你的。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "苏梦瑶和陈天行都在等你一句话。暗影司残部不死心，而你在明处，他们在暗处。"
+          }
+        ],
+        "choices_available": [
+          "choice_remnant_pursue",
+          "choice_remnant_settle"
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_remnant_ready"
+          ]
+        },
+        "priority": 1
+      },
+      {
+        "id": "c5_remnant_settled",
+        "title": "残部伏诛",
+        "type": "battle",
+        "trigger": {
+          "kind": "quest_completed",
+          "id": "q_main_remnant_hunt"
+        },
+        "dialogue": [
+          {
+            "speaker": "旁白",
+            "text": "西域古道上，残部最后的营火被风吹灭。你从沙匪头目身上搜出那半部账册。"
+          },
+          {
+            "speaker": "陈天行",
+            "text": "名单上的人，能救的救，该抓的抓。剩下这些，就交给武林盟去头疼吧。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "账册的最后一页夹层里，有一张薄纸。上面的字迹很熟，但你一时想不起在哪里见过。"
+          }
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_remnant_settled"
+          ],
+          "add_world_event": {
+            "title": "残部伏诛",
+            "description": "暗影司最后半部账册被追回，西域残部伏诛，名单上的暗桩就此止步于沙海。"
+          }
+        },
+        "priority": 2
+      }
+    ],
+    "completion_trigger": {
+      "check_flags": [
+        "story_remnant_settled"
+      ]
+    }
+  },
+  {
+    "id": "chapter6",
+    "index": 6,
+    "title": "第六章·青冥归处",
+    "subtitle": "铁剑还山",
+    "prerequisites": {
+      "level": 55,
+      "completed_chapters": [
+        "chapter5"
+      ],
+      "quest_completed": "q_main_remnant_hunt"
+    },
+    "description": "残部伏诛，账册追回。你带着最后一页账纸回到青冥山——上面是师父青云老人的笔迹。二十年江湖事，在你最初的起点，落下最后一笔。",
+    "opening_narrative": "西域的沙尘拍在脸上，你把最后一份账页叠好收进怀里。\n陈天行在驼队旁等你，脸上带着说书人特有的笑——那是故事讲到收尾时的表情。\n「你该回青冥山了。」他说。\n你抬起眼。\n「你师父青云老人——他不是不知道陈观海做的事。」\n「他什么都知道。他只是不想由自己来断。」\n你觉得怀里的账页突然变沉了。\n上面最后一页，落款处有一个你从没见过的印章——\n那是青云老人的私印。",
+    "critical_quests": [
+      "q_main_last_page"
+    ],
+    "events": [
+      {
+        "id": "c6_final_page",
+        "title": "最后一页",
+        "type": "narrative",
+        "trigger": {
+          "kind": "quest_completed",
+          "id": "q_main_remnant_hunt"
+        },
+        "dialogue": [
+          {
+            "speaker": "旁白",
+            "text": "你在荒漠中追回了那半部账册。账册最后一页的夹层里，有一张薄如蝉翼的纸。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "纸上只有一行字：\n「若你读到这行字——来青冥山，我在老地方等你。\n——青云老人。」"
+          },
+          {
+            "speaker": "旁白",
+            "text": "这是师父的笔迹。你认了二十年，从没认错过。"
+          }
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_final_page_found"
+          ],
+          "add_clue": {
+            "title": "青云留书",
+            "description": "陈观海的账册夹层里藏着青云老人的亲笔信，他要你回青冥山。"
+          },
+          "add_world_event": {
+            "title": "青冥归信",
+            "description": "暗影司残部最后的账册夹层中，出现了青云老人的亲笔字迹。"
+          }
+        },
+        "priority": 0
+      },
+      {
+        "id": "c6_return_to_qingming",
+        "title": "青冥终途",
+        "type": "narrative",
+        "trigger": {
+          "kind": "quest_completed",
+          "id": "q_main_last_page"
+        },
+        "dialogue": [
+          {
+            "speaker": "旁白",
+            "text": "青冥山还是老样子。山门前的落叶比下山时厚了三寸，但中间有一条新扫过的路。"
+          },
+          {
+            "speaker": "青云老人",
+            "text": "回来了？比我想的快了几天。"
+          },
+          {
+            "speaker": "主角",
+            "text": "……你一直知道？"
+          },
+          {
+            "speaker": "青云老人",
+            "text": "我知道陈观海做的事，也知道断令在你身上会走到哪一步。"
+          },
+          {
+            "speaker": "青云老人",
+            "text": "我教了你二十年——不是为了让你替我报仇，是让你替我做我做不到的事。"
+          },
+          {
+            "speaker": "青云老人",
+            "text": "那半枚玉佩的另一半在谁手里，你也该知道了。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "老人从袖中取出半枚玉佩，补在你胸前那半枚的缺口上。严丝合缝。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "玉佩背面刻着四个字：\n「江湖再见。」"
+          }
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_qingming_returned",
+            "story_complete_full"
+          ],
+          "add_world_event": {
+            "title": "青冥归处",
+            "description": "你带着完整玉佩回到青冥山，青云老人终于说出了埋藏二十年的往事。暗影司前后二十年的恩怨，在你最初的起点落下最后一笔。"
+          }
+        },
+        "priority": 1
+      }
+    ],
+    "completion_trigger": {
+      "check_flags": [
+        "story_qingming_returned"
+      ]
+    }
+  },
+  {
+    "id": "post_game",
+    "index": 7,
+    "title": "后日谈·江湖余音",
+    "subtitle": "事了拂衣",
+    "prerequisites": {
+      "required_flags": [
+        "ending_triggered"
+      ]
+    },
+    "description": "结局已定，江湖却没有散场。旧案收束之后，你仍可以回访洛阳、长安与平安镇，看看那些人后来过得如何。这一章不为输赢，只为把故事讲完。",
+    "opening_narrative": "结局落定之后，刀光剑影都退到了身后。\n你重新走进洛阳、长安与平安镇的街巷，许多门仍为你开着，也有些人已经搬走了。\n说书人把这一程编成了新的段子，讲到收尾处总要停下来喝口茶——\n「后来的事？」他笑，「后来的事，得看他自个儿还愿不愿意往下走。」\n你没有回答。江湖的路本就没有真正的终点，所谓结局，不过是给走过的路留下一声回响。",
+    "critical_quests": [],
+    "events": [
+      {
+        "id": "post_game_epilogue",
+        "title": "结局之后",
+        "type": "narrative",
+        "trigger": {
+          "kind": "always"
+        },
+        "dialogue": [
+          {
+            "speaker": "旁白",
+            "text": "结局已定，江湖却没散场。你站在旧地，忽然明白：故事讲完了，日子还要接着过。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "（后日谈已开启——可自由回访各地，或开启新周目，从头再走一遭江湖。）"
+          }
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_post_game_open"
+          ],
+          "add_world_event": {
+            "title": "江湖余音",
+            "description": "结局落定，后日谈开启。江湖仍在，故事还有余响。"
+          }
+        },
+        "priority": 0
+      }
+    ],
+    "completion_trigger": {
+      "check_flags": [
+        "story_post_game_open"
+      ]
+    }
   }
 ]

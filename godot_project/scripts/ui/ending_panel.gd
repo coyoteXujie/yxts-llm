@@ -13,6 +13,7 @@ var body_scroll: ScrollContainer
 var decision_label: Label
 var decision_scroll: ScrollContainer
 var epitaph_label: Label
+var inherit_label: Label
 var ng_plus_button: Button
 
 func _ready() -> void:
@@ -36,6 +37,10 @@ func show_ending(ending: Dictionary) -> void:
 		# 旧版调用 GameState.has_ng_plus_snapshot()——该方法不存在，结局面板一弹出就 SCRIPT ERROR，
 		# 直接看 flags 里有没有 NG+ 快照即可（save_ng_plus_snapshot 写入的就是 game_flags["ng_plus_snapshot"]）。
 		ng_plus_button.visible = GameState.game_flags.has("ng_plus_snapshot")
+	if inherit_label != null:
+		var inherit_text := _build_inherit_summary()
+		inherit_label.text = inherit_text
+		inherit_label.visible = not inherit_text.is_empty()
 	PANEL_ANIM.open(self)
 	GameState.set_mode(GameState.Mode.ENDING)
 
@@ -75,6 +80,31 @@ func _build_decision_echo() -> String:
 
 	return "\n\n".join(parts)
 
+func _build_inherit_summary() -> String:
+	var snap: Variant = GameState.game_flags.get("ng_plus_snapshot", {})
+	if typeof(snap) != TYPE_DICTIONARY or snap.is_empty():
+		return ""
+	var snapshot: Dictionary = snap
+	var snap_player: Dictionary = snapshot.get("player", {})
+	var skills: Dictionary = snapshot.get("learned_skills", {})
+	var inventory: Dictionary = snapshot.get("inventory", {})
+	var quests: Array = snapshot.get("completed_quests", [])
+	var faction_id := str(snap_player.get("faction", "none"))
+	var faction_name := "江湖散人"
+	if faction_id != "none" and not faction_id.is_empty():
+		faction_name = GameData.get_faction_name(faction_id)
+	var skill_count := 0
+	for skill_id in skills.keys():
+		if int(skills[skill_id]) > 0:
+			skill_count += 1
+	return "继承：等级 %d · %s · 武学 %d 门 · 行囊 %d 件 · 已了 %d 桩事\n功法随身、物品入囊，江湖从头再走一遭。" % [
+		int(snap_player.get("level", 1)),
+		faction_name,
+		skill_count,
+		inventory.size(),
+		quests.size(),
+	]
+
 func close_panel() -> void:
 	PANEL_ANIM.close(self)
 	GameState.set_mode(GameState.Mode.EXPLORE)
@@ -84,6 +114,30 @@ func _build() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.02, 0.018, 0.014, 0.78)
 	add_child(shade)
+
+	# 水墨暗角
+	var wash_gradient := Gradient.new()
+	wash_gradient.offsets = PackedFloat32Array([0.0, 0.40, 0.72, 1.0])
+	wash_gradient.colors = PackedColorArray([
+		Color(0.0, 0.0, 0.0, 0.0),
+		Color(0.02, 0.015, 0.02, 0.15),
+		Color(0.02, 0.015, 0.02, 0.38),
+		Color(0.01, 0.008, 0.012, 0.72),
+	])
+	var wash_tex := GradientTexture2D.new()
+	wash_tex.gradient = wash_gradient
+	wash_tex.fill = GradientTexture2D.FILL_RADIAL
+	wash_tex.fill_from = Vector2(0.5, 0.5)
+	wash_tex.fill_to = Vector2(1.0, 1.0)
+	wash_tex.width = 512
+	wash_tex.height = 512
+	var wash_rect := TextureRect.new()
+	wash_rect.texture = wash_tex
+	wash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wash_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wash_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	wash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(wash_rect)
 
 	var panel := PanelContainer.new()
 	# 正文/回溯都改成滚动区后内容变高，面板一并加高（720 高的屏仍留上下边距）
@@ -99,7 +153,16 @@ func _build() -> void:
 	title_label = Label.new()
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI_ART.apply_title(title_label)
+	title_label.add_theme_font_size_override("font_size", 34)
 	box.add_child(title_label)
+
+	# 「终章」小标签
+	var end_chip := Label.new()
+	end_chip.text = "— 终  章 —"
+	end_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	end_chip.add_theme_font_size_override("font_size", 13)
+	end_chip.add_theme_color_override("font_color", Color(0.62, 0.56, 0.44))
+	box.add_child(end_chip)
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(680, 1)
@@ -126,6 +189,15 @@ func _build() -> void:
 	UI_ART.apply_body_label(epitaph_label, 19)
 	epitaph_label.add_theme_color_override("font_color", Color(0.86, 0.74, 0.48))
 
+	# 「继承」摘要：仅在存在 NG+ 快照时显示，提醒玩家新周目将带走什么。
+	inherit_label = Label.new()
+	inherit_label.custom_minimum_size = Vector2(672, 0)
+	inherit_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inherit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI_ART.apply_body_label(inherit_label, 13)
+	inherit_label.add_theme_color_override("font_color", Color(0.66, 0.72, 0.62))
+	inherit_label.visible = false
+
 	# 正文/回溯/题跋放进同一个滚动区：两个独立滚动条互相抢高度，
 	# 会把回溯最后一行卡在边界上被裁掉半截（300+ 字的结尾最难看的正是这里）。
 	var story_box := VBoxContainer.new()
@@ -134,6 +206,7 @@ func _build() -> void:
 	story_box.add_child(body_label)
 	story_box.add_child(decision_label)
 	story_box.add_child(epitaph_label)
+	story_box.add_child(inherit_label)
 
 	body_scroll = ScrollContainer.new()
 	body_scroll.custom_minimum_size = Vector2(688, 420)
@@ -163,6 +236,14 @@ func _build() -> void:
 	actions.add_child(ng_plus_button)
 
 func _on_ng_plus_pressed() -> void:
+	# 优先走 GameState.start_new_game_plus()：读取快照 → new_game 重置 → 合并继承。
+	# 若该方法不存在（旧存档运行老代码），退回旧行为：发信号让外部接管。
+	if GameState.has_method("start_new_game_plus"):
+		var started: bool = GameState.start_new_game_plus()
+		if started:
+			PANEL_ANIM.close(self)
+			hide()
+			return
 	ng_plus_requested.emit()
 	PANEL_ANIM.close(self)
 

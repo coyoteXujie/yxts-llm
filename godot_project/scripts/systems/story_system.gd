@@ -43,7 +43,19 @@ func check_chapter_prerequisites(chapter_id: String) -> Dictionary:
 	if not quest_completed.is_empty() and not _state.completed_quests.has(quest_completed):
 		var quest := GameData.get_quest(quest_completed)
 		return {"ok": false, "reason": "需先完成【%s】" % str(quest.get("title", quest_completed))}
-	
+
+	# 「任一条任务完成即可」检测（用于分支互斥的章节，如尾声分支）
+	var any_quest_completed: Array = prereqs.get("any_quest_completed", [])
+	if not any_quest_completed.is_empty():
+		var any_done := false
+		for qid in any_quest_completed:
+			if _state.completed_quests.has(str(qid)):
+				any_done = true
+				break
+		if not any_done:
+			var first_q := GameData.get_quest(str(any_quest_completed[0]))
+			return {"ok": false, "reason": "需先完成【%s】等前置剧情" % str(first_q.get("title", str(any_quest_completed[0])))}
+
 	# 前置 Flag 检测
 	var required_flags: Array = prereqs.get("required_flags", [])
 	for flag in required_flags:
@@ -281,6 +293,10 @@ func _apply_chapter_cataclysms(chapter_id: String) -> void:
 			_apply_c3_aftermath()
 		"chapter4":
 			_apply_c4_aftermath()
+		"chapter5":
+			_apply_c5_aftermath()
+		"chapter6":
+			_apply_c6_aftermath()
 
 
 func _apply_c1_aftermath() -> void:
@@ -320,6 +336,22 @@ func _apply_c4_aftermath() -> void:
 		"旧案终册已封，江湖暂时安静下来。苏梦瑶在洛阳等一个答案，陈天行也是——你怎么处置这二十年，就是江湖往后二十年的样子。",
 		"luoyang", 5)
 	EventBus.emit_toast("旧案已封 —— 去洛阳寻苏梦瑶或陈天行，落最后一子")
+
+
+func _apply_c5_aftermath() -> void:
+	# 残部清剿后：西域商路重开，暗影司名单肃清
+	_state.game_flags["cataclysm_remnant_settled"] = true
+	_state.append_world_event("cataclysm", "残部肃清", "暗影司最后半部账册被追回，名单上的暗桩或被拔除、或被武林盟收押。西域古道上再不见那面蛇缠剑的旗子。", "longxi_desert", 4)
+	_apply_region_story_state("longxi_desert", {"mood": "安定", "shadow_influence": "purged"})
+	_apply_region_story_state("changan", {"mood": "余波初定"})
+
+
+func _apply_c6_aftermath() -> void:
+	# 青冥归处：全部主线收束
+	_state.game_flags["cataclysm_qingming"] = true
+	_state.append_world_event("cataclysm", "铁剑还山", "你把完整的玉佩和二十年的恩怨一并带回青冥山。师父青云老人留书下山，江湖从此少了一个少侠，多了一段传说。", "qinghe", 5)
+	_apply_region_story_state("qinghe", {"mood": "安宁", "authority": "正道同心"})
+	EventBus.emit_toast("主线终章：【青冥归处】已完成 —— 江湖的路，你自己选")
 
 
 func apply_region_story_state(region_id: String, changes: Dictionary) -> void:
@@ -843,6 +875,42 @@ const STORY_CHOICE_DEFINITIONS := [
 		"money": 0,
 		"items": {},
 		"immediate_ending": true
+	},
+	{
+		"id": "choice_remnant_pursue",
+		"group": "remnant_path",
+		"flag": "story_remnant_pursue",
+		"npcs": ["苏梦瑶", "陈天行"],
+		"title": "追入西域",
+		"description": "亲自追着半部账册入西域古道，在残部重建暗影司之前截住那条线。",
+		"requires_completed": ["q_main_remnant_clue"],
+		"blocks_completed": ["q_main_remnant_hunt"],
+		"region_id": "longxi_desert",
+		"event_title": "追入西域",
+		"event_description": "你决定亲自追入西域古道。苏梦瑶替你备好干粮，陈天行把说书人的醒木塞给你：路上若闷，就替我讲两段。",
+		"memory": "你选择亲自追入西域，把暗影司残部堵在沙漠里。",
+		"daode": 6,
+		"money": 0,
+		"items": {"item_dan": 1},
+		"start_quest": "q_main_remnant_hunt"
+	},
+	{
+		"id": "choice_remnant_settle",
+		"group": "remnant_path",
+		"flag": "story_remnant_settle",
+		"npcs": ["苏梦瑶", "太极真人"],
+		"title": "以盟压残",
+		"description": "不亲自犯险，请武林盟发七派通缉，以明面之力把残部压回西域。",
+		"requires_completed": ["q_main_remnant_clue"],
+		"blocks_completed": ["q_main_remnant_hunt"],
+		"region_id": "luoyang",
+		"event_title": "以盟压残",
+		"event_description": "你请太极真人以武林盟名义发出通缉，七派联手封了西域商路与渡口。残部被困死在沙海里，账册由武林盟收押。",
+		"memory": "你选择借武林盟之力围堵残部，不去亲手追猎。",
+		"daode": 3,
+		"money": 200,
+		"items": {"item_shengji": 1},
+		"start_quest": "q_main_remnant_hunt"
 	}
 ]
 
@@ -904,7 +972,9 @@ const CONTEXTUAL_DIALOGUES := {
 		{"min_favor": 50, "lines": ["你在镇上做的那些事，花间派的姐妹们都看在眼里。", "苏家旧案没那么简单，你愿意信我，我便信你。", "有些话我从不对外人说——但你不一样。"]},
 		{"after": "q_main_luoyang_ashes", "lines": ["洛阳旧火的线索总算有了着落，多亏你肯追查。", "母亲留下的玉佩花纹和断令对上了，这绝不是巧合。", "暗影司的人不会善罢甘休，你接下来要小心水路。"]},
 		{"after": "q_main_after_shadow", "lines": ["苏家的账册终于翻到了最后一页，多谢你。", "旧案终册落印在即，但你心里要有数——有些事不是一纸文书能了的。", "无论最后怎么收束，花间派欠你一个人情。"]},
-		{"after": "q_main_old_case_closure", "lines": ["旧案终册已落印，苏家冤屈总算有了一个交代。", "江湖的路还长，往后若需要花间派助力，你只管开口。", "母亲若泉下有知，该瞑目了。"]}
+		{"after": "q_main_old_case_closure", "lines": ["旧案终册已落印，苏家冤屈总算有了一个交代。", "江湖的路还长，往后若需要花间派助力，你只管开口。", "母亲若泉下有知，该瞑目了。"]},
+		{"after": "q_main_remnant_clue", "lines": ["陈观海死前把半部账册抄了副本，交给了西域驼队，名单上还有没清算的人。", "去西域之前，先找陈天行核对路线——他比谁都清楚暗影司的走法。", "这一趟若回不来……算了，你向来是回得来的。"]},
+		{"after": "q_main_last_page", "lines": ["账册追回，名单上的人也终于有了了断。多谢你。", "你要回青冥山见师父？有些话，或许只有他亲口说才作数。", "苏家的旧灯，我替你一直留着。"]}
 	],
 	"陈天行": [
 		{"after": "q_intro_town", "lines": ["平安镇的说书人见得多、讲得多，但也有些事只能在桌底下讲。", "洛阳旧火的事你若感兴趣，夜里来客栈，我给你讲一段外围的故事。", "听说你在打听暗处的事——小心，有些话传了不该传的人，你的命就不值钱了。"]},
@@ -912,7 +982,9 @@ const CONTEXTUAL_DIALOGUES := {
 		{"min_favor": 50, "lines": ["你在这镇上走得越深，越会发现说书人的话里藏了多少东西。", "有些故事我不能写在纸上，只能当面说给你听。", "暗处的眼睛不只一双——你现在也是被看的人了。"]},
 		{"after": "q_main_shadow_letters", "lines": ["两封密信到手了？好，暗影司的暗线终于被拽到了明面上。", "密信上的暗号和七派门规有关，这不是巧合，是有人故意留下破绽。", "接下来别走官道，暗影司的眼线盯着呢。"]},
 		{"after": "q_main_broken_token", "lines": ["断令花纹对上了武林盟旧卷，七派夜议有了真正的证据。", "你做了我做不到的事——我只会说书，你却把故事变成了铁案。", "夜议之后，暗影司不会再安坐了，你要做好准备。"]},
-		{"after": "q_main_old_case_closure", "lines": ["旧案终册落印了，说书人终于可以把这段故事讲完了。", "你选了哪条路收尾，我都知道——江湖没有不透风的墙。", "长安城还是老样子，但你我都知道，暗处的棋局已经翻了。"]}
+		{"after": "q_main_old_case_closure", "lines": ["旧案终册落印了，说书人终于可以把这段故事讲完了。", "你选了哪条路收尾，我都知道——江湖没有不透风的墙。", "长安城还是老样子，但你我都知道，暗处的棋局已经翻了。"]},
+		{"after": "q_main_remnant_clue", "lines": ["苏梦瑶也收到消息了？好，半部账册的事我来核实——驼队的脚程比信差慢，我们来得及。", "西域那条路你走过一次了，再走一趟，熟路也熟人心。", "说书人把账册的事隐去没讲——等追回来了，我再补上这一段。"]},
+		{"after": "q_main_last_page", "lines": ["最后一页账纸追回来了，暗影司前后二十年的事，终于能彻底合上卷宗。", "你要回青冥山？替我给青云老人带句话：说书人的故事，再不讲就凉了。", "长安城的茶楼还留着你那桌，你什么时候回来都行。"]}
 	],
 	"赵无极": [
 		{"min_favor": 40, "lines": ["你在洛阳的名声不小——该知道的人，都已经知道了。", "武林盟的门槛高，但你若愿意，我可以为你引路。", "洛阳旧案的水很深，踩下去之前，先想清楚自己要站在哪一边。"]},
@@ -931,7 +1003,9 @@ const CONTEXTUAL_DIALOGUES := {
 		{"after": "q_main_luoyang_ashes", "lines": ["苏家旧宅的火，烧的不只是房子，是十几条人命。", "花间派和苏家有些旧缘，你若要查，我可以给你指路。", "你若闻到甜香，先闭气——那是花间的暗号，也是暗影司的陷阱。"]},
 		{"min_favor": 45, "lines": ["花间派的暗哨遍布七派，你说的每一句话，该听见的人都听见了。", "你身上有股不寻常的气味——不是花香，是旧卷的墨臭。你去过苏家老宅？", "肯查旧案的人不多，肯往深处查的更少。你算一个。"]},
 		{"after": "q_main_after_shadow", "lines": ["总坛余烬未灭，暗影司残部还在暗处收拢旧线。", "苏家旧案的最后几页，需要的不是证据，是一个了断。", "花间派的易容术你若用得上，尽管来找我。"]},
-		{"after": "q_main_old_case_closure", "lines": ["旧案终册落印，花间派终于可以把这段旧事翻过去了。", "苏梦瑶欠你的，也是花间派欠你的，日后自有回报。", "你身上的甜香味淡了，看来暗影司的影子离你远了些。"]}
+		{"after": "q_main_old_case_closure", "lines": ["旧案终册落印，花间派终于可以把这段旧事翻过去了。", "苏梦瑶欠你的，也是花间派欠你的，日后自有回报。", "你身上的甜香味淡了，看来暗影司的影子离你远了些。"]},
+		{"after": "q_main_remnant_clue", "lines": ["残部把半部账册携往西域，那本册子若落进沙匪手里，名单上的人就全完了。", "西域的路我熟，你若去，花间暗线可以替你接应。", "小心沙海里的毒物——不是每一种都有解药。"]},
+		{"after": "q_main_last_page", "lines": ["账册追回来了就好……名单上的那些名字，终于可以不再提了。", "你要回青冥山？也好，旧案在你师父那里画上句号。", "花间派的暗线中有人认得青云老人的笔迹。"]}
 	],
 	"烈火": [
 		{"min_favor": 40, "lines": ["红莲教的火不烧自己人——既然你扛得住，那就跟着。", "你身上的血性我看得见，比那些只会动嘴的正道强。", "暗处有人买刀，买家是你我都惹不起的主。退不退，你说了算。"]},
@@ -1012,7 +1086,9 @@ const STORY_CHOICE_ACKNOWLEDGMENTS := {
 	"story_conclave_betray": {"赵无极": "你把断令卖给了暗影司？武林盟的卷宗里已经写了你的名字。", "陈天行": "你倒戈投敌的事我知道了——说书人不讲你的故事，但暗处的人都在讲。"},
 	"story_epilogue_mercy": {"苏梦瑶": "你愿意给被胁迫的人留一条回头路，苏家的事总算有了一个仁义的收束。", "太极真人": "清算有度，是正道该有的模样，太极门愿为你作证。"},
 	"story_epilogue_reckoning": {"陈天行": "追剿残影的事干得漂亮，暗影司再想蛰伏就没那么容易了。", "赵无极": "你趁势追剿残部，武林盟替你记一功——但旧怨翻到明面，你也要收拾得住。"},
-	"story_epilogue_massacre": {"赵无极": "你下令赶尽杀绝的事，武林盟不会替你背，江湖人也都在看。", "陈天行": "连知情百姓也不放过……说书人不讲这种故事，但暗处的人都在讲你。"}
+	"story_epilogue_massacre": {"赵无极": "你下令赶尽杀绝的事，武林盟不会替你背，江湖人也都在看。", "陈天行": "连知情百姓也不放过……说书人不讲这种故事，但暗处的人都在讲你。"},
+	"story_remnant_pursue": {"苏梦瑶": "你追入西域亲自截账册，这份心意我记下了。", "陈天行": "沙漠里的风够烈，你这一趟走得值——残部的线全断了。"},
+	"story_remnant_settle": {"苏梦瑶": "以盟压残，不亲手涉险——稳妥的选择，但残部躲在暗处，账册未必全了。", "太极真人": "通缉令已发，残部跑不远。武林盟的剑虽然钝，但能压得住人。"}
 }
 
 func get_available_story_choices(npc_name: String = "") -> Array:
@@ -1065,9 +1141,12 @@ func choose_story_branch(choice_id: String) -> bool:
 func apply_choice_followup(choice_id: String) -> void:
 	var choice := _story_choice_by_id(choice_id)
 	if choice.is_empty():
-		# 该抉择由 GameState.STORY_CHOICE_DEFINITIONS 定义（本系统只镜像了一部分），
-		# 所以退回到 flags 判定，避免两条定义表不同步导致抉择空转。
 		choice = {}
+	# 处理 sets_flags（choices_available 示意图分支时设置额外旗标，用于触发章节完成等）
+	var sets_flags: Array = choice.get("sets_flags", [])
+	for sf in sets_flags:
+		_state.game_flags[str(sf)] = true
+
 	if bool(choice.get("immediate_ending", false)):
 		trigger_finale_ending()
 		return
@@ -1087,7 +1166,6 @@ func apply_choice_followup(choice_id: String) -> void:
 	if bool(_state.can_accept_quest(quest_id)):
 		_state.accept_quest(quest_id)
 	else:
-		# 尾声任务是必经之路：等级/条件若差一点，也必须让玩家拿到（否则故事断在这里）
 		_state._start_quest_silently(quest_id)
 		EventBus.emit_toast("尾声：【%s】已记入任务日志" % str(GameData.get_quest(quest_id).get("title", quest_id)))
 	EventBus.quests_changed.emit()
@@ -1167,6 +1245,10 @@ func _story_choice_group_flag(group: String) -> String:
 
 
 func _current_story_stage() -> String:
+	if _state.completed_quests.has("q_main_last_page"):
+		return "青冥归处"
+	if _state.completed_quests.has("q_main_remnant_hunt"):
+		return "残部余痕"
 	if _state.completed_quests.has("q_main_epilogue_mercy"):
 		return "江湖留灯"
 	if _state.completed_quests.has("q_main_epilogue_reckoning"):
@@ -1318,6 +1400,14 @@ func build_ending_recap() -> Array[String]:
 	if bool(flags.get("story_epilogue_walkaway", false)):
 		parts.append("【终局言志】事了拂衣去——盟主位、教主座、六扇门，你一个都没要。")
 
+	if bool(flags.get("story_remnant_pursue", false)):
+		parts.append("【残部余痕】你亲自追入西域古道，在残部重建暗影司之前截断了那条线。")
+	elif bool(flags.get("story_remnant_settle", false)):
+		parts.append("【残部余痕】你借武林盟之力围堵残部，让七派的通缉令替你走完了西域那条路。")
+
+	if bool(flags.get("story_qingming_returned", false)):
+		parts.append("【青冥归处】你带着完整的玉佩回到青冥山，师父青云老人终于说出了二十年的往事——铁剑还山，恩怨了了。")
+
 	if bool(flags.get("story_finale_open", false)):
 		parts.append("【天山之后】你没有把最后一道门封上，留了一个口子给后来人。")
 
@@ -1336,7 +1426,59 @@ func build_ending_recap() -> Array[String]:
 
 	var daode := int(_state.player.get("daode", 0))
 	parts.append("【名望】你最终的名望被江湖称作「%s」（%+d）。" % [get_daode_tier_label(), daode])
+
+	var faction_id := str(_state.player.get("faction", "none"))
+	if not faction_id.is_empty() and faction_id != "none":
+		parts.append("【门庭】江湖同道记得你是%s门下的人。" % GameData.get_faction_name(faction_id))
+
+	var companion := _find_best_companion()
+	if not companion.is_empty():
+		parts.append("【挚交】一路同行最久的是%s——你在后日谈里，仍愿与他（她）再喝一杯茶。" % str(companion.get("label", "")))
+
+	if int(_state.game_flags.get("ng_plus_count", 0)) > 0:
+		parts.append("【周目】这不是你第一次走这条路——带着前尘的第 %d 个周目在此告一段落。" % int(_state.game_flags.get("ng_plus_count", 0)))
+
 	return parts
+
+
+## 回顾整局的最亲密同伴：从 npc_memory 里挑好感最高的名字。
+func _find_best_companion() -> Dictionary:
+	var best_name := ""
+	var best_favor := 0
+	for npc_name in _state.npc_memory:
+		var mem: Dictionary = _state.npc_memory[npc_name]
+		var favor := int(mem.get("favor", 0))
+		if favor > best_favor:
+			best_favor = favor
+			best_name = str(npc_name)
+	if best_name.is_empty() or best_favor < 30:
+		return {}
+	return {
+		"name": best_name,
+		"favor": best_favor,
+		"label": "%s（%s）" % [best_name, _state.get_npc_relation_label(best_name)]
+	}
+
+
+## 结局总结：供 NG+ 继承界面与调试使用；不改动现有呼叫方的返回值。
+func build_ending_summary() -> Dictionary:
+	var ending := get_ending()
+	var companion := _find_best_companion()
+	return {
+		"ending_id": str(ending.get("id", "")),
+		"ending_title": str(ending.get("title", "")),
+		"ending_epitaph": str(ending.get("epitaph", "")),
+		"daode": int(_state.player.get("daode", 0)),
+		"daode_tier": get_daode_tier_label(),
+		"faction": str(_state.player.get("faction", "none")),
+		"faction_name": GameData.get_faction_name(str(_state.player.get("faction", "none"))),
+		"best_companion": companion,
+		"major_choices": get_story_choice_status_lines(),
+		"completed_quests": _state.completed_quests.size(),
+		"ng_plus_count": int(_state.game_flags.get("ng_plus_count", 0)),
+		"recap_lines": ending.get("recap_lines", []),
+		"recap": str(ending.get("recap", ""))
+	}
 
 
 func _resolve_ending() -> Dictionary:
