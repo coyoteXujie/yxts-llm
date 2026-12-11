@@ -29,6 +29,17 @@ signal ending_triggered(ending: Dictionary)
 # 章节战斗事件（story_chapters.json 里 type=battle）触发时由 StorySystem 发出，main 负责真正开战
 signal story_battle_requested(event_id: String)
 
+# ── Wave 2 预置信号（协调者统一维护，编码 Agent 只发不增）────────────
+signal encounter_triggered(encounter: Dictionary)
+signal quest_failed(quest_id: String, reason: String)
+signal npc_died(npc_name: String)
+signal cultivation_changed()
+signal cultivation_omen_changed(omen: Dictionary)
+signal ng_plus_started()
+signal faction_reputation_changed(faction_id: String, value: int)
+signal karma_changed(value: int)
+signal market_shock(item_id: String, factor: float)
+
 func emit_toast(text: String) -> void:
 	toast_requested.emit(text)
 

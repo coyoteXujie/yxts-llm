@@ -28,6 +28,9 @@ var equipment_durability: Dictionary = {}
 var learned_skills: Dictionary = {}
 var active_quests: Dictionary = {}
 var completed_quests: Array = []
+# 任务时限：quest_id -> 绝对小时(day*24+hour) 截止点；failed_quests 记录超时失败的任务
+var quest_deadlines: Dictionary = {}
+var failed_quests: Array = []
 var defeated_enemies: Array = []
 var game_flags: Dictionary = {}
 var npc_memory: Dictionary = {}
@@ -230,6 +233,8 @@ func new_game(config: Dictionary = {}) -> void:
 			learned_skills[str(start_skills[0])] = 1
 	active_quests = {}
 	completed_quests = []
+	quest_deadlines = {}
+	failed_quests = []
 	defeated_enemies = []
 	game_flags = {}
 	npc_memory = {}
@@ -1089,6 +1094,7 @@ func advance_hours(hours_to_add: float) -> void:
 		day += 1
 		_roll_weather()
 		_run_daily_world_pulse()
+	_check_quest_deadlines()
 	EventBus.time_changed.emit(day, hour, weather)
 
 func _region_center_tile(region: Dictionary) -> Vector2i:
@@ -1335,6 +1341,7 @@ func advance_time(delta: float) -> void:
 		day += 1
 		_roll_weather()
 		_run_daily_world_pulse()
+	_check_quest_deadlines()
 	EventBus.time_changed.emit(day, hour, weather)
 
 func _roll_weather() -> void:
@@ -1346,6 +1353,9 @@ func _run_daily_world_pulse() -> void:
 	if bool(game_flags.get(flag_key, false)):
 		return
 	game_flags[flag_key] = true
+	var rep = SystemManager.get_system("reputation")
+	if rep != null and rep.has_method("tick_decay"):
+		rep.call("tick_decay", 1)
 	var pulse_event: Dictionary = _build_daily_world_pulse_event()
 	if pulse_event.is_empty():
 		return
@@ -1645,12 +1655,15 @@ func add_money(amount: int) -> void:
 
 func save_ng_plus_snapshot() -> void:
 	"""保存 NG+ 快照，用于二周目继承"""
+	# 防止多次周目把 ng_plus_snapshot 自身再嵌一层
+	var flags_copy: Dictionary = game_flags.duplicate(true)
+	flags_copy.erase("ng_plus_snapshot")
 	game_flags["ng_plus_snapshot"] = {
 		"player": player.duplicate(true),
 		"inventory": inventory.duplicate(true),
 		"learned_skills": learned_skills.duplicate(true),
 		"completed_quests": completed_quests.duplicate(),
-		"game_flags": game_flags.duplicate(true),
+		"game_flags": flags_copy,
 		"npc_memory": npc_memory.duplicate(true),
 		"region_state": region_state.duplicate(true),
 		"day": day,
@@ -1675,6 +1688,56 @@ func trigger_ending() -> void:
 	set_mode(Mode.ENDING)
 	EventBus.emit_toast("结局：%s" % str(ending.get("title", "")))
 	EventBus.ending_triggered.emit(ending)
+
+func start_new_game_plus() -> bool:
+	"""二周目：读取 ng_plus_snapshot，重开新局并继承武功/物品/属性奖励。"""
+	var snap: Variant = game_flags.get("ng_plus_snapshot", {})
+	if typeof(snap) != TYPE_DICTIONARY or snap.is_empty():
+		return false
+	var snapshot: Dictionary = snap
+	var snap_player: Dictionary = snapshot.get("player", {})
+	var config := {
+		"name": str(snap_player.get("name", "少侠")),
+		"gender": str(snap_player.get("gender", "male")),
+		"faction": str(snap_player.get("faction", "none")),
+		"strength": int(snap_player.get("strength", 15)),
+		"dexterity": int(snap_player.get("dexterity", 15)),
+		"intelligence": int(snap_player.get("intelligence", 15)),
+		"constitution": int(snap_player.get("constitution", 15))
+	}
+	var count := int(game_flags.get("ng_plus_count", 0)) + 1
+	new_game(config)
+	# 继承武功（取较高等级）
+	var inherited_skills: Variant = snapshot.get("learned_skills", {})
+	if typeof(inherited_skills) == TYPE_DICTIONARY:
+		for skill_id in inherited_skills.keys():
+			var old_level := int(inherited_skills[skill_id])
+			learned_skills[str(skill_id)] = maxi(int(learned_skills.get(skill_id, 0)), old_level)
+	# 继承背包
+	var inherited_inventory: Variant = snapshot.get("inventory", {})
+	if typeof(inherited_inventory) == TYPE_DICTIONARY:
+		for item_id in inherited_inventory.keys():
+			inventory[str(item_id)] = int(inventory.get(item_id, 0)) + int(inherited_inventory[item_id])
+	# 周目属性奖励
+	var bonus := 5 * count
+	player["strength"] = int(player.get("strength", 15)) + bonus
+	player["attack"] = int(player.get("attack", 6)) + bonus
+	player["max_hp"] = int(player.get("max_hp", 70)) + 20 * count
+	player["max_mp"] = int(player.get("max_mp", 25)) + 10 * count
+	player["hp"] = int(player.get("max_hp", 70))
+	player["mp"] = int(player.get("max_mp", 25))
+	# 元数据：保留快照以便继续周目，重置结局标记
+	game_flags["new_game_plus"] = true
+	game_flags["ng_plus_count"] = count
+	game_flags["ng_plus_snapshot"] = snapshot.duplicate(true)
+	game_flags.erase("ending_triggered")
+	set_mode(Mode.EXPLORE)
+	EventBus.player_changed.emit(player)
+	EventBus.inventory_changed.emit(inventory)
+	EventBus.quests_changed.emit()
+	EventBus.ng_plus_started.emit()
+	EventBus.emit_toast("二周目开启（第 %d 周目）" % count)
+	return true
 
 func add_item(item_id: String, count: int = 1) -> void:
 	if count <= 0:
@@ -2009,6 +2072,7 @@ func accept_quest(quest_id: String) -> bool:
 	_sync_existing_objective_progress(quest_id)
 	# 自动设置任务目标地点到地图标记
 	_auto_set_quest_target(quest_id)
+	_arm_quest_deadline(quest_id)
 	EventBus.quests_changed.emit()
 	EventBus.player_changed.emit(player)
 	_check_quest_completion(quest_id)
@@ -2029,6 +2093,42 @@ func _start_quest_silently(quest_id: String) -> void:
 	active_quests[quest_id] = {"progress": {}}
 	active_quest = str(quest.get("title", quest_id))
 	_sync_existing_objective_progress(quest_id)
+	_arm_quest_deadline(quest_id)
+
+func _arm_quest_deadline(quest_id: String) -> void:
+	var quest := GameData.get_quest(quest_id)
+	var limit_hours := int(quest.get("time_limit", 0))
+	if limit_hours <= 0:
+		quest_deadlines.erase(quest_id)
+		return
+	quest_deadlines[quest_id] = day * 24.0 + hour + float(limit_hours)
+
+func get_quest_remaining_hours(quest_id: String) -> float:
+	if not quest_deadlines.has(quest_id):
+		return -1.0
+	return float(quest_deadlines[quest_id]) - (day * 24.0 + hour)
+
+func _check_quest_deadlines() -> void:
+	if quest_deadlines.is_empty():
+		return
+	var now := day * 24.0 + hour
+	var expired: Array = []
+	for quest_id in quest_deadlines.keys():
+		if not active_quests.has(quest_id):
+			expired.append(quest_id)
+		elif now >= float(quest_deadlines[quest_id]):
+			expired.append(quest_id)
+	for quest_id in expired:
+		quest_deadlines.erase(quest_id)
+		if active_quests.has(quest_id):
+			active_quests.erase(quest_id)
+			if not failed_quests.has(quest_id):
+				failed_quests.append(quest_id)
+			var title := str(GameData.get_quest(quest_id).get("title", quest_id))
+			EventBus.quest_failed.emit(quest_id, "超时")
+			EventBus.emit_toast("任务超时：%s" % title)
+	if not expired.is_empty():
+		EventBus.quests_changed.emit()
 
 func can_accept_quest(quest_id: String) -> bool:
 	return get_quest_block_reason(quest_id).is_empty()
@@ -2116,6 +2216,7 @@ func _check_quest_completion(quest_id: String) -> void:
 func _complete_quest(quest_id: String) -> void:
 	var quest := GameData.get_quest(quest_id)
 	active_quests.erase(quest_id)
+	quest_deadlines.erase(quest_id)
 	completed_quests.append(quest_id)
 	var rewards: Dictionary = quest.get("rewards", {})
 	reward_player(int(rewards.get("exp", 0)), int(rewards.get("money", 0)))
@@ -2126,6 +2227,13 @@ func _complete_quest(quest_id: String) -> void:
 	var skills: Dictionary = rewards.get("skills", {})
 	for skill_id in skills.keys():
 		learn_skill(str(skill_id), int(skills[skill_id]))
+	# 门派/势力声望奖励（任务可选字段 faction_reputation: {faction_id: delta}）
+	var faction_rep: Variant = quest.get("faction_reputation", {})
+	if typeof(faction_rep) == TYPE_DICTIONARY:
+		var rep = SystemManager.get_system("reputation")
+		if rep != null and rep.has_method("modify"):
+			for fid in faction_rep.keys():
+				rep.call("modify", str(fid), int(faction_rep[fid]))
 	if not active_quests.is_empty():
 		var first_id := str(active_quests.keys()[0])
 		active_quest = str(GameData.get_quest(first_id).get("title", first_id))
@@ -2590,7 +2698,13 @@ func build_save_snapshot(position: Vector2, map_context: Dictionary = {}) -> Dic
 		"player_position": {"x": position.x, "y": position.y},
 		"sect_save_data": _get_system_save("SectSystem"),
 		"achievement_save_data": _get_system_save("AchievementSystem"),
-		"pet_save_data": _get_system_save("PetSystem")
+		"pet_save_data": _get_system_save("PetSystem"),
+		"quest_deadlines": quest_deadlines,
+		"failed_quests": failed_quests,
+		"cultivation_save_data": _system_state_by_key("cultivation"),
+		"encounter_save_data": _system_state_by_key("encounter"),
+		"npc_relation_save_data": _system_state_by_key("npc_relation"),
+		"reputation_save_data": _system_state_by_key("reputation")
 	}
 
 func save_game(position: Vector2, map_context: Dictionary = {}) -> bool:
@@ -2696,6 +2810,12 @@ func _apply_snapshot(snapshot: Dictionary) -> void:
 	_restore_system_state("SectSystem", sect_save_data)
 	_restore_system_state("AchievementSystem", achievement_save_data)
 	_restore_system_state("PetSystem", pet_save_data)
+	quest_deadlines = snapshot.get("quest_deadlines", {})
+	failed_quests = snapshot.get("failed_quests", [])
+	_restore_system_by_key("cultivation", snapshot.get("cultivation_save_data", {}))
+	_restore_system_by_key("encounter", snapshot.get("encounter_save_data", {}))
+	_restore_system_by_key("npc_relation", snapshot.get("npc_relation_save_data", {}))
+	_restore_system_by_key("reputation", snapshot.get("reputation_save_data", {}))
 	var pos: Dictionary = snapshot.get("player_position", {"x": 0, "y": 0})
 	player_position = Vector2(float(pos.get("x", 0)), float(pos.get("y", 0)))
 	current_tile = Vector2i(floori(player_position.x / GameData.TILE_SIZE), floori(player_position.y / GameData.TILE_SIZE))
@@ -2750,6 +2870,19 @@ func _restore_system_state(system_name: String, data: Dictionary) -> void:
 	var node := get_node_or_null("/root/%s" % system_name)
 	if node != null and node.has_method("load_state"):
 		node.load_state(data)
+
+func _system_state_by_key(key: String) -> Dictionary:
+	var sys = SystemManager.get_system(key)
+	if sys != null and sys.has_method("save_state"):
+		return sys.save_state()
+	return {}
+
+func _restore_system_by_key(key: String, data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	var sys = SystemManager.get_system(key)
+	if sys != null and sys.has_method("load_state"):
+		sys.load_state(data)
 
 func _notify_achievement(event_type: String, value: int = 1, target: String = "") -> void:
 	var ach := get_node_or_null("/root/AchievementSystem")

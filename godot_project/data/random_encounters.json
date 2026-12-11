@@ -1,0 +1,386 @@
+[
+  {
+    "id": "wounded_traveler",
+    "title": "受伤的旅人",
+    "description": "山道旁的草丛里传来微弱呻吟。一个衣衫褴褛的中年男子倒在血泊中，右腿有一道深可见骨的刀伤。他见你走近，艰难地抬起手：“救……救命……山贼抢了货……”话未说完便昏了过去。",
+    "rarity": 1,
+    "weight": 10,
+    "one_shot": false,
+    "cooldown_hours": 8,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 1,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "施以援手，替他包扎伤口",
+        "effects": { "money_delta": -20, "daode_delta": 5, "exp": 20, "item_id": "item_shengji", "item_qty": 1 },
+        "outcome_key": "help"
+      },
+      {
+        "text": "先问清山贼去向",
+        "effects": { "daode_delta": 0, "exp": 10 },
+        "outcome_key": "ask"
+      },
+      {
+        "text": "搜走他随身的钱袋",
+        "effects": { "money_delta": 40, "daode_delta": -10 },
+        "outcome_key": "loot"
+      },
+      {
+        "text": "置之不理，继续赶路",
+        "effects": { "daode_delta": -2 },
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "help": "旅人悠悠转醒，从怀中摸出一瓶生肌散塞给你，连声道谢后踉跄离去。",
+      "ask": "他断断续续说出山贼藏身于西面破庙，这条线索或许另有用途。",
+      "loot": "你翻出几十文铜钱，身后却传来路人鄙夷的目光。",
+      "leave": "呻吟声在身后渐渐低了下去，你没有回头。"
+    }
+  },
+  {
+    "id": "hidden_cache",
+    "title": "隐秘的宝箱",
+    "description": "密林深处，一棵古树的树洞里透出微弱反光。拨开落叶，竟是一只锈迹斑斑的铁箱，锁扣古旧，箱身沉重。四下人迹罕至，可江湖中也不乏以宝箱为饵的强盗。",
+    "rarity": 2,
+    "weight": 6,
+    "one_shot": false,
+    "cooldown_hours": 12,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 2,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "直接撬开宝箱",
+        "effects": { "money_delta": 100, "exp": 15, "item_id": "item_jade_pendant", "item_qty": 1 },
+        "outcome_key": "open"
+      },
+      {
+        "text": "先细查是否有机关",
+        "effects": { "money_delta": 80, "exp": 20 },
+        "outcome_key": "check"
+      },
+      {
+        "text": "记下位置，改日带工具再来",
+        "effects": {},
+        "outcome_key": "mark"
+      },
+      {
+        "text": "疑心是陷阱，转身离开",
+        "effects": {},
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "open": "箱盖弹开，银钱与一枚温润的护心玉佩落入你手中。所幸这次没有机关。",
+      "check": "你避开一枚锈死的簧片，稳妥地取出大半财物。",
+      "mark": "你在树皮上刻下记号，悄然退去。",
+      "leave": "你压下贪念，快步离开了这片林子。"
+    }
+  },
+  {
+    "id": "martial_duel",
+    "title": "江湖切磋",
+    "description": "路边茶摊，一名劲装青年抱拳而来：“兄台气宇轩昂，想必是武林中人。不如切磋几招，点到为止？”他腰间长剑剑鞘刻着“华山”二字，茶客们纷纷停下碗筷，等着看一场好戏。",
+    "rarity": 1,
+    "weight": 10,
+    "one_shot": false,
+    "cooldown_hours": 6,
+    "conditions": {
+      "region_types": ["town", "city"],
+      "min_level": 2,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": ["晴朗", "多云"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "combat",
+    "choices": [
+      {
+        "text": "欣然应战，点到为止",
+        "effects": { "daode_delta": 2, "exp": 60 },
+        "outcome_key": "accept"
+      },
+      {
+        "text": "婉言推辞",
+        "effects": { "daode_delta": -2 },
+        "outcome_key": "decline"
+      },
+      {
+        "text": "提出加点彩头再比",
+        "effects": { "money_delta": 50, "exp": 80 },
+        "outcome_key": "wager"
+      },
+      {
+        "text": "先问对方来意",
+        "effects": { "exp": 20 },
+        "outcome_key": "ask"
+      }
+    ],
+    "outcomes": {
+      "accept": "数十招后你与青年同时收手，他大笑着拍你肩膀，围观茶客齐声喝彩。",
+      "decline": "青年摇头收剑，茶客中传来几声低笑，你只当未闻。",
+      "wager": "你险胜半招，赢得彩头；青年输得心服，约你日后华山再会。",
+      "ask": "青年坦言是为寻一位故人，顺道试探江湖后辈的身手。",
+      "victory": "你技高一筹，对方抱拳认输，还留下些许盘缠作谢礼。",
+      "defeat": "你落了下风，青年及时收手，只淡淡说了一句“后会有期”。"
+    }
+  },
+  {
+    "id": "mysterious_hermit",
+    "title": "隐世高人",
+    "description": "攀上悬崖，你意外望见一座简陋茅屋，炊烟袅袅。屋前一位白发老者闭目打坐，气度沉静。他睁眼淡淡道：“年轻人，能找到这里，说明你与老夫有缘。二十年未见外人了，想问什么，尽管问。”",
+    "rarity": 4,
+    "weight": 2,
+    "one_shot": true,
+    "cooldown_hours": 24,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 5,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": ["晴朗", "薄雾", "多云"],
+      "min_karma": 0,
+      "max_karma": 9999
+    },
+    "event_type": "dialogue",
+    "choices": [
+      {
+        "text": "请教武学要诀",
+        "effects": { "exp": 200, "item_id": "item_jiuyang_zhenjing", "item_qty": 1 },
+        "outcome_key": "martial"
+      },
+      {
+        "text": "请教内功心法",
+        "effects": { "exp": 150, "item_id": "item_qingxin_dan", "item_qty": 2 },
+        "outcome_key": "inner"
+      },
+      {
+        "text": "询问江湖旧事",
+        "effects": { "exp": 80, "daode_delta": 2 },
+        "outcome_key": "secret"
+      },
+      {
+        "text": "恳请拜入门下",
+        "effects": { "exp": 120, "daode_delta": 3 },
+        "outcome_key": "disciple"
+      }
+    ],
+    "outcomes": {
+      "martial": "老者随手拆解几式，又取出一册旧经赠你，言道武学贵在通而不在博。",
+      "inner": "他教你一套吐纳之法，临别赠你两枚清心丹，嘱咐不可躁进。",
+      "secret": "老者说起二十年前一桩旧案，字里行间似有所指，你默默记下。",
+      "disciple": "老者打量你良久，缓缓点头：“心性尚可，日后若有缘，再来寻我。”",
+      "disciple_fail": "老者摇头：“尘缘未了，强求不得。”"
+    }
+  },
+  {
+    "id": "ancient_tomb",
+    "title": "古墓入口",
+    "description": "荒野中裂开一道巨大地缝，石阶向下延伸，入口刻着古拙文字，依稀可辨“将军之墓”。墓门半开，像是有人进去过，又像有什么东西出来过。风从深处吹来，带着潮湿的土腥气。",
+    "rarity": 3,
+    "weight": 4,
+    "one_shot": true,
+    "cooldown_hours": 24,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 6,
+      "max_level": 99,
+      "time_of_day": "night",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "combat",
+    "choices": [
+      {
+        "text": "举火把入墓探查",
+        "effects": { "exp": 180, "item_id": "item_secret_key", "item_qty": 1 },
+        "outcome_key": "enter"
+      },
+      {
+        "text": "记下方位，准备周全再来",
+        "effects": { "exp": 20 },
+        "outcome_key": "mark"
+      },
+      {
+        "text": "搬石封住入口",
+        "effects": { "daode_delta": 2, "exp": 30 },
+        "outcome_key": "seal"
+      },
+      {
+        "text": "退去，另寻同伴",
+        "effects": {},
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "enter": "你在墓道深处避开数道机关，尽头石匣中躺着一枚古旧钥匙。",
+      "mark": "你把入口位置刻进地图，打算备齐火折与绳索再来。",
+      "seal": "你合力推石封门，既断了旁人贪念，也堵住了墓中之物。",
+      "leave": "你退出裂缝，身后的风声像是有人在叹息。",
+      "victory": "守墓的机关傀儡轰然倒地，你在残骸间寻得些许古物。",
+      "defeat": "机关弩箭擦身而过，你负伤退出墓道，只能来日再探。"
+    }
+  },
+  {
+    "id": "bandit_ambush",
+    "title": "山贼伏击",
+    "description": "山道转弯处一声呼哨，十几名持刀大汉从林中涌出，将你团团围住。为首满脸横肉的汉子狞笑：“此山是我开，此树是我栽，要想从此过，留下买路财！”他挥了挥大刀，意思再明白不过。",
+    "rarity": 1,
+    "weight": 12,
+    "one_shot": false,
+    "cooldown_hours": 8,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 1,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "combat",
+    "choices": [
+      {
+        "text": "拔刀迎战",
+        "effects": { "exp": 60, "money_delta": 30 },
+        "outcome_key": "fight"
+      },
+      {
+        "text": "破财消灾，交出银两",
+        "effects": { "money_delta": -50 },
+        "outcome_key": "pay"
+      },
+      {
+        "text": "寻隙夺路而逃",
+        "effects": { "daode_delta": -1, "exp": 10 },
+        "outcome_key": "flee"
+      },
+      {
+        "text": "朗声劝说他们改邪归正",
+        "effects": { "daode_delta": 3, "exp": 20 },
+        "outcome_key": "persuade"
+      }
+    ],
+    "outcomes": {
+      "fight": "你击退众贼，从首领身上搜出些散碎银两。",
+      "pay": "贼人掂了掂钱袋，吹声口哨散去，你自认晦气。",
+      "flee": "你仗着身法冲出包围，肩头还是挨了一记刀背。",
+      "persuade": "为首者愣了愣，竟真让开一条路：“算你有种，滚吧。”",
+      "victory": "贼众溃散，你在乱石间发现一纸残破地图。",
+      "defeat": "你寡不敌众，被搜去随身银两，狼狈退走。"
+    }
+  },
+  {
+    "id": "rare_herb",
+    "title": "珍稀草药",
+    "description": "山风送来一阵异香。循香寻去，悬崖边生着一株通体晶莹的龙须草，叶脉泛着淡淡金纹，正是炼制上品丹药的稀材。只是崖壁陡峭，这样的灵草旁，多半还有猛兽盘踞。",
+    "rarity": 2,
+    "weight": 8,
+    "one_shot": false,
+    "cooldown_hours": 10,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 2,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": ["晴朗", "多云", "薄雾"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "冒险攀崖采摘",
+        "effects": { "exp": 40, "item_id": "item_herb_longxu", "item_qty": 2 },
+        "outcome_key": "gather"
+      },
+      {
+        "text": "先仔细辨认药性",
+        "effects": { "exp": 15, "item_id": "item_herb_longxu", "item_qty": 1 },
+        "outcome_key": "identify"
+      },
+      {
+        "text": "记下位置，改日带工具来",
+        "effects": {},
+        "outcome_key": "mark"
+      },
+      {
+        "text": "另寻他路，不冒此险",
+        "effects": {},
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "gather": "你手脚并用攀上崖壁，连根采下两株龙须草，衣襟已尽被冷汗浸透。",
+      "identify": "你辨明药性，只取成熟的一株，留下其余待其再生。",
+      "mark": "你在崖边系了条布带作记号，记下路径。",
+      "leave": "你摇了摇头，转身没入林间。",
+      "guardian": "草丛中窜出一头吊睛山猫，你且战且退，总算保住手中灵草。"
+    }
+  },
+  {
+    "id": "beggar_request",
+    "title": "乞丐求助",
+    "description": "长街转角，一个衣衫褴褛的乞丐拦住去路，伸出脏兮兮的手：“大爷，行行好，给点吃的吧，三天没进食了……”他面黄肌瘦，眼神深处却透着一丝与身份不符的精明。",
+    "rarity": 1,
+    "weight": 10,
+    "one_shot": false,
+    "cooldown_hours": 6,
+    "conditions": {
+      "region_types": ["town", "city"],
+      "min_level": 1,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "买两个热包子给他",
+        "effects": { "money_delta": -5, "daode_delta": 3, "exp": 10 },
+        "outcome_key": "food"
+      },
+      {
+        "text": "直接给他几枚铜钱",
+        "effects": { "money_delta": -10, "daode_delta": 2 },
+        "outcome_key": "coin"
+      },
+      {
+        "text": "先问城中有何传闻",
+        "effects": { "exp": 25 },
+        "outcome_key": "rumor"
+      },
+      {
+        "text": "不耐地挥手驱赶",
+        "effects": { "daode_delta": -5 },
+        "outcome_key": "drive"
+      }
+    ],
+    "outcomes": {
+      "food": "乞丐狼吞虎咽，吃完压低声音：“东街那伙人，夜里不太干净。”",
+      "coin": "他千恩万谢地去了，你却在巷口瞥见他与同伴分钱。",
+      "rumor": "乞丐眼珠一转，说起城西富户近日怪事，末了意味深长地看你一眼。",
+      "drive": "乞丐踉跄退开，嘴里嘟囔着什么，眼中闪过一丝冷意。"
+    }
+  }
+]

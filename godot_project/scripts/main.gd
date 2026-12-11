@@ -19,6 +19,10 @@ const ACHIEVEMENT_SYSTEM_SCRIPT := preload("res://scripts/systems/achievement_sy
 const PET_SYSTEM_SCRIPT := preload("res://scripts/systems/pet_system.gd")
 const INK_SPLASH_SCRIPT := preload("res://scripts/ui/ink_splash_overlay.gd")
 const LIGHTING_MANAGER_SCRIPT := preload("res://scripts/systems/lighting_manager.gd")
+const CULTIVATION_SCRIPT := preload("res://scripts/systems/cultivation_system.gd")
+const RANDOM_ENCOUNTER_SCRIPT := preload("res://scripts/systems/random_encounter_system.gd")
+const NPC_RELATION_SCRIPT := preload("res://scripts/systems/npc_relation_system.gd")
+const REPUTATION_SCRIPT := preload("res://scripts/systems/reputation_system.gd")
 
 const NEW_GAME_STARTS_IN_LOCAL_TOWN := true
 
@@ -29,6 +33,7 @@ var player_actor: Node
 var camera: Camera2D
 var game_started := false
 var atmosphere_layer: Node
+var _encounter_accum := 0.0
 
 func _ready() -> void:
 	randomize()
@@ -81,6 +86,29 @@ func _ready() -> void:
 	var lighting_manager := LIGHTING_MANAGER_SCRIPT.new()
 	add_child(lighting_manager)
 	SystemManager.register_system("lighting", lighting_manager)
+
+	var cultivation_sys := CULTIVATION_SCRIPT.new()
+	cultivation_sys.name = "CultivationSystem"
+	add_child(cultivation_sys)
+	SystemManager.register_system("cultivation", cultivation_sys)
+
+	var encounter_sys := RANDOM_ENCOUNTER_SCRIPT.new()
+	encounter_sys.name = "RandomEncounterSystem"
+	add_child(encounter_sys)
+	SystemManager.register_system("encounter", encounter_sys)
+
+	var relation_sys := NPC_RELATION_SCRIPT.new()
+	relation_sys.name = "NpcRelationSystem"
+	add_child(relation_sys)
+	SystemManager.register_system("npc_relation", relation_sys)
+
+	var reputation_sys := REPUTATION_SCRIPT.new()
+	reputation_sys.name = "ReputationSystem"
+	add_child(reputation_sys)
+	SystemManager.register_system("reputation", reputation_sys)
+
+	if not EventBus.encounter_triggered.is_connected(_on_encounter_triggered):
+		EventBus.encounter_triggered.connect(_on_encounter_triggered)
 	# 叙事引擎必须在启动时就存在：它是章节/剧情事件/结局的唯一驱动器，
 	# 之前靠对话面板首次打开时懒加载，导致开局阶段的剧情事件全部错过。
 	var story_node_script: Variant = load("res://scripts/systems/story_system_node.gd")
@@ -139,6 +167,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	GameState.advance_time(delta)
+	_encounter_accum += delta
+	if _encounter_accum >= 5.0 and GameState.can_explore():
+		_encounter_accum = 0.0
+		_tick_random_encounter()
 	player_actor.movement_enabled = GameState.can_explore()
 	_update_camera_limits()
 	var interaction: Node = SystemManager.get_system("interaction")
@@ -161,6 +193,57 @@ func _process(delta: float) -> void:
 		interaction.call("update_explore_prompt", active_map)
 	if interaction.has_method("handle_explore_actions"):
 		interaction.call("handle_explore_actions")
+
+func _tick_random_encounter() -> void:
+	var enc: Node = SystemManager.get_system("encounter")
+	if enc == null or not enc.has_method("tick"):
+		return
+	var region := GameData.get_region(GameState.current_region_id)
+	enc.call("tick", {
+		"region_id": GameState.current_region_id,
+		"region_type": str(region.get("type", "")),
+		"level": int(GameState.player.get("level", 1)),
+		"day": GameState.day,
+		"hour": GameState.hour,
+		"game_minutes": GameState.day * 1440 + int(GameState.hour * 60.0),
+		"weather": GameState.weather,
+		"karma": int(GameState.player.get("daode", 0)),
+		"daode": int(GameState.player.get("daode", 0))
+	})
+
+func _on_encounter_triggered(payload: Dictionary) -> void:
+	if payload.is_empty():
+		return
+	var title := str(payload.get("title", "江湖奇遇"))
+	var desc := str(payload.get("description", ""))
+	EventBus.emit_toast("奇遇·%s：%s" % [title, desc])
+	# 战斗型奇遇暂只提示（无敌人数据，避免空战）；其余类型结算首个抉择效果（MVP）
+	if str(payload.get("event_type", "")) == "combat":
+		return
+	var choices: Array = payload.get("choices", [])
+	if choices.is_empty():
+		return
+	var first: Dictionary = choices[0]
+	var effects: Variant = first.get("effects", {})
+	if typeof(effects) == TYPE_DICTIONARY:
+		_apply_encounter_effects(effects)
+
+func _apply_encounter_effects(effects: Dictionary) -> void:
+	if effects.is_empty():
+		return
+	if effects.has("money_delta"):
+		GameState.player["money"] = int(GameState.player.get("money", 0)) + int(effects["money_delta"])
+	if effects.has("daode_delta"):
+		GameState.player["daode"] = int(GameState.player.get("daode", 0)) + int(effects["daode_delta"])
+	if effects.has("exp"):
+		GameState.reward_player(int(effects["exp"]), 0)
+	var item_id := str(effects.get("item_id", ""))
+	if not item_id.is_empty():
+		GameState.add_item(item_id, int(effects.get("item_qty", 1)))
+	var quest_id := str(effects.get("start_quest", ""))
+	if not quest_id.is_empty():
+		GameState.accept_quest(quest_id)
+	EventBus.player_changed.emit(GameState.player)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):

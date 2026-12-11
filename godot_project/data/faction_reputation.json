@@ -1,0 +1,146 @@
+{
+  "bagua": {
+    "name": "八卦门",
+    "kind": "sect",
+    "tiers": [0, 300, 900, 2000, 4000, 8000],
+    "labels": ["冷漠", "疏远", "友善", "尊敬", "崇敬", "崇拜"],
+    "discounts": [0.0, 0.05, 0.1, 0.15, 0.25, 0.3],
+    "friendly_to": ["taiji"],
+    "hostile_to": ["honglian"]
+  },
+  "flower": {
+    "name": "花间派",
+    "kind": "sect",
+    "tiers": [0, 300, 900, 2000, 4000, 8000],
+    "labels": ["冷漠", "疏远", "友善", "尊敬", "崇敬", "崇拜"],
+    "discounts": [0.0, 0.05, 0.1, 0.15, 0.25, 0.3],
+    "friendly_to": ["xiaoyao"],
+    "hostile_to": ["naja"]
+  },
+  "honglian": {
+    "name": "红莲教",
+    "kind": "sect",
+    "tiers": [0, 300, 900, 2000, 4000, 8000],
+    "labels": ["冷漠", "疏远", "友善", "尊敬", "崇敬", "崇拜"],
+    "discounts": [0.0, 0.05, 0.1, 0.15, 0.25, 0.3],
+    "friendly_to": [],
+    "hostile_to": ["bagua", "court"]
+  },
+  "naja": {
+    "name": "那迦派",
+    "kind": "sect",
+    "tiers": [0, 300, 900, 2000, 4000, 8000],
+    "labels": ["冷漠", "疏远", "友善", "尊敬", "崇敬", "崇拜"],
+    "discounts": [0.0, 0.05, 0.1, 0.15, 0.25, 0.3],
+    "friendly_to": ["honglian"],
+    "hostile_to": ["flower", "taiji"]
+  },
+  "taiji": {
+    "name": "太极门",
+    "kind": "sect",
+    "tiers": [0, 300, 900, 2000, 4000, 8000],
+    "labels": ["冷漠", "疏远", "友善", "尊敬", "崇敬", "崇拜"],
+    "discounts": [0.0, 0.05, 0.1, 0.15, 0.25, 0.3],
+    "friendly_to": ["bagua", "xueshan"],
+    "hostile_to": ["naja"]
+  },
+  "xueshan": {
+    "name": "雪山派",
+    "kind": "sect",
+    "tiers": [0, 300, 900, 2000, 4000, 8000],
+    "labels": ["冷漠", "疏远", "友善", "尊敬", "崇敬", "崇拜"],
+    "discounts": [0.0, 0.05, 0.1, 0.15, 0.25, 0.3],
+    "friendly_to": ["taiji"],
+    "hostile_to": []
+  },
+  "xiaoyao": {
+    "name": "逍遥派",
+    "kind": "sect",
+    "tiers": [0, 300, 900, 2000, 4000, 8000],
+    "labels": ["冷漠", "疏远", "友善", "尊敬", "崇敬", "崇拜"],
+    "discounts": [0.0, 0.05, 0.1, 0.15, 0.25, 0.3],
+    "friendly_to": ["flower"],
+    "hostile_to": []
+  },
+  "tianji": {
+    "name": "天机阁",
+    "kind": "neutral",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["陌生", "面熟", "常客", "信赖", "亲信", "阁中密友"],
+    "discounts": [0.0, 0.03, 0.06, 0.1, 0.15, 0.2],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "tiexue": {
+    "name": "铁血盟",
+    "kind": "neutral",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["陌生", "面熟", "常客", "信赖", "亲信", "盟中故交"],
+    "discounts": [0.0, 0.03, 0.06, 0.1, 0.15, 0.2],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "yaowang": {
+    "name": "药王谷",
+    "kind": "neutral",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["陌生", "面熟", "常客", "信赖", "亲信", "谷中故人"],
+    "discounts": [0.0, 0.03, 0.06, 0.1, 0.15, 0.2],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "longmen": {
+    "name": "龙门客栈",
+    "kind": "neutral",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["陌生", "面熟", "常客", "信赖", "亲信", "座上常客"],
+    "discounts": [0.0, 0.03, 0.06, 0.1, 0.15, 0.2],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "luoyang": {
+    "name": "洛阳",
+    "kind": "city",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["生面孔", "眼熟", "本地人", "乡绅", "贵客", "城中名士"],
+    "discounts": [0.0, 0.02, 0.05, 0.08, 0.12, 0.15],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "changan": {
+    "name": "长安",
+    "kind": "city",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["生面孔", "眼熟", "本地人", "乡绅", "贵客", "城中名士"],
+    "discounts": [0.0, 0.02, 0.05, 0.08, 0.12, 0.15],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "linan": {
+    "name": "临安",
+    "kind": "city",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["生面孔", "眼熟", "本地人", "乡绅", "贵客", "城中名士"],
+    "discounts": [0.0, 0.02, 0.05, 0.08, 0.12, 0.15],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "jiangling": {
+    "name": "江陵",
+    "kind": "city",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["生面孔", "眼熟", "本地人", "乡绅", "贵客", "城中名士"],
+    "discounts": [0.0, 0.02, 0.05, 0.08, 0.12, 0.15],
+    "friendly_to": [],
+    "hostile_to": []
+  },
+  "chengdu": {
+    "name": "成都",
+    "kind": "city",
+    "tiers": [0, 200, 600, 1500, 3000, 6000],
+    "labels": ["生面孔", "眼熟", "本地人", "乡绅", "贵客", "城中名士"],
+    "discounts": [0.0, 0.02, 0.05, 0.08, 0.12, 0.15],
+    "friendly_to": [],
+    "hostile_to": []
+  }
+}
