@@ -11,6 +11,7 @@ var meta_label: Label
 var action_hint_label: Label
 var next_step_label: Label
 var relation_label: Label
+var reputation_label: Label
 var favor_bar: ProgressBar
 var memory_label: Label
 var rumor_label: Label
@@ -263,6 +264,14 @@ func _build() -> void:
 	favor_bar.max_value = 100
 	favor_bar.show_percentage = false
 	side_box.add_child(favor_bar)
+
+	reputation_label = Label.new()
+	reputation_label.custom_minimum_size = Vector2(224, 22)
+	reputation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reputation_label.add_theme_font_size_override("font_size", 13)
+	reputation_label.add_theme_color_override("font_color", Color(0.78, 0.76, 0.67))
+	reputation_label.hide()
+	side_box.add_child(reputation_label)
 
 	var memory_title := Label.new()
 	memory_title.text = "近期记忆"
@@ -703,11 +712,69 @@ func _update_relation_sidebar(npc_name: String, memory: Dictionary) -> void:
 	var start: int = max(0, memories.size() - 3)
 	for index in range(start, memories.size()):
 		memory_lines.append(str(memories[index]))
+	_add_reputation_line()
 	if memory_lines.is_empty():
 		memory_label.text = "尚无特别记忆。"
 	else:
 		memory_label.text = "\n".join(memory_lines)
 	rumor_label.text = _short_rumor_text()
+
+## 声望系统在场且该势力/地区有声望时，补一行「你在某势力：称号（声望 N）」，语气随阶层变化；缺失则隐藏。
+func _add_reputation_line() -> void:
+	if reputation_label == null:
+		return
+	if SystemManager == null:
+		reputation_label.hide()
+		return
+	var rep: Node = SystemManager.get_system("reputation")
+	if rep == null or not rep.has_method("has_faction"):
+		reputation_label.hide()
+		return
+	var faction_id := _dialogue_reputation_faction_id(rep)
+	if faction_id.is_empty() or not bool(rep.call("has_faction", faction_id)):
+		reputation_label.hide()
+		return
+	var value := int(rep.call("get_value", faction_id))
+	var tier := str(rep.call("get_tier", faction_id))
+	var faction_name := str(rep.call("get_faction_name", faction_id))
+	reputation_label.text = "你在%s：%s（声望 %d）%s" % [faction_name, tier, value, _reputation_tone_suffix(value)]
+	reputation_label.add_theme_color_override("font_color", _reputation_tone_color(value))
+	reputation_label.show()
+
+## 对话声望归属：优先 NPC 门派，其次玩家门派，最后当前地区。
+func _dialogue_reputation_faction_id(rep: Node) -> String:
+	var direct := str(npc_data.get("faction", ""))
+	if not direct.is_empty() and direct != "none":
+		if bool(rep.call("has_faction", direct)):
+			return direct
+		var normalized := GameData.normalize_faction_id(direct)
+		if bool(rep.call("has_faction", normalized)):
+			return normalized
+	var player_faction := str(GameState.player.get("faction", "none"))
+	if not player_faction.is_empty() and player_faction != "none" and bool(rep.call("has_faction", player_faction)):
+		return player_faction
+	var region_id := str(GameState.current_region_id)
+	if region_id.is_empty():
+		return ""
+	if bool(rep.call("has_faction", region_id)):
+		return region_id
+	var suffixes := ["_sect", "_valley", "_inn", "_pavilion"]
+	for suffix in suffixes:
+		if region_id.ends_with(suffix):
+			var base := region_id.substr(0, region_id.length() - suffix.length())
+			if bool(rep.call("has_faction", base)):
+				return base
+	return ""
+
+func _reputation_tone_suffix(value: int) -> String:
+	if value <= 0:
+		return "（语气颇为冷淡）"
+	if value < 1500:
+		return "（语气不冷不热）"
+	return "（言语间透着几分热络）"
+
+func _reputation_tone_color(value: int) -> Color:
+	return HOSTILE_COLOR if value <= 0 else (NEUTRAL_COLOR if value < 1500 else FRIEND_COLOR)
 
 func _favor_tone(favor: int) -> String:
 	if favor >= 90:

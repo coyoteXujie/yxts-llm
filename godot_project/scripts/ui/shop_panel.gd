@@ -938,7 +938,8 @@ func _shop_buy_price_factor() -> float:
 	return clampf(factor, SHOP_BUY_PRICE_MIN_FACTOR, 1.0)
 
 func _combined_buy_price_factor(item_id: String) -> float:
-	return clampf(_shop_buy_price_factor() * _region_buy_price_factor(item_id) * _trade_reputation_buy_factor(), MARKET_PRICE_MIN_FACTOR, MARKET_PRICE_MAX_FACTOR)
+	var factor := clampf(_shop_buy_price_factor() * _region_buy_price_factor(item_id) * _trade_reputation_buy_factor(), MARKET_PRICE_MIN_FACTOR, MARKET_PRICE_MAX_FACTOR)
+	return factor * (1.0 - _reputation_buy_discount())
 
 func _region_buy_price_factor(item_id: String) -> float:
 	return _region_price_factor(item_id, "buy_factor")
@@ -970,9 +971,69 @@ func _shop_market_summary() -> String:
 	var label := str(market.get("label", ""))
 	var shop_label := _shop_discount_label()
 	var reputation_label := _trade_reputation_market_label()
+	var faction_label := _reputation_discount_label()
 	if label.is_empty():
-		return "%s%s" % [shop_label, reputation_label]
-	return "%s · 本店%s%s" % [label, shop_label, reputation_label]
+		return "%s%s%s" % [shop_label, reputation_label, faction_label]
+	return "%s · 本店%s%s%s" % [label, shop_label, reputation_label, faction_label]
+
+func _reputation_system() -> Node:
+	if SystemManager == null:
+		return null
+	return SystemManager.get_system("reputation")
+
+## 商店声望归属：优先店铺 faction，其次玩家门派，最后当前/店铺地区。
+func _reputation_faction_id() -> String:
+	var rep := _reputation_system()
+	if rep == null or not rep.has_method("has_faction"):
+		return ""
+	var direct := str(npc_data.get("faction", ""))
+	if not direct.is_empty() and direct != "none":
+		if bool(rep.call("has_faction", direct)):
+			return direct
+		var normalized := GameData.normalize_faction_id(direct)
+		if bool(rep.call("has_faction", normalized)):
+			return normalized
+	var player_faction := str(GameState.player.get("faction", "none"))
+	if not player_faction.is_empty() and player_faction != "none" and bool(rep.call("has_faction", player_faction)):
+		return player_faction
+	var region_key := _region_reputation_key()
+	if not region_key.is_empty() and bool(rep.call("has_faction", region_key)):
+		return region_key
+	return ""
+
+func _region_reputation_key() -> String:
+	var rep := _reputation_system()
+	if rep == null or not rep.has_method("has_faction"):
+		return ""
+	var candidates: Array[String] = [_region_id(), GameState.current_region_id]
+	for raw_region in candidates:
+		var region_id := str(raw_region)
+		if region_id.is_empty():
+			continue
+		if bool(rep.call("has_faction", region_id)):
+			return region_id
+		var suffixes := ["_sect", "_valley", "_inn", "_pavilion"]
+		for suffix in suffixes:
+			if region_id.ends_with(suffix):
+				var base := region_id.substr(0, region_id.length() - suffix.length())
+				if bool(rep.call("has_faction", base)):
+					return base
+	return ""
+
+func _reputation_buy_discount() -> float:
+	var rep := _reputation_system()
+	if rep == null or not rep.has_method("get_discount"):
+		return 0.0
+	var faction_id := _reputation_faction_id()
+	if faction_id.is_empty():
+		return 0.0
+	return clampf(float(rep.call("get_discount", faction_id)), 0.0, 0.8)
+
+func _reputation_discount_label() -> String:
+	var discount := _reputation_buy_discount()
+	if discount <= 0.0:
+		return ""
+	return " · 声望折扣 %d%%" % int(roundf(discount * 100.0))
 
 func _trade_reputation_buy_factor() -> float:
 	var discount := minf(TRADE_REPUTATION_BUY_DISCOUNT_MAX, float(maxi(0, GameState.trade_reputation)) * TRADE_REPUTATION_BUY_DISCOUNT_PER_POINT)
