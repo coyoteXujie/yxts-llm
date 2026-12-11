@@ -382,5 +382,385 @@
       "rumor": "乞丐眼珠一转，说起城西富户近日怪事，末了意味深长地看你一眼。",
       "drive": "乞丐踉跄退开，嘴里嘟囔着什么，眼中闪过一丝冷意。"
     }
+  },
+  {
+    "id": "lost_child",
+    "title": "走失的孩童",
+    "description": "街市人声鼎沸，一个四五岁的孩童站在糖人摊前放声大哭，手里还攥着半块没吃完的桂花糖。问起来，他只说得出爹娘在“有大石狮子的门口”，再问便只是摇头。日头渐偏，街上的人流却没有半分停下的意思。",
+    "rarity": 1,
+    "weight": 10,
+    "one_shot": false,
+    "cooldown_hours": 6,
+    "conditions": {
+      "region_types": ["town", "city"],
+      "min_level": 1,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "牵着他沿街寻访石狮子",
+        "effects": { "daode_delta": 4, "exp": 25 },
+        "outcome_key": "search"
+      },
+      {
+        "text": "买个糖葫芦先哄住他",
+        "effects": { "money_delta": -6, "daode_delta": 2, "exp": 10, "item_id": "item_tang_hulu", "item_qty": 1 },
+        "outcome_key": "candy"
+      },
+      {
+        "text": "带去衙门交给捕快",
+        "effects": { "daode_delta": 2, "exp": 15 },
+        "outcome_key": "yamen"
+      },
+      {
+        "text": "孩子哭得烦人，转身走开",
+        "effects": { "daode_delta": -4 },
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "search": "转过两条巷子，果然见一对石狮子蹲在朱门前，妇人正倚门哭喊，见了孩子一把抱进怀里。",
+      "candy": "孩童捧着糖葫芦止了泪，乖乖拉着你的衣角，一路把你引到了自家门口。",
+      "yamen": "捕快认得那户人家，差人将孩子送回去，回头冲你拱了拱手。",
+      "leave": "哭声被人潮吞没，你走出老远，仍觉得背后有些发凉。"
+    }
+  },
+  {
+    "id": "desert_caravan",
+    "title": "大漠商队",
+    "description": "黄沙尽头，一队骆驼缓缓行来，驼铃被风吹得零落。领队的老商人眯着眼打量你，张口便是一股呛人的风沙味:“小兄弟，这荒漠里独行是大忌。我们缺水少人，你若肯搭把手，到了绿洲分你一份干粮。”他身后的护卫个个按着刀柄，神情戒备。",
+    "rarity": 2,
+    "weight": 7,
+    "one_shot": false,
+    "cooldown_hours": 12,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 8,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": ["晴朗", "多云"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "护送商队走完这段路",
+        "effects": { "money_delta": 60, "daode_delta": 3, "exp": 50, "item_id": "item_flatbread", "item_qty": 2 },
+        "outcome_key": "escort"
+      },
+      {
+        "text": "用银钱换些清水与干粮",
+        "effects": { "money_delta": -25, "exp": 10, "item_id": "item_flatbread", "item_qty": 1 },
+        "outcome_key": "trade"
+      },
+      {
+        "text": "打听西域秘境的消息",
+        "effects": { "exp": 30 },
+        "outcome_key": "ask"
+      },
+      {
+        "text": "趁夜摸走驼队货物",
+        "effects": { "money_delta": 80, "daode_delta": -12 },
+        "outcome_key": "steal"
+      }
+    ],
+    "outcomes": {
+      "escort": "一路无事，临别时老商人塞给你两张胡饼与一袋碎银，说荒漠里最缺的就是肯守信的人。",
+      "trade": "他咧嘴一笑，收了银钱，多给了你半囊水，叮嘱你日头最毒时莫赶路。",
+      "ask": "老商人压低声音，说起沙漠古道尽头有座会移动的古城，言语间却忽然打住了。",
+      "steal": "你摸黑割开一袋货，得手的银两还热着，身后却传来护卫惊醒的呼喝。"
+    }
+  },
+  {
+    "id": "ruined_temple",
+    "title": "残寺夜话",
+    "description": "荒山里藏着一座塌了半边的古寺，残佛斜卧，蛛网垂落。你推门避雨，却见佛前一点油灯还亮着。一个枯瘦的老僧盘坐在蒲团上，听见脚步也不睁眼:“施主来得正好，陪老衲说说话吧。这寺里二十年没来过人了。”",
+    "rarity": 3,
+    "weight": 5,
+    "one_shot": false,
+    "cooldown_hours": 18,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 5,
+      "max_level": 99,
+      "time_of_day": "night",
+      "weather": ["薄雾", "细雨", "多云"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "dialogue",
+    "choices": [
+      {
+        "text": "坐下听他讲古寺旧事",
+        "effects": { "exp": 60, "daode_delta": 2, "item_id": "item_qingxin_dan", "item_qty": 1 },
+        "outcome_key": "listen"
+      },
+      {
+        "text": "分他些干粮与清水",
+        "effects": { "daode_delta": 4, "exp": 30, "item_id": "item_shengji", "item_qty": 1 },
+        "outcome_key": "share"
+      },
+      {
+        "text": "请教静心之法",
+        "effects": { "exp": 45, "item_id": "item_antidote", "item_qty": 1 },
+        "outcome_key": "teach"
+      },
+      {
+        "text": "道声叨扰，径自离寺",
+        "effects": { "exp": 5 },
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "listen": "老僧说这寺原是前朝一位将军舍宅所建，将军晚年散尽家财，只留一句“刀口向外，心口向内”。",
+      "share": "老僧双手接过，却先掰了一半供在残佛前，又摸出一包药粉回赠于你。",
+      "teach": "他教你数息入定的法子，临走赠你一瓶驱毒的旧药，说山里湿气重，留着有用。",
+      "leave": "你掩上门，那盏油灯在雨里晃了晃，始终没有灭。"
+    }
+  },
+  {
+    "id": "venom_marsh",
+    "title": "毒沼迷障",
+    "description": "湿地深处雾气不散，水面浮着一层幽幽的绿光，芦苇间不时有细长的黑影游过。才走出数步，你便觉脚踝一麻——一条青纹毒蛇正盘在泥里，吐着信子。四周的草丛随之簌簌作响，不知还藏着多少毒物。",
+    "rarity": 2,
+    "weight": 6,
+    "one_shot": false,
+    "cooldown_hours": 10,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 10,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": ["细雨", "薄雾", "多云"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "combat",
+    "choices": [
+      {
+        "text": "先服解毒散，再驱散毒物",
+        "effects": { "exp": 70, "item_id": "item_antidote", "item_qty": 1 },
+        "outcome_key": "fight"
+      },
+      {
+        "text": "屏息退走，绕开沼泽",
+        "effects": { "exp": 15, "daode_delta": 0 },
+        "outcome_key": "flee"
+      },
+      {
+        "text": "循蛇迹寻其巢穴",
+        "effects": { "exp": 45, "item_id": "item_scorpion_poison", "item_qty": 1 },
+        "outcome_key": "track"
+      },
+      {
+        "text": "点火烧苇，逼出毒物",
+        "effects": { "daode_delta": -3, "exp": 25, "item_id": "item_shepi", "item_qty": 1 },
+        "outcome_key": "burn"
+      }
+    ],
+    "outcomes": {
+      "fight": "你踏稳下盘连斩数蛇，毒雾散处露出一小片干燥的石地，总算脱了身。",
+      "flee": "你屏住呼吸缓缓后撤，直到脚下踩实硬土，才发觉后背早已湿透。",
+      "track": "蛇巢盘在枯树根下，你挑开腐叶，取出一枚尚有余温的毒囊。",
+      "burn": "火光一起，毒物四散奔逃，你捞得一张完整蛇皮，却烧坏了大片芦苇。",
+      "victory": "毒物尽退，你在沼心拾得几样可入药的残骸。",
+      "defeat": "毒气攻心，你踉跄退出湿地，不得不寻处静地运功逼毒。"
+    }
+  },
+  {
+    "id": "sword_stele",
+    "title": "剑冢遗刻",
+    "description": "断崖之下插着数百柄锈剑，剑柄朝上，像一片沉默的碑林。中央一方青石上刻满凌乱的剑痕，最深的一道旁留着几行小字，被风雨磨得模糊。崖风穿过剑阵，发出低低的呜咽，仿佛有人在其中练剑未歇。",
+    "rarity": 4,
+    "weight": 3,
+    "one_shot": true,
+    "cooldown_hours": 24,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 15,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": ["晴朗", "多云"],
+      "min_karma": 0,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "静坐石前，参悟剑痕",
+        "effects": { "exp": 220, "item_id": "item_sword_spirit", "item_qty": 1 },
+        "outcome_key": "meditate"
+      },
+      {
+        "text": "拔出一柄锈剑细看",
+        "effects": { "exp": 40, "item_id": "item_iron_sword", "item_qty": 1 },
+        "outcome_key": "draw"
+      },
+      {
+        "text": "临摹碑上残字",
+        "effects": { "exp": 90, "daode_delta": 2 },
+        "outcome_key": "copy"
+      },
+      {
+        "text": "心生敬畏，拜了三拜离去",
+        "effects": { "daode_delta": 3, "exp": 20 },
+        "outcome_key": "respect"
+      }
+    ],
+    "outcomes": {
+      "meditate": "三日三夜，你在剑痕间看出进退攻守的脉络，起身时周身剑气森然，掌中似握着一缕残魂。",
+      "draw": "锈剑离土的刹那，剑身竟发出一声清鸣，随即碎成数段，只余一截断锋尚可一用。",
+      "copy": "你将残字一字字描下，发现其中反复出现一个“守”字，笔力尽处却隐含杀机。",
+      "respect": "你俯身三拜，崖风忽止。再抬头时，满谷剑鸣如潮，又渐渐归于寂静。"
+    }
+  },
+  {
+    "id": "sect_trial",
+    "title": "山门试炼",
+    "description": "山门前立着一块青石碑，上刻“入门者，先过此关”。守门弟子抱拳道:“师门规矩，不论来路，能接下我三十招，便算有资格踏入此门。”他脚下不丁不八，气息沉稳，围观的弟子已让出一片空地。",
+    "rarity": 2,
+    "weight": 6,
+    "one_shot": false,
+    "cooldown_hours": 12,
+    "conditions": {
+      "region_types": ["sect"],
+      "min_level": 12,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": [],
+      "min_karma": 0,
+      "max_karma": 9999
+    },
+    "event_type": "combat",
+    "choices": [
+      {
+        "text": "依礼抱拳，全力应战",
+        "effects": { "exp": 90, "daode_delta": 3 },
+        "outcome_key": "fight"
+      },
+      {
+        "text": "只守不攻，试其深浅",
+        "effects": { "exp": 70, "daode_delta": 1 },
+        "outcome_key": "defend"
+      },
+      {
+        "text": "坦言只为求教，无意入门",
+        "effects": { "exp": 30 },
+        "outcome_key": "honest"
+      },
+      {
+        "text": "自认不敌，拱手退下",
+        "effects": { "daode_delta": 1, "exp": 10 },
+        "outcome_key": "retreat"
+      }
+    ],
+    "outcomes": {
+      "fight": "三十招过，你与守门弟子同时收势，他抹了把汗，侧身让开山门。",
+      "defend": "你守得滴水不漏，守门弟子久攻不下，收招笑道:“这份沉稳，比赢我更难得。”",
+      "honest": "他怔了怔，反倒认真与你拆了十几招，末了指给你一条上山的小径。",
+      "retreat": "守门弟子并不讥笑，只道:“知道进退，也是修行。”",
+      "victory": "你技高一筹，守门弟子心悦诚服，取来一枚护腕相赠。",
+      "defeat": "你力竭落败，守门弟子扶你起身，说改日再来便是。"
+    }
+  },
+  {
+    "id": "market_curio",
+    "title": "市集奇货",
+    "description": "集市角落摆着一张旧毡，毡上零散放着几件看不出门道的物件:一枚沁色的玉佩、一只夜光杯、还有半卷发黄的画。摊主是个瞎眼老头，手指在物件上慢慢摩挲:“识货的，自然识货;不识的，给再多钱我也不卖。”",
+    "rarity": 1,
+    "weight": 8,
+    "one_shot": false,
+    "cooldown_hours": 8,
+    "conditions": {
+      "region_types": ["town", "city"],
+      "min_level": 1,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "买下那枚沁色玉佩",
+        "effects": { "money_delta": -60, "exp": 20, "item_id": "item_jade_pendant", "item_qty": 1 },
+        "outcome_key": "jade"
+      },
+      {
+        "text": "细问那只夜光杯的来历",
+        "effects": { "exp": 35 },
+        "outcome_key": "cup"
+      },
+      {
+        "text": "买下半卷旧画",
+        "effects": { "money_delta": -40, "exp": 25, "item_id": "item_antique_painting", "item_qty": 1 },
+        "outcome_key": "painting"
+      },
+      {
+        "text": "只看不买，拱手作别",
+        "effects": { "exp": 5 },
+        "outcome_key": "browse"
+      }
+    ],
+    "outcomes": {
+      "jade": "老头把玉佩推到你手边，忽然低声道:“这玉养人，也认人。戴久了，它替你看路。”",
+      "cup": "他说这杯出自西域，斟酒能映星光，原是商队用来验水质的物件，后来才成了玩器。",
+      "painting": "画卷展开，一角题着前朝年号，老头“看”着虚空，淡淡道:“画里那山，我去过。”",
+      "browse": "你起身要走，老头却在身后慢悠悠道:“有缘的，过些日子还会回来。”"
+    }
+  },
+  {
+    "id": "snow_lost",
+    "title": "雪岭迷途",
+    "description": "风雪骤起，来路转眼被大雪抹平。你在一处背风的岩窝里歇脚，忽见雪地里半埋着一只冻僵的竹篓，篓中草药散落，旁边还有几行被新雪盖住的脚印，一路歪斜，向着更险的山脊去了。",
+    "rarity": 3,
+    "weight": 4,
+    "one_shot": false,
+    "cooldown_hours": 16,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 20,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": ["飞雪"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "循脚印追去救人",
+        "effects": { "daode_delta": 5, "exp": 80, "item_id": "item_herb_xuelian", "item_qty": 1 },
+        "outcome_key": "rescue"
+      },
+      {
+        "text": "拾起散落的草药",
+        "effects": { "exp": 25, "item_id": "item_herb_xuelian", "item_qty": 1 },
+        "outcome_key": "gather"
+      },
+      {
+        "text": "寻岩洞生火避雪",
+        "effects": { "exp": 30, "item_id": "item_honey", "item_qty": 1 },
+        "outcome_key": "shelter"
+      },
+      {
+        "text": "冒雪原路折返",
+        "effects": { "exp": 10 },
+        "outcome_key": "return"
+      }
+    ],
+    "outcomes": {
+      "rescue": "山脊后，一个采药人蜷在雪窝里奄奄一息。你背他下山，他醒后把一株雪莲硬塞进你手里。",
+      "gather": "竹篓里竟还有一株未被冻坏的雪莲，你小心收好，雪却下得更急了。",
+      "shelter": "你在岩洞里烤热了身子，又从石缝间刮下一小罐野蜂巢，勉强撑过了这一夜。",
+      "return": "你凭着记忆一步一步退回去，天亮时终于望见山下村落的炊烟。"
+    }
   }
 ]

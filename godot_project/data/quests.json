@@ -3451,5 +3451,373 @@
         "item_xuanming_bei": 1
       }
     }
+  },
+  {
+    "id": "q_side_su_ledger",
+    "title": "残页归账",
+    "giver": "苏梦瑶",
+    "description": "苏梦瑶在整理旧案时发现，账册副本缺了一页，而缺页处正是当年经手人的落款。她要你找回那页残纸，并清掉守在藏纸处的暗影刺客。",
+    "requires_completed": [
+      "q_main_court_shadow"
+    ],
+    "min_level": 50,
+    "next_hint": "残页上的落款指向铁面判官手里的另一本案卷。",
+    "auto_accept": true,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "苏梦瑶",
+        "count": 1,
+        "label": "向苏梦瑶确认缺页的来历"
+      },
+      {
+        "type": "collect",
+        "target": "item_letter_1",
+        "count": 2,
+        "label": "从旧档房找回两页账册残纸"
+      },
+      {
+        "type": "kill",
+        "target": "暗影刺客",
+        "count": 2,
+        "label": "击退守在藏纸处的暗影刺客"
+      }
+    ],
+    "rewards": {
+      "exp": 12000,
+      "money": 350,
+      "daode": 4,
+      "items": {
+        "item_dan": 2,
+        "item_letter_2": 1
+      }
+    },
+    "time_limit": 48,
+    "failure_condition": "残页被暗影司余党烧毁，旧案最后一处落款再也对不上。",
+    "faction_reputation": {
+      "flower": 25
+    },
+    "next_quest": "q_side_judge_dark_case"
+  },
+  {
+    "id": "q_side_judge_dark_case",
+    "title": "铁面卷宗",
+    "giver": "铁面判官",
+    "description": "铁面判官把一摞复核卷宗推到案前：结案容易，翻案难。他要你去衙门旧库取回衙役封存的证词，并让仍在洛阳活动的暗影死士知道，官府的笔不比刀慢。",
+    "requires_completed": [
+      "q_main_old_case_closure"
+    ],
+    "min_level": 51,
+    "next_hint": "证词补齐，旧案终册终于能合卷。",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "铁面判官",
+        "count": 1,
+        "label": "请铁面判官在复核卷宗上落印"
+      },
+      {
+        "type": "talk",
+        "target": "衙役",
+        "count": 1,
+        "label": "向衙役取回旧库封存的证词"
+      },
+      {
+        "type": "kill",
+        "target": "暗影死士",
+        "count": 2,
+        "label": "扫清盘踞在旧库外的暗影死士"
+      }
+    ],
+    "rewards": {
+      "exp": 16000,
+      "money": 450,
+      "daode": 6,
+      "items": {
+        "item_dan": 2,
+        "item_shengji": 1
+      }
+    },
+    "time_limit": 36,
+    "failure_condition": "旧库证词被连夜调包，铁面判官只能把卷宗压回案底。",
+    "faction_reputation": {
+      "luoyang": 20
+    }
+  },
+  {
+    "id": "q_side_forge_cold_iron",
+    "title": "寒铁重锤",
+    "giver": "铁匠",
+    "description": "铁匠熔不了那批从西域带回的寒铁，非要你亲手凑齐材料再看他开炉。他说好刀不是求来的，是把命和火候一起砸进去的。",
+    "requires_completed": [
+      "q_west_treasure_3"
+    ],
+    "min_level": 49,
+    "next_hint": "寒铁成刃，铁匠说这柄刀只认敢在沙海里回头的人。",
+    "auto_accept": true,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "铁匠",
+        "count": 1,
+        "label": "把西域寒铁交给铁匠验火"
+      },
+      {
+        "type": "collect",
+        "target": "item_cold_iron",
+        "count": 3,
+        "label": "凑齐三块寒铁"
+      },
+      {
+        "type": "collect",
+        "target": "item_meteor_iron",
+        "count": 1,
+        "label": "找一块陨铁作刃心"
+      }
+    ],
+    "rewards": {
+      "exp": 14000,
+      "money": 400,
+      "daode": 3,
+      "items": {
+        "item_steel_blade": 1,
+        "item_iron_bracers": 1
+      }
+    },
+    "time_limit": 72,
+    "failure_condition": "炉火冷透，寒铁被别的匠人低价收走。",
+    "faction_reputation": {
+      "tiexue": 20
+    }
+  },
+  {
+    "id": "q_side_pharmacy_three_herbs",
+    "title": "三味救命药",
+    "giver": "药童",
+    "description": "药童说镇上疫气未散，药王谷的方子缺三味主药。雪莲、火灵草、龙须草各一味，凑齐了他就敢开炉。",
+    "requires_completed": [
+      "q_main_after_shadow"
+    ],
+    "min_level": 48,
+    "next_hint": "药香漫过街口，药童说这份人情药王谷记下了。",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "item_herb_xuelian",
+        "count": 1,
+        "label": "采到雪山雪莲"
+      },
+      {
+        "type": "collect",
+        "target": "item_herb_huoling",
+        "count": 1,
+        "label": "寻到火灵草"
+      },
+      {
+        "type": "collect",
+        "target": "item_herb_longxu",
+        "count": 1,
+        "label": "取回龙须草"
+      },
+      {
+        "type": "talk",
+        "target": "药童",
+        "count": 1,
+        "label": "把三味药交给药童开炉"
+      }
+    ],
+    "rewards": {
+      "exp": 11000,
+      "money": 300,
+      "daode": 5,
+      "items": {
+        "item_daxue_dan": 2,
+        "item_dan": 1
+      }
+    },
+    "faction_reputation": {
+      "yaowang": 25
+    },
+    "next_quest": "q_side_forge_cold_iron"
+  },
+  {
+    "id": "q_side_flower_whispers",
+    "title": "暗香留痕",
+    "giver": "花如玉",
+    "description": "花如玉在残部名单里认出一个旧名：柳如烟曾替花间派送过一封要命的信。她要你找到那封信的底稿，再决定它该不该留在世上。",
+    "requires_completed": [
+      "q_main_remnant_clue"
+    ],
+    "min_level": 52,
+    "next_hint": "底稿焚尽，花如玉说有些名字该从名单上永远消失。",
+    "auto_accept": true,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "花如玉",
+        "count": 1,
+        "label": "向花如玉问清旧信的来龙去脉"
+      },
+      {
+        "type": "talk",
+        "target": "柳如烟",
+        "count": 1,
+        "label": "找到柳如烟，问出信使的旧路"
+      },
+      {
+        "type": "collect",
+        "target": "item_thief_note",
+        "count": 1,
+        "label": "取回藏在旧驿的底稿"
+      }
+    ],
+    "rewards": {
+      "exp": 19000,
+      "money": 500,
+      "daode": 4,
+      "items": {
+        "item_dan": 2,
+        "item_silk_thread": 2
+      }
+    },
+    "time_limit": 24,
+    "failure_condition": "底稿被送走，花间派从此欠着柳如烟一个人情。",
+    "faction_reputation": {
+      "flower": 30
+    }
+  },
+  {
+    "id": "q_side_tianji_star_chart",
+    "title": "星图补缺",
+    "giver": "天机道人",
+    "description": "天机道人说总坛暗道与西域沙路在星图上缺了一角，缺的正是魔教护法手中那块玄冥冰。他不问你信不信命，只问你敢不敢去取。",
+    "requires_completed": [
+      "q_main_remnant_clue"
+    ],
+    "min_level": 52,
+    "next_hint": "星图补全，天机道人说暗影司的最后一子已被看破。",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "天机道人",
+        "count": 1,
+        "label": "请天机道人摊开残破星图"
+      },
+      {
+        "type": "kill",
+        "target": "魔教护法",
+        "count": 1,
+        "label": "击败看守玄冥冰的魔教护法"
+      },
+      {
+        "type": "collect",
+        "target": "item_xuanming_ice",
+        "count": 1,
+        "label": "取回一块玄冥冰补全星图"
+      }
+    ],
+    "rewards": {
+      "exp": 20000,
+      "money": 520,
+      "daode": 5,
+      "items": {
+        "item_dan": 3,
+        "item_bazhen_dan": 2
+      }
+    },
+    "time_limit": 48,
+    "failure_condition": "星图残角被魔教收回，天机道人闭门不再见客。",
+    "faction_reputation": {
+      "tianji": 30
+    }
+  },
+  {
+    "id": "q_side_beggar_network",
+    "title": "市井耳目",
+    "giver": "小蝶",
+    "description": "小蝶说王婆的茶摊最近多了些生面孔，都是打听旧案的人。她请你送几笼热包子过去，顺便听听他们嘴里漏出的风声。",
+    "requires_completed": [
+      "q_main_old_case_closure"
+    ],
+    "min_level": 50,
+    "next_hint": "市井里的耳朵比衙门灵，王婆把最后一条暗线交给了你。",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "小蝶",
+        "count": 1,
+        "label": "接下小蝶托付的热包子"
+      },
+      {
+        "type": "collect",
+        "target": "item_baozi",
+        "count": 3,
+        "label": "备好三笼热包子"
+      },
+      {
+        "type": "talk",
+        "target": "王婆",
+        "count": 1,
+        "label": "到茶摊向王婆打听生面孔的来路"
+      }
+    ],
+    "rewards": {
+      "exp": 11000,
+      "money": 380,
+      "daode": 5,
+      "items": {
+        "item_tang_hulu": 2,
+        "item_bazhen_dan": 1
+      }
+    },
+    "faction_reputation": {
+      "longmen": 20
+    }
+  },
+  {
+    "id": "q_side_sword_saint_echo",
+    "title": "剑鸣旧约",
+    "giver": "万剑",
+    "description": "万剑在旧剑冢听见剑鸣，说那是当年几位剑客留下的约。他要你清掉守在冢外的暗影死士，再请林婉清把旧约抄本带回。",
+    "requires_completed": [
+      "q_main_remnant_hunt"
+    ],
+    "min_level": 53,
+    "next_hint": "剑冢重归安静，万剑说这一剑算你还了江湖。",
+    "auto_accept": true,
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "万剑",
+        "count": 1,
+        "label": "听万剑讲完旧剑冢的约"
+      },
+      {
+        "type": "kill",
+        "target": "暗影死士",
+        "count": 3,
+        "label": "清掉守在剑冢外的暗影死士"
+      },
+      {
+        "type": "talk",
+        "target": "林婉清",
+        "count": 1,
+        "label": "请林婉清抄录旧约"
+      }
+    ],
+    "rewards": {
+      "exp": 24000,
+      "money": 600,
+      "daode": 6,
+      "items": {
+        "item_steel_blade": 1,
+        "item_dan": 3
+      }
+    },
+    "time_limit": 96,
+    "failure_condition": "暗影死士封了剑冢，旧约随断剑一起埋进尘土。",
+    "faction_reputation": {
+      "naja": 25
+    }
   }
 ]

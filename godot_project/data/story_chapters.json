@@ -1416,6 +1416,72 @@
           }
         },
         "priority": 2
+      },
+      {
+        "id": "c5_side_forge_echo",
+        "title": "寒铁余响",
+        "type": "narrative",
+        "trigger": {
+          "kind": "quest_completed",
+          "id": "q_side_forge_cold_iron"
+        },
+        "dialogue": [
+          {
+            "speaker": "铁匠",
+            "text": "你那三块寒铁，我砸了整整一夜。刀成的时候，炉火自己熄了。"
+          },
+          {
+            "speaker": "陈天行",
+            "text": "好刀认主。寒铁从西域来，又跟着你走回西域，这不算巧合。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "你把新刀横在膝上，刃口映出残部账册的一角。有些债，得用铁来还。"
+          }
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_c5_forge_echo"
+          ],
+          "add_world_event": {
+            "title": "寒铁余响",
+            "description": "西域寒铁在铁匠炉中重铸成刀，刀鸣声传遍了洛阳旧巷。"
+          }
+        },
+        "priority": 3
+      },
+      {
+        "id": "c5_side_flower_echo",
+        "title": "暗香留痕",
+        "type": "narrative",
+        "trigger": {
+          "kind": "quest_completed",
+          "id": "q_side_flower_whispers"
+        },
+        "dialogue": [
+          {
+            "speaker": "花如玉",
+            "text": "柳如烟把底稿交出来的时候，手比纸还薄。她说这封信压了她半辈子。"
+          },
+          {
+            "speaker": "苏梦瑶",
+            "text": "名单上的名字，有些是刀，有些只是被人握过刀。"
+          },
+          {
+            "speaker": "旁白",
+            "text": "花间派的暗线在灯下重新排过。你忽然明白，江湖里最难清的从来不是敌人，是旧账。"
+          }
+        ],
+        "outcomes": {
+          "set_flags": [
+            "story_c5_flower_echo"
+          ],
+          "add_world_event": {
+            "title": "暗香留痕",
+            "description": "花间派清出残部名单中最后一封旧信，暗香堂的灯又亮了一夜。"
+          }
+        },
+        "priority": 4
       }
     ],
     "completion_trigger": {
