@@ -1,0 +1,38 @@
+[
+  {
+    "id": "death_aqing_sacrifice",
+    "npc": "阿青",
+    "trigger_flag": "choice_aqing_sacrifice",
+    "death_note": "你为求一线生机默认了牺牲之策，阿青以身为饵，再未归来。豆腐摊从此空着。"
+  },
+  {
+    "id": "death_village_chief_betrayal",
+    "npc": "村长",
+    "trigger_flag": "choice_execute_village_chief",
+    "death_note": "你查实村长勾结盗匪后当众处决了他，镇中太平，却也再无人敢直视你的眼睛。"
+  },
+  {
+    "id": "death_chen_tianxing_duel",
+    "npc": "陈天行",
+    "trigger_flag": "choice_kill_chen_tianxing",
+    "death_note": "你与陈天行生死相搏，最后一剑既分胜负也分阴阳，他至死未放下执念。"
+  },
+  {
+    "id": "death_su_mengyao_fall",
+    "npc": "苏梦瑶",
+    "trigger_flag": "choice_abandon_su_mengyao",
+    "death_note": "你为夺线索将她留给了暗影司追兵，洛阳城再无人见过那位卖艺的姑娘。"
+  },
+  {
+    "id": "death_li_mubai_last_stand",
+    "npc": "李慕白",
+    "trigger_flag": "choice_let_li_mubai_die",
+    "death_note": "你选择冷眼旁观李慕白独战强敌，剑客以最后一口气替众人断了后路。"
+  },
+  {
+    "id": "death_wangpo_poison",
+    "npc": "王婆",
+    "trigger_flag": "choice_poison_wangpo",
+    "death_note": "你默许了下毒灭口的安排，街角那家茶摊从此换了主人，再没人替你留一碗热汤。"
+  }
+]

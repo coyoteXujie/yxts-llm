@@ -1,0 +1,171 @@
+{
+  "阿青": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 12, "location_tag": "market"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "teahouse"},
+    {"from_hour": 13, "to_hour": 20, "location_tag": "market"},
+    {"from_hour": 20, "to_hour": 23, "location_tag": "teahouse"},
+    {"from_hour": 23, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "小童": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 8, "location_tag": "home"},
+    {"from_hour": 8, "to_hour": 11, "location_tag": "academy"},
+    {"from_hour": 11, "to_hour": 13, "location_tag": "home"},
+    {"from_hour": 13, "to_hour": 17, "location_tag": "town_square"},
+    {"from_hour": 17, "to_hour": 18, "location_tag": "home"},
+    {"from_hour": 18, "to_hour": 20, "location_tag": "town_square"},
+    {"from_hour": 20, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "捕快": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 12, "location_tag": "guard_post"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "inn"},
+    {"from_hour": 13, "to_hour": 20, "location_tag": "guard_post"},
+    {"from_hour": 20, "to_hour": 22, "location_tag": "town_square"},
+    {"from_hour": 22, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "村长": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 8, "location_tag": "home"},
+    {"from_hour": 8, "to_hour": 11, "location_tag": "town_square"},
+    {"from_hour": 11, "to_hour": 13, "location_tag": "home"},
+    {"from_hour": 13, "to_hour": 17, "location_tag": "town_square"},
+    {"from_hour": 17, "to_hour": 20, "location_tag": "teahouse"},
+    {"from_hour": 20, "to_hour": 24, "location_tag": "home"}
+  ],
+  "卖花女": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 12, "location_tag": "market"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "teahouse"},
+    {"from_hour": 13, "to_hour": 19, "location_tag": "market"},
+    {"from_hour": 19, "to_hour": 21, "location_tag": "town_square"},
+    {"from_hour": 21, "to_hour": 24, "location_tag": "home"}
+  ],
+  "店小二": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 12, "location_tag": "inn"},
+    {"from_hour": 12, "to_hour": 15, "location_tag": "inn"},
+    {"from_hour": 15, "to_hour": 23, "location_tag": "inn"},
+    {"from_hour": 23, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "铁匠": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 7, "location_tag": "home"},
+    {"from_hour": 7, "to_hour": 12, "location_tag": "blacksmith"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "inn"},
+    {"from_hour": 13, "to_hour": 19, "location_tag": "blacksmith"},
+    {"from_hour": 19, "to_hour": 21, "location_tag": "teahouse"},
+    {"from_hour": 21, "to_hour": 24, "location_tag": "home"}
+  ],
+  "王婆": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 9, "location_tag": "home"},
+    {"from_hour": 9, "to_hour": 12, "location_tag": "market"},
+    {"from_hour": 12, "to_hour": 14, "location_tag": "home"},
+    {"from_hour": 14, "to_hour": 18, "location_tag": "market"},
+    {"from_hour": 18, "to_hour": 20, "location_tag": "home"},
+    {"from_hour": 20, "to_hour": 22, "location_tag": "teahouse"},
+    {"from_hour": 22, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "老夫子": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 8, "location_tag": "academy"},
+    {"from_hour": 8, "to_hour": 12, "location_tag": "academy"},
+    {"from_hour": 12, "to_hour": 14, "location_tag": "home"},
+    {"from_hour": 14, "to_hour": 18, "location_tag": "academy"},
+    {"from_hour": 18, "to_hour": 20, "location_tag": "teahouse"},
+    {"from_hour": 20, "to_hour": 24, "location_tag": "home"}
+  ],
+  "扁鹊": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 12, "location_tag": "clinic"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "home"},
+    {"from_hour": 13, "to_hour": 20, "location_tag": "clinic"},
+    {"from_hour": 20, "to_hour": 22, "location_tag": "home"},
+    {"from_hour": 22, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "苏梦瑶": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 8, "location_tag": "home"},
+    {"from_hour": 8, "to_hour": 12, "location_tag": "market"},
+    {"from_hour": 12, "to_hour": 14, "location_tag": "teahouse"},
+    {"from_hour": 14, "to_hour": 20, "location_tag": "market"},
+    {"from_hour": 20, "to_hour": 23, "location_tag": "garden"},
+    {"from_hour": 23, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "陈天行": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 9, "location_tag": "home"},
+    {"from_hour": 9, "to_hour": 12, "location_tag": "town_square"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "inn"},
+    {"from_hour": 13, "to_hour": 18, "location_tag": "town_square"},
+    {"from_hour": 18, "to_hour": 21, "location_tag": "teahouse"},
+    {"from_hour": 21, "to_hour": 24, "location_tag": "home"}
+  ],
+  "赵无极": [
+    {"from_hour": 0, "to_hour": 5, "location_tag": "sleep"},
+    {"from_hour": 5, "to_hour": 7, "location_tag": "training_ground"},
+    {"from_hour": 7, "to_hour": 12, "location_tag": "training_ground"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "inn"},
+    {"from_hour": 13, "to_hour": 18, "location_tag": "training_ground"},
+    {"from_hour": 18, "to_hour": 21, "location_tag": "teahouse"},
+    {"from_hour": 21, "to_hour": 24, "location_tag": "home"}
+  ],
+  "玄机子": [
+    {"from_hour": 0, "to_hour": 4, "location_tag": "sleep"},
+    {"from_hour": 4, "to_hour": 6, "location_tag": "temple"},
+    {"from_hour": 6, "to_hour": 12, "location_tag": "temple"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "temple"},
+    {"from_hour": 13, "to_hour": 20, "location_tag": "temple"},
+    {"from_hour": 20, "to_hour": 23, "location_tag": "temple"},
+    {"from_hour": 23, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "花如玉": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 8, "location_tag": "garden"},
+    {"from_hour": 8, "to_hour": 12, "location_tag": "market"},
+    {"from_hour": 12, "to_hour": 14, "location_tag": "teahouse"},
+    {"from_hour": 14, "to_hour": 19, "location_tag": "market"},
+    {"from_hour": 19, "to_hour": 22, "location_tag": "garden"},
+    {"from_hour": 22, "to_hour": 24, "location_tag": "home"}
+  ],
+  "李慕白": [
+    {"from_hour": 0, "to_hour": 5, "location_tag": "sleep"},
+    {"from_hour": 5, "to_hour": 7, "location_tag": "training_ground"},
+    {"from_hour": 7, "to_hour": 11, "location_tag": "academy"},
+    {"from_hour": 11, "to_hour": 13, "location_tag": "teahouse"},
+    {"from_hour": 13, "to_hour": 17, "location_tag": "training_ground"},
+    {"from_hour": 17, "to_hour": 20, "location_tag": "town_square"},
+    {"from_hour": 20, "to_hour": 23, "location_tag": "academy"},
+    {"from_hour": 23, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "林婉清": [
+    {"from_hour": 0, "to_hour": 5, "location_tag": "sleep"},
+    {"from_hour": 5, "to_hour": 6, "location_tag": "sect_hall"},
+    {"from_hour": 6, "to_hour": 12, "location_tag": "sect_hall"},
+    {"from_hour": 12, "to_hour": 13, "location_tag": "garden"},
+    {"from_hour": 13, "to_hour": 18, "location_tag": "sect_hall"},
+    {"from_hour": 18, "to_hour": 21, "location_tag": "sect_hall"},
+    {"from_hour": 21, "to_hour": 23, "location_tag": "sect_hall"},
+    {"from_hour": 23, "to_hour": 24, "location_tag": "sleep"}
+  ],
+  "白素贞": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "sleep"},
+    {"from_hour": 6, "to_hour": 9, "location_tag": "clinic"},
+    {"from_hour": 9, "to_hour": 12, "location_tag": "market"},
+    {"from_hour": 12, "to_hour": 14, "location_tag": "teahouse"},
+    {"from_hour": 14, "to_hour": 19, "location_tag": "clinic"},
+    {"from_hour": 19, "to_hour": 21, "location_tag": "river_bank"},
+    {"from_hour": 21, "to_hour": 24, "location_tag": "home"}
+  ],
+  "赵德": [
+    {"from_hour": 0, "to_hour": 6, "location_tag": "guard_post"},
+    {"from_hour": 6, "to_hour": 7, "location_tag": "home"},
+    {"from_hour": 7, "to_hour": 13, "location_tag": "guard_post"},
+    {"from_hour": 13, "to_hour": 14, "location_tag": "inn"},
+    {"from_hour": 14, "to_hour": 20, "location_tag": "guard_post"},
+    {"from_hour": 20, "to_hour": 22, "location_tag": "town_square"},
+    {"from_hour": 22, "to_hour": 24, "location_tag": "guard_post"}
+  ]
+}

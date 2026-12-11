@@ -25,6 +25,7 @@ const NPC_RELATION_SCRIPT := preload("res://scripts/systems/npc_relation_system.
 const REPUTATION_SCRIPT := preload("res://scripts/systems/reputation_system.gd")
 const CURRENCY_SYSTEM_SCRIPT := preload("res://scripts/systems/currency_system.gd")
 const DYNAMIC_MARKET_SCRIPT := preload("res://scripts/systems/dynamic_market_system.gd")
+const NPC_LIFE_SCRIPT := preload("res://scripts/systems/npc_life_system.gd")
 
 const NEW_GAME_STARTS_IN_LOCAL_TOWN := true
 
@@ -118,6 +119,11 @@ func _ready() -> void:
 	market_sys.name = "DynamicMarketSystem"
 	add_child(market_sys)
 	SystemManager.register_system("dynamic_market", market_sys)
+
+	var npc_life_sys := NPC_LIFE_SCRIPT.new()
+	npc_life_sys.name = "NpcLifeSystem"
+	add_child(npc_life_sys)
+	SystemManager.register_system("npc_life", npc_life_sys)
 
 	if not EventBus.encounter_triggered.is_connected(_on_encounter_triggered):
 		EventBus.encounter_triggered.connect(_on_encounter_triggered)

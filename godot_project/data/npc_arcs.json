@@ -1,0 +1,123 @@
+[
+  {
+    "npc": "苏梦瑶",
+    "stages": [
+      {
+        "trigger_flag": "arc_su_mengyao_clue",
+        "personality_shift": {"primary": "lively", "secondary": "gloomy"},
+        "dialogue_set": "su_mengyao_investigating",
+        "note": "发现父母遇害线索，开朗之下多了一份疑心。"
+      },
+      {
+        "trigger_flag": "arc_su_mengyao_truth",
+        "personality_shift": {"primary": "gloomy", "secondary": "cunning"},
+        "dialogue_set": "su_mengyao_truth",
+        "note": "查明叔父与暗影司勾结，开始以心计周旋。"
+      },
+      {
+        "trigger_flag": "arc_su_mengyao_revenge",
+        "personality_shift": {"primary": "gloomy", "secondary": "fierce"},
+        "dialogue_set": "su_mengyao_vengeance",
+        "note": "选择复仇，心性转冷，出手不再留情。"
+      },
+      {
+        "trigger_flag": "arc_su_mengyao_forgive",
+        "personality_shift": {"primary": "righteous", "secondary": "kind"},
+        "dialogue_set": "su_mengyao_forgiveness",
+        "note": "选择宽恕，放下血仇，以侠义立身。"
+      },
+      {
+        "trigger_flag": "arc_su_mengyao_rebuild",
+        "personality_shift": {"primary": "passionate", "secondary": "kind"},
+        "dialogue_set": "su_mengyao_rebuild",
+        "note": "重振苏家，成为洛阳商界与武林皆敬重的人物。"
+      }
+    ]
+  },
+  {
+    "npc": "阿青",
+    "stages": [
+      {
+        "trigger_flag": "arc_aqing_awaken",
+        "personality_shift": {"primary": "lively", "secondary": "righteous"},
+        "dialogue_set": "aqing_awaken",
+        "note": "豆腐摊前初露锋芒，少女心里埋下侠义的种子。"
+      },
+      {
+        "trigger_flag": "arc_aqing_sword",
+        "personality_shift": {"primary": "righteous", "secondary": "fierce"},
+        "dialogue_set": "aqing_sword",
+        "note": "越女剑法初成，遇不平事不再退让。"
+      },
+      {
+        "trigger_flag": "arc_aqing_guard",
+        "personality_shift": {"primary": "righteous", "secondary": "kind"},
+        "dialogue_set": "aqing_guard",
+        "note": "以剑护镇，成为百姓口中的阿青姑娘。"
+      }
+    ]
+  },
+  {
+    "npc": "李慕白",
+    "stages": [
+      {
+        "trigger_flag": "arc_li_mubai_scar",
+        "personality_shift": {"primary": "cold", "secondary": "gloomy"},
+        "dialogue_set": "li_mubai_scar",
+        "note": "旧伤与旧事压身，剑客收起了笑。"
+      },
+      {
+        "trigger_flag": "arc_li_mubai_redemption",
+        "personality_shift": {"primary": "righteous", "secondary": "kind"},
+        "dialogue_set": "li_mubai_redemption",
+        "note": "为护无辜重出江湖，愿以残躯赎旧债。"
+      },
+      {
+        "trigger_flag": "arc_li_mubai_swordheart",
+        "personality_shift": {"primary": "passionate", "secondary": "righteous"},
+        "dialogue_set": "li_mubai_swordheart",
+        "note": "剑心通明，一往无前，找回了少年意气。"
+      }
+    ]
+  },
+  {
+    "npc": "林婉清",
+    "stages": [
+      {
+        "trigger_flag": "arc_lin_wanqing_doubt",
+        "personality_shift": {"primary": "cold", "secondary": "gloomy"},
+        "dialogue_set": "lin_wanqing_doubt",
+        "note": "门派内忧外患，掌门愈发谨慎寡言。"
+      },
+      {
+        "trigger_flag": "arc_lin_wanqing_trust",
+        "personality_shift": {"primary": "righteous", "secondary": "kind"},
+        "dialogue_set": "lin_wanqing_trust",
+        "note": "与少侠并肩渡过危机，重新学会信任他人。"
+      }
+    ]
+  },
+  {
+    "npc": "陈天行",
+    "stages": [
+      {
+        "trigger_flag": "arc_chen_tianxing_loss",
+        "personality_shift": {"primary": "gloomy", "secondary": "fierce"},
+        "dialogue_set": "chen_tianxing_loss",
+        "note": "痛失至亲，沉默寡言，出手狠辣。"
+      },
+      {
+        "trigger_flag": "arc_chen_tianxing_revenge",
+        "personality_shift": {"primary": "fierce", "secondary": "gloomy"},
+        "dialogue_set": "chen_tianxing_revenge",
+        "note": "一心复仇，敌友难辨，杀气难掩。"
+      },
+      {
+        "trigger_flag": "arc_chen_tianxing_peace",
+        "personality_shift": {"primary": "kind", "secondary": "cold"},
+        "dialogue_set": "chen_tianxing_peace",
+        "note": "放下执念，虽仍寡合，却肯为良善出手。"
+      }
+    ]
+  }
+]

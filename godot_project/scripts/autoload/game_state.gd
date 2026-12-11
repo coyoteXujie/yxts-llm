@@ -1327,6 +1327,9 @@ func _run_daily_world_pulse() -> void:
 	var market = SystemManager.get_system("dynamic_market")
 	if market != null and market.has_method("tick_daily"):
 		market.call("tick_daily", day)
+	var npc_life = SystemManager.get_system("npc_life")
+	if npc_life != null and npc_life.has_method("tick_day"):
+		npc_life.call("tick_day", day)
 	var pulse_event: Dictionary = _build_daily_world_pulse_event()
 	if pulse_event.is_empty():
 		return
@@ -2677,7 +2680,8 @@ func build_save_snapshot(position: Vector2, map_context: Dictionary = {}) -> Dic
 		"npc_relation_save_data": _system_state_by_key("npc_relation"),
 		"reputation_save_data": _system_state_by_key("reputation"),
 		"currency_save_data": _system_state_by_key("currency"),
-		"dynamic_market_save_data": _system_state_by_key("dynamic_market")
+		"dynamic_market_save_data": _system_state_by_key("dynamic_market"),
+		"npc_life_save_data": _system_state_by_key("npc_life")
 	}
 
 func save_game(position: Vector2, map_context: Dictionary = {}) -> bool:
@@ -2791,6 +2795,7 @@ func _apply_snapshot(snapshot: Dictionary) -> void:
 	_restore_system_by_key("reputation", snapshot.get("reputation_save_data", {}))
 	_restore_system_by_key("currency", snapshot.get("currency_save_data", {}))
 	_restore_system_by_key("dynamic_market", snapshot.get("dynamic_market_save_data", {}))
+	_restore_system_by_key("npc_life", snapshot.get("npc_life_save_data", {}))
 	var pos: Dictionary = snapshot.get("player_position", {"x": 0, "y": 0})
 	player_position = Vector2(float(pos.get("x", 0)), float(pos.get("y", 0)))
 	current_tile = Vector2i(floori(player_position.x / GameData.TILE_SIZE), floori(player_position.y / GameData.TILE_SIZE))
