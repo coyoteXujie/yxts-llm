@@ -77,11 +77,22 @@ func _ready() -> void:
 func show_npc(data: Dictionary) -> void:
 	npc_data = data
 	talk_index = 0
-	_last_speaker = str(npc_data.get("name", "NPC"))
+	var npc_display_name := str(npc_data.get("name", "NPC"))
+	_last_speaker = npc_display_name
+	# 生死状态：已逝 NPC 只留追思，不再推进好感/任务/交易
+	var life_sys = SystemManager.get_system("npc_life")
+	if life_sys != null and life_sys.has_method("is_npc_dead") and life_sys.is_npc_dead(npc_display_name):
+		_history_lines.clear()
+		_refresh_history_ui()
+		title_label.text = "%s  ·  追思" % npc_display_name
+		_clear_story_choice_buttons()
+		_display_text("斯人已逝，唯余风声。故人旧事，且记在心里吧。", npc_display_name)
+		show()
+		return
 	_history_lines.clear()
 	_refresh_history_ui()
 	var faction := GameData.get_faction_name(str(npc_data.get("faction", "none")))
-	title_label.text = "%s  ·  %s" % [str(npc_data.get("name", "NPC")), faction]
+	title_label.text = "%s  ·  %s" % [npc_display_name, faction]
 	GameState.record_npc_interaction(npc_data, "talk")
 	_update_meta()
 	_set_portrait()
