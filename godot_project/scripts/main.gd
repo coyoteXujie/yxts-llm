@@ -23,6 +23,7 @@ const CULTIVATION_SCRIPT := preload("res://scripts/systems/cultivation_system.gd
 const RANDOM_ENCOUNTER_SCRIPT := preload("res://scripts/systems/random_encounter_system.gd")
 const NPC_RELATION_SCRIPT := preload("res://scripts/systems/npc_relation_system.gd")
 const REPUTATION_SCRIPT := preload("res://scripts/systems/reputation_system.gd")
+const CURRENCY_SYSTEM_SCRIPT := preload("res://scripts/systems/currency_system.gd")
 
 const NEW_GAME_STARTS_IN_LOCAL_TOWN := true
 
@@ -106,6 +107,11 @@ func _ready() -> void:
 	reputation_sys.name = "ReputationSystem"
 	add_child(reputation_sys)
 	SystemManager.register_system("reputation", reputation_sys)
+
+	var currency_sys := CURRENCY_SYSTEM_SCRIPT.new()
+	currency_sys.name = "CurrencySystem"
+	add_child(currency_sys)
+	SystemManager.register_system("currency", currency_sys)
 
 	if not EventBus.encounter_triggered.is_connected(_on_encounter_triggered):
 		EventBus.encounter_triggered.connect(_on_encounter_triggered)
@@ -261,7 +267,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var action_panels := {
 		"inventory": "inventory", "journal": "quest", "cultivation": "cultivation",
-		"world_map": "world_map", "sect": "sect", "achievement": "achievement", "pet": "pet"
+		"world_map": "world_map", "sect": "sect", "achievement": "achievement", "pet": "pet",
+		"bank": "bank"
 	}
 	for action in action_panels:
 		if event.is_action_pressed(action):
@@ -655,7 +662,8 @@ func _setup_ui_layers() -> void:
 		"narrative": preload("res://scripts/ui/opening_narrative_panel.gd").new(),
 		"sect": preload("res://scripts/ui/sect_panel.gd").new(),
 		"achievement": preload("res://scripts/ui/achievement_panel.gd").new(),
-		"pet": preload("res://scripts/ui/pet_panel.gd").new()
+		"pet": preload("res://scripts/ui/pet_panel.gd").new(),
+		"bank": preload("res://scripts/ui/bank_panel.gd").new()
 	}
 	for panel_name in panel_defs:
 		var panel: Node = panel_defs[panel_name] as Node
@@ -753,6 +761,7 @@ func _register_inputs() -> void:
 	_add_key_action("sect", [KEY_U])
 	_add_key_action("achievement", [KEY_Y])
 	_add_key_action("pet", [KEY_P])
+	_add_key_action("bank", [KEY_G])
 
 func _add_key_action(action_name: String, keys: Array[int]) -> void:
 	if not InputMap.has_action(action_name):

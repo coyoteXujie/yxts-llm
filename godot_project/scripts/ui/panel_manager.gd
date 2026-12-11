@@ -106,7 +106,7 @@ func open_panel(panel_name: String, data: Dictionary = {}) -> void:
 ## 功能面板（同类全屏面板，互斥显示）
 const EXCLUSIVE_PANELS := [
 	"inventory", "quest", "shop", "cultivation", "forge",
-	"world_map", "discovery", "sect", "achievement", "pet",
+	"world_map", "discovery", "sect", "achievement", "pet", "bank",
 ]
 
 ## 关闭除 keep_name 之外的所有功能面板
