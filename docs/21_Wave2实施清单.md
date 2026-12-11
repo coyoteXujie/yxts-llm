@@ -117,5 +117,5 @@
 - 城市声望随任务/战斗触发；karma 直接善恶行为入口
 - NPC 日常作息 / 死亡剧情 / 人物弧光（P2）
 - Wave2 经济动态市场（P2）
-- Wave3 导出配置 + 3 人陌生人试玩
+- 导出：presets 就绪但**缺导出模板**（需下载 ~1GB，离线不可得）→ 记录受阻，替代验证=headless+flow 通过；3 人试玩待做
 - 架构债 A9：RefCounted 系统统一接入 SystemManager、GameState 拆解、路径规划迁 travel_planner
