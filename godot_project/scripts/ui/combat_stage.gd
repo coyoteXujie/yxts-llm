@@ -98,8 +98,16 @@ var event_kind := ""
 var event_target := ""
 var event_source := ""
 var event_amount := 0
+var event_crit := false
+var event_counter := false
+var event_resist := false
+var event_element := ""
+var event_hits := 1
 var effect_style := "impact"
 var event_shake_strength := 0.0
+# 连击链：命中敌方累计段数，超时或被打断则清零
+var _combo_count := 0
+var _combo_timer := 0.0
 var _event_queue: Array = []
 var _freeze_started := false
 var pulse := 0.0
@@ -174,6 +182,10 @@ func _process(delta: float) -> void:
 			_spawn_event_float()
 			_float_fired = false
 
+	if _combo_timer > 0.0:
+		_combo_timer = maxf(0.0, _combo_timer - delta)
+		if _combo_timer <= 0.0:
+			_combo_count = 0
 	if intro > 0.0:
 		intro = maxf(0.0, intro - delta * 1.55)
 	if not is_equal_approx(entry_zoom, _entry_zoom_applied):
@@ -354,6 +366,22 @@ func _play_next_event() -> void:
 	event_target = str(latest.get("target", "enemy"))
 	event_source = str(latest.get("source", ""))
 	event_amount = int(latest.get("amount", 0))
+	event_crit = bool(latest.get("crit", false))
+	event_counter = bool(latest.get("counter", false))
+	event_resist = bool(latest.get("resist", false))
+	event_element = str(latest.get("element", ""))
+	event_hits = maxi(1, int(latest.get("hits", 1)))
+	# 连击链判定
+	if event_kind == "damage":
+		if event_target == "enemy":
+			_combo_count += event_hits
+			_combo_timer = 1.4
+		else:
+			_combo_count = 0
+			_combo_timer = 0.0
+	elif event_kind == "miss":
+		_combo_count = 0
+		_combo_timer = 0.0
 	effect_style = _effect_style(event_kind, event_source)
 	event_shake_strength = _event_shake_strength(event_kind, effect_style, event_amount)
 	event_timer = COMBAT_EVENT_DURATION
@@ -402,8 +430,18 @@ func _spawn_event_float() -> void:
 			text = "眩晕"
 			font_size = 24
 		_:
-			text = "-%d" % maxi(0, event_amount)
+			var suffix := ""
+			if event_counter:
+				suffix += " 克制"
+			elif event_resist:
+				suffix += " 受制"
+			if event_crit:
+				suffix += " 会心"
+				color = Color(1.0, 0.62, 0.30)
+			text = "-%d%s" % [maxi(0, event_amount), suffix]
 			font_size = 36 if event_amount >= HEAVY_DAMAGE_THRESHOLD else 30
+			if event_crit:
+				font_size += 4
 			if event_amount >= HEAVY_DAMAGE_THRESHOLD:
 				life += 0.25
 	if text.is_empty():
@@ -495,6 +533,7 @@ func _draw() -> void:
 	_draw_painted_floor(rect)
 	_draw_stage_mid_props(rect)
 	_draw_combatants(rect)
+	_draw_combo_counter()
 	_draw_impact_dust(rect)
 	_draw_foreground(rect)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1241,6 +1280,27 @@ func _draw_bar(pos: Vector2, width: float, value: int, max_value: int, color: Co
 	draw_rect(Rect2(pos, Vector2(width, 8.0)), Color(0.92, 0.72, 0.38, 0.42), false, 1.0)
 	draw_string(ThemeDB.fallback_font, pos + Vector2(0, -5), label.left(6), HORIZONTAL_ALIGNMENT_CENTER, width, 13, Color(0.93, 0.86, 0.72, 0.92))
 
+func _draw_combo_counter() -> void:
+	# 连击链：仅在 2 段以上显示，靠近敌方头顶，超时淡出
+	if _combo_count < 2:
+		return
+	var anchor := _event_anchor("enemy") + Vector2(0.0, -128.0)
+	var alpha := clampf(_combo_timer / 0.7, 0.0, 1.0)
+	if alpha <= 0.02:
+		return
+	var pop := 1.0 + 0.12 * sin(pulse * 9.0)
+	var text := "%d 连击" % _combo_count
+	var font_size := int(23.0 * pop) if _combo_count < 5 else int(28.0 * pop)
+	# 旋转斜置，像刀风刻在空中的战意
+	var width := 180.0
+	var draw_pos := anchor + Vector2(-width * 0.5, 0.0)
+	draw_string(ThemeDB.fallback_font, draw_pos + Vector2(1.5, 1.5), text,
+		HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(0.02, 0.012, 0.006, 0.72 * alpha))
+	draw_string(ThemeDB.fallback_font, draw_pos, text,
+		HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(1.0, 0.66, 0.28, 0.92 * alpha))
+	draw_string(ThemeDB.fallback_font, draw_pos + Vector2(0.0, -1.0), text,
+		HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(1.0, 0.94, 0.72, 0.45 * alpha))
+
 func _draw_action_effects(rect: Rect2, player_foot: Vector2, enemy_foot: Vector2) -> void:
 	if event_timer <= 0.0:
 		return
@@ -1259,6 +1319,8 @@ func _draw_action_effects(rect: Rect2, player_foot: Vector2, enemy_foot: Vector2
 		_draw_focus_ring(start, color, alpha, effect_style)
 		return
 	_draw_attack_ground_streak(start, finish, color, alpha)
+	# 出招前摇：先透出一道蓄势残影，再落下实体招式，攻击更有预告感
+	_draw_attack_telegraph(start, finish, color, alpha)
 	match effect_style:
 		"blade":
 			_draw_blade_slash(start, finish, color, alpha)

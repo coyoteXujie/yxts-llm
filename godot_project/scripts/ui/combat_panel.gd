@@ -15,12 +15,13 @@ const COMBAT_TOP_HUD_HEIGHT := 124.0
 const COMBAT_BOTTOM_HUD_HEIGHT := 156.0
 const COMBAT_ACTION_COLUMNS := 4
 const COMBAT_ACTION_BUTTON_SIZE := Vector2(132, 44)
-const STATUS_ORDER := ["bleed", "poison", "burn", "stun", "slow", "weaken", "vulnerable", "guard"]
+const STATUS_ORDER := ["bleed", "poison", "burn", "stun", "frozen", "slow", "weaken", "vulnerable", "guard"]
 const STATUS_CHIP_META := {
 	"bleed": {"label": "流血", "short": "血", "color": Color(0.92, 0.18, 0.20)},
 	"poison": {"label": "中毒", "short": "毒", "color": Color(0.40, 0.78, 0.26)},
 	"burn": {"label": "灼烧", "short": "炎", "color": Color(1.00, 0.43, 0.18)},
 	"stun": {"label": "眩晕", "short": "晕", "color": Color(0.56, 0.72, 1.00)},
+	"frozen": {"label": "冰封", "short": "冰", "color": Color(0.18, 0.58, 0.92)},
 	"slow": {"label": "迟缓", "short": "缓", "color": Color(0.35, 0.80, 0.88)},
 	"weaken": {"label": "虚弱", "short": "弱", "color": Color(0.73, 0.48, 0.88)},
 	"vulnerable": {"label": "破绽", "short": "破", "color": Color(1.00, 0.76, 0.30)},
@@ -619,7 +620,7 @@ func _on_combat_changed(snapshot: Dictionary) -> void:
 	if _log_view != null:
 		_log_view.call("set_lines", lines)
 	if _intent_label != null:
-		_intent_label.text = _enemy_intent_text(enemy)
+		_intent_label.text = _enemy_intent_text(enemy, snapshot)
 	if _pace_label != null:
 		_pace_label.text = _pace_text(snapshot)
 	if stage != null:
@@ -932,11 +933,15 @@ func _numeral(value: int) -> String:
 	var ones := value % 10
 	return digits[tens] + "十" + (digits[ones] if ones != 0 else "")
 
-func _enemy_intent_text(enemy: Dictionary) -> String:
+func _enemy_intent_text(enemy: Dictionary, snapshot: Dictionary = {}) -> String:
 	var style := str(enemy.get("combat_style", ""))
 	var hp := int(enemy.get("hp", 1))
 	var max_hp := maxi(1, int(enemy.get("max_hp", 1)))
 	var mp := int(enemy.get("mp", 0))
+	# 优先使用战斗系统给出的实际行动预告（更贴近真实出招）
+	var planned := str(snapshot.get("enemy_intent", ""))
+	if not planned.is_empty():
+		return planned
 	if hp * 100 / max_hp <= 28 and mp >= 12:
 		return "气息紊乱，欲吞药回气 —— 趁虚而入。"
 	match style:
@@ -1021,9 +1026,20 @@ func _learned_attack_skills() -> Array[String]:
 func _add_action_button(label: String, action_id: String, icon_skill_id: String) -> void:
 	var button := Button.new()
 	var cooldown := _cooldown_for_action(action_id)
+	var mp_cost := 0
+	if combat_system != null and combat_system.has_method("skill_mp_cost"):
+		mp_cost = combat_system.skill_mp_cost(action_id)
+	var can_cast := true
+	if combat_system != null and combat_system.has_method("can_cast_skill"):
+		can_cast = combat_system.can_cast_skill(action_id)
 	if cooldown > 0:
 		button.text = "%s CD%d" % [label, cooldown]
 		button.disabled = true
+	elif mp_cost > 0 and not can_cast:
+		button.text = "%s 内%d" % [label, mp_cost]
+		button.disabled = true
+	elif mp_cost > 0:
+		button.text = "%s 内%d" % [label, mp_cost]
 	else:
 		button.text = label
 	button.custom_minimum_size = COMBAT_ACTION_BUTTON_SIZE
@@ -1138,6 +1154,8 @@ func _status_tooltip(label: String, status_id: String, turns: int, power: int) -
 		return "%s：剩余 %d 回合，出招伤害降低" % [label, turns]
 	if status_id == "slow":
 		return "%s：剩余 %d 回合，命中和脱身受影响" % [label, turns]
+	if status_id == "frozen":
+		return "%s：剩余 %d 回合，跳过行动" % [label, turns]
 	return "%s：剩余 %d 回合" % [label, turns]
 
 func _status_chip_style(color: Color, muted: bool = false) -> StyleBoxFlat:

@@ -14,12 +14,86 @@ const STATUS_LABELS := {
 	"slow": "迟缓",
 	"weaken": "虚弱",
 	"vulnerable": "破绽",
-	"guard": "守势"
+	"guard": "守势",
+	"frozen": "冰封"
 }
 const WEAPON_DURABILITY_LOSS_PER_ATTACK := 1
 const ARMOR_DURABILITY_LOSS_PER_HIT := 1
 const ARMOR_HEAVY_HIT_DAMAGE := 18
 const ARMOR_HEAVY_HIT_EXTRA_LOSS := 1
+
+# ── 武学属性 / 克制关系（2026-12-10 深化）────────────────
+# 招式属性：剑气 / 刀法 / 拳掌 / 毒 / 火 / 冰 / 暗影 / 常（无属性）
+const ELEMENT_LABELS := {
+	"sword": "剑气",
+	"blade": "刀法",
+	"palm": "拳掌",
+	"poison": "毒",
+	"fire": "火",
+	"ice": "冰",
+	"shadow": "暗影",
+	"neutral": "常"
+}
+# 克制闭环：剑气→拳掌→刀法→剑气；火→冰→毒→拳掌；暗影→剑气
+const ELEMENT_COUNTERS := {
+	"sword": "palm",
+	"palm": "blade",
+	"blade": "sword",
+	"fire": "ice",
+	"ice": "poison",
+	"poison": "palm",
+	"shadow": "sword"
+}
+const COUNTER_MULT := 1.22
+const RESIST_MULT := 0.85
+# 破绽下的重击额外倍率（普通命中为 1.25，重击撕裂破绽更强）
+const VULNERABLE_HEAVY_MULT := 1.40
+const VULNERABLE_BASE_MULT := 1.25
+# 每招属性：改由招式 id 决定，便于克制计算，不改动既有数值字段
+const SKILL_ELEMENTS := {
+	"kf_basic_bare": "palm",
+	"kf_basic_sword": "sword",
+	"kf_basic_blade": "blade",
+	"kf_basic_club": "blade",
+	"kf_bagua_blade": "blade",
+	"kf_bagua_palm": "palm",
+	"kf_bazhen": "palm",
+	"kf_huafei": "palm",
+	"kf_huatuan": "palm",
+	"kf_liu": "palm",
+	"kf_taiji_sword": "sword",
+	"kf_taiji_fist": "palm",
+	"kf_xuanxu": "blade",
+	"kf_xueshang": "ice",
+	"kf_xueshan_sword": "ice",
+	"kf_xueying": "blade",
+	"kf_pifeng": "blade",
+	"kf_taizu": "palm",
+	"kf_tongji": "palm",
+	"kf_renshu": "poison",
+	"kf_wufa": "palm",
+	"kf_yidao": "blade",
+	"kf_liuyang": "fire",
+	"kf_tianjian": "sword",
+	"kf_qingyun": "sword",
+	"kf_xuanming": "poison",
+	"kf_baihua": "poison",
+	"kf_jingang": "palm",
+	"kf_tianji": "palm"
+}
+# 兵器 id 关键字 → 防御方属性（用于敌方来招克制判定）
+const WEAPON_ELEMENT_KEYWORDS := {
+	"sword": "sword",
+	"jian": "sword",
+	"blade": "blade",
+	"dao": "blade",
+	"club": "blade",
+	"staff": "blade",
+	"fist": "palm",
+	"glove": "palm",
+	"dagger": "shadow",
+	"spear": "blade"
+}
 
 const SKILL_PROFILES := {
 	"kf_basic_bare": {"mp": 4, "bonus": 6, "variance": 7, "accuracy": 0.90, "crit": 0.05, "status": "vulnerable", "status_chance": 0.16, "status_turns": 1},
@@ -52,6 +126,58 @@ const SKILL_PROFILES := {
 	"kf_jingang": {"mp": 16, "bonus": 26, "variance": 10, "accuracy": 0.84, "crit": 0.12, "cooldown": 2, "status": "stun", "status_chance": 0.18, "status_turns": 1, "self_status": "guard", "self_status_turns": 1},
 	"kf_tianji": {"mp": 14, "bonus": 20, "variance": 8, "accuracy": 0.91, "crit": 0.20, "cooldown": 1, "status": "weaken", "status_chance": 0.30, "status_turns": 2}
 }
+
+func _skill_element(skill_id: String) -> String:
+	if skill_id == "normal":
+		return "neutral"
+	return str(SKILL_ELEMENTS.get(skill_id, "neutral"))
+
+func _element_mult(attacker_element: String, target_style: String) -> float:
+	if attacker_element == "neutral":
+		return 1.0
+	var counter: String = str(ELEMENT_COUNTERS.get(attacker_element, ""))
+	if counter.is_empty():
+		return 1.0
+	if counter == target_style:
+		return COUNTER_MULT
+	if _is_reverse_counter(attacker_element, target_style):
+		return RESIST_MULT
+	return 1.0
+
+func _is_reverse_counter(attacker_element: String, target_style: String) -> bool:
+	for key in ELEMENT_COUNTERS.keys():
+		if ELEMENT_COUNTERS[key] == attacker_element and key == target_style:
+			return true
+	return false
+
+func _infer_target_element(target_name: String) -> String:
+	var target_lower := target_name.to_lower()
+	for keyword in WEAPON_ELEMENT_KEYWORDS.keys():
+		if target_lower.contains(keyword):
+			return WEAPON_ELEMENT_KEYWORDS[keyword]
+	return "neutral"
+
+func _status_interact_damage(base_damage: int, skill_id: String, profile: Dictionary, attacker_side: String) -> int:
+	var dmg := base_damage
+	var target_statuses := enemy_statuses if attacker_side == "player" else player_statuses
+	var attacker_statuses := player_statuses if attacker_side == "player" else enemy_statuses
+	if target_statuses.has("vulnerable"):
+		var profile_crit := float(profile.get("crit", 0.0))
+		if profile_crit >= 0.10 or profile.get("status", "") == "stun":
+			dmg = ceili(float(dmg) * VULNERABLE_HEAVY_MULT)
+			_append_log("破绽被重击撕裂，伤害大增！" if attacker_side == "player" else "你的破绽被重创！")
+		else:
+			dmg = ceili(float(dmg) * VULNERABLE_BASE_MULT)
+		target_statuses.erase("vulnerable")
+	if target_statuses.has("guard"):
+		dmg = ceili(float(dmg) * 0.55)
+		target_statuses.erase("guard")
+	if attacker_statuses.has("weaken"):
+		dmg = ceili(float(dmg) * 0.75)
+		_decrement_status(attacker_statuses, "weaken")
+	if attacker_statuses.has("slow") and int(profile.get("hits", 1)) > 1:
+		dmg = ceili(float(dmg) * 0.80)
+	return max(1, dmg)
 
 var enemy: Dictionary = {}
 var log_lines: Array[String] = []
@@ -137,21 +263,32 @@ func player_attack(skill_id: String = "normal") -> void:
 	var total_damage := 0
 	var crit_count := 0
 	for _hit_index in range(hits):
-		var damage := _player_hit_damage(profile, level)
+		var damage := _player_hit_damage(profile, level, normalized_skill_id)
 		if randf() < _player_crit_chance(profile, level):
 			damage = int(ceil(float(damage) * 1.55))
 			crit_count += 1
+			_append_log("会心一击！")
 		total_damage += damage
 	enemy["hp"] = max(0, int(enemy.get("hp", 0)) - total_damage)
 	var level_text := " Lv.%d" % level if level > 0 else ""
 	var crit_text := "，会心 %d 次" % crit_count if crit_count > 0 else ""
 	var hit_text := "，连击 %d 段" % hits if hits > 1 else ""
-	_append_log("你使出%s%s%s，造成 %d 点伤害%s。" % [skill_name, level_text, hit_text, total_damage, crit_text])
-	_record_event("enemy", "damage", total_damage, "-%d" % total_damage, skill_name)
+	var element := _skill_element(normalized_skill_id)
+	var target_element := _enemy_element_from_style(str(enemy.get("combat_style", _infer_enemy_style())))
+	var rel_mult := _element_mult(element, target_element)
+	var elem_text := "，%s克%s" % [ELEMENT_LABELS.get(element, element), ELEMENT_LABELS.get(target_element, target_element)] if rel_mult > 1.0 else ("，%s被%s所制" % [ELEMENT_LABELS.get(element, element), ELEMENT_LABELS.get(target_element, target_element)] if rel_mult < 1.0 else "")
+	_append_log("你使出%s%s%s，造成 %d 点伤害%s%s。" % [skill_name, level_text, hit_text, total_damage, crit_text, elem_text])
+	_record_event("enemy", "damage", total_damage, "-%d" % total_damage, skill_name, {
+		"crit": crit_count > 0,
+		"hits": hits,
+		"element": ELEMENT_LABELS.get(element, element),
+		"counter": rel_mult > 1.0,
+		"resist": rel_mult < 1.0
+	})
 	AudioManager.play_sfx("combat_hit")
 	if crit_count > 0:
 		AudioManager.play_sfx("skill_unlock")
-	_apply_profile_status(profile, level, enemy_statuses, str(enemy.get("name", "敌人")))
+	_apply_profile_status(profile, level, enemy_statuses, str(enemy.get("name", "敌人")), element)
 	_apply_profile_self_status(profile)
 	_set_cooldown(normalized_skill_id, int(profile.get("cooldown", 0)))
 
@@ -187,8 +324,28 @@ func snapshot() -> Dictionary:
 		"player_status_text": _status_text(player_statuses),
 		"enemy_status_text": _status_text(enemy_statuses),
 		"cooldowns": player_cooldowns.duplicate(),
-		"equipment_wear": equipment_wear.duplicate(true)
+		"equipment_wear": equipment_wear.duplicate(true),
+		"enemy_intent": str(enemy_flags.get("intent", "")),
+		"enemy_style": _infer_enemy_style()
 	}
+
+## 面板用：查询招式内力消耗（与结算逻辑一致）
+func skill_mp_cost(skill_id: String) -> int:
+	if skill_id == "normal" or skill_id == "force":
+		return 0
+	var level := int(GameState.learned_skills.get(skill_id, 0))
+	var profile := _skill_profile(_normalize_skill_id(skill_id), level)
+	return int(profile.get("mp", 0))
+
+## 面板用：判断该招式当前是否可出（冷却与内力）
+func can_cast_skill(skill_id: String) -> bool:
+	var normalized := _normalize_skill_id(skill_id)
+	if int(player_cooldowns.get(normalized, 0)) > 0:
+		return false
+	var cost := skill_mp_cost(normalized)
+	if cost <= 0:
+		return true
+	return int(GameState.player.get("mp", 0)) >= cost
 
 func _player_focus() -> void:
 	if int(player_cooldowns.get("force", 0)) > 0:
@@ -223,6 +380,7 @@ func _enemy_turn() -> void:
 	if not active:
 		return
 	var action := _choose_enemy_action()
+	enemy_flags["intent"] = str(action.get("intent", ""))
 	match str(action.get("kind", "attack")):
 		"heal":
 			_enemy_heal(action)
@@ -245,21 +403,77 @@ func _choose_enemy_action() -> Dictionary:
 		style = _infer_enemy_style()
 	var level := int(enemy.get("level", 1))
 	var hp_ratio := float(enemy.get("hp", 1)) / float(max(1, int(enemy.get("max_hp", 1))))
-	if hp_ratio <= 0.28 and int(enemy.get("mp", 0)) >= 12 and not bool(enemy_flags.get("healed", false)):
-		return {"kind": "heal", "name": "吞药回气", "mp": 12, "amount": 24 + level * 4}
-	if style == "boss" and turn_count % 4 == 0:
-		return {"kind": "guard", "name": "凝神蓄势"}
-	if style == "assassin":
-		return {"kind": "attack", "name": "暗影连刺", "bonus": 5 + level, "hits": 2, "accuracy": 0.90, "status": "poison", "status_chance": 0.28, "status_power": 6 + int(level * 0.25), "status_turns": 3}
-	if style == "beast":
-		return {"kind": "attack", "name": "猛扑撕咬", "bonus": 4 + int(level * 0.7), "accuracy": 0.84, "status": "bleed", "status_chance": 0.24, "status_power": 5 + int(level * 0.2), "status_turns": 3}
-	if style == "brute" or style == "bandit_boss":
-		if turn_count % 3 == 0:
-			return {"kind": "attack", "name": "重劈", "bonus": 8 + level, "accuracy": 0.78, "crit": 0.16, "status": "stun", "status_chance": 0.14, "status_turns": 1}
-		return {"kind": "attack", "name": "蛮横挥击", "bonus": 4 + int(level * 0.5), "accuracy": 0.84}
-	if style == "boss":
-		return {"kind": "attack", "name": "连环杀招", "bonus": 8 + level, "hits": 2 if turn_count % 3 == 0 else 1, "accuracy": 0.86, "crit": 0.14, "status": "burn", "status_chance": 0.22, "status_power": 7 + int(level * 0.2), "status_turns": 3}
-	return {"kind": "attack", "name": "反击", "bonus": 2 + int(level * 0.35), "accuracy": 0.86}
+	var player_guard := player_statuses.has("guard")
+	var player_poisoned := player_statuses.has("poison")
+	var player_vulnerable := player_statuses.has("vulnerable")
+	# 危机保命：低血且尚有内力，先回气（Boss 进入二阶段后不再怯战）
+	if hp_ratio <= 0.25 and int(enemy.get("mp", 0)) >= 12 and not bool(enemy_flags.get("healed", false)) and not bool(enemy_flags.get("phase_two", false)):
+		return {"kind": "heal", "name": "吞药回气", "mp": 12, "amount": 24 + level * 4, "intent": "气息紊乱，正要吞药回气 —— 趁虚而入。"}
+	# 低血绝望杀招：每种风格各有一手，破釜沉舟
+	if hp_ratio <= 0.30 and not bool(enemy_flags.get("desperate", false)) and turn_count >= 2:
+		enemy_flags["desperate"] = true
+		var desperate := _desperate_action(style, level, player_guard)
+		if not desperate.is_empty():
+			return desperate
+	match style:
+		"assassin":
+			return _assassin_action(level, player_poisoned, player_guard)
+		"beast":
+			return _beast_action(level, hp_ratio)
+		"brute", "bandit_boss":
+			return _brute_action(level, player_guard)
+		"boss":
+			return _boss_action(level, player_guard, player_vulnerable)
+		_:
+			return _brawler_action(level, player_guard)
+
+func _assassin_action(level: int, player_poisoned: bool, player_guard: bool) -> Dictionary:
+	if player_guard:
+		return {"kind": "attack", "name": "破守锥心", "bonus": 5 + level, "accuracy": 0.88, "crit": 0.18, "armor_pierce": 0.35, "element": "shadow", "status": "bleed", "status_chance": 0.30, "status_power": 6 + int(level * 0.2), "status_turns": 3, "intent": "看破你的守势，暗劲直取破绽 —— 不可硬接。"}
+	if not player_poisoned and turn_count % 2 == 0:
+		return {"kind": "attack", "name": "淬毒暗刺", "bonus": 4 + level, "hits": 2, "accuracy": 0.92, "crit": 0.14, "element": "poison", "status": "poison", "status_chance": 0.55, "status_power": 6 + int(level * 0.25), "status_turns": 3, "intent": "刃上淬毒，双刺将至 —— 屏息防毒。"}
+	return {"kind": "attack", "name": "暗影连刺", "bonus": 5 + level, "hits": 2, "accuracy": 0.90, "element": "shadow", "status": "poison", "status_chance": 0.28, "status_power": 6 + int(level * 0.25), "status_turns": 3, "intent": "身法飘忽，暗影连刺将至 —— 守势为上。"}
+
+func _beast_action(level: int, hp_ratio: float) -> Dictionary:
+	if hp_ratio <= 0.5:
+		return {"kind": "attack", "name": "狂暴撕咬", "bonus": 6 + int(level * 0.8), "hits": 2, "accuracy": 0.82, "crit": 0.16, "element": "poison", "status": "bleed", "status_chance": 0.34, "status_power": 6 + int(level * 0.25), "status_turns": 3, "intent": "兽性彻底躁动，接连撕咬 —— 侧身卸力。"}
+	return {"kind": "attack", "name": "猛扑撕咬", "bonus": 4 + int(level * 0.7), "accuracy": 0.84, "element": "poison", "status": "bleed", "status_chance": 0.24, "status_power": 5 + int(level * 0.2), "status_turns": 3, "intent": "兽性躁动，或将猛扑撕咬 —— 侧身闪避。"}
+
+func _brute_action(level: int, player_guard: bool) -> Dictionary:
+	if player_guard:
+		return {"kind": "attack", "name": "裂甲重劈", "bonus": 8 + level, "accuracy": 0.80, "crit": 0.18, "armor_pierce": 0.30, "element": "blade", "status": "stun", "status_chance": 0.20, "status_turns": 1, "intent": "蛮力破防，重劈直落 —— 下盘稳住。"}
+	if turn_count % 3 == 0:
+		return {"kind": "attack", "name": "重劈", "bonus": 8 + level, "accuracy": 0.78, "crit": 0.16, "element": "blade", "status": "stun", "status_chance": 0.14, "status_turns": 1, "intent": "蛮力蓄势，重劈随时落下 —— 稳住下盘。"}
+	return {"kind": "attack", "name": "蛮横挥击", "bonus": 4 + int(level * 0.5), "accuracy": 0.84, "element": "blade", "intent": "横行霸道，正抡兵器横扫 —— 伺机反击。"}
+
+func _boss_action(level: int, player_guard: bool, player_vulnerable: bool) -> Dictionary:
+	if turn_count % 4 == 0:
+		return {"kind": "guard", "name": "凝神蓄势", "intent": "气机内敛，凝神蓄势 —— 下一招必是雷霆。"}
+	if player_guard:
+		return {"kind": "attack", "name": "破罡掌", "bonus": 10 + level, "accuracy": 0.86, "crit": 0.16, "armor_pierce": 0.32, "element": "fire", "status": "burn", "status_chance": 0.30, "status_power": 8 + int(level * 0.2), "status_turns": 3, "intent": "掌风透罡，专破守势 —— 弃守抢攻。"}
+	if player_vulnerable:
+		return {"kind": "attack", "name": "追命连杀", "bonus": 12 + level, "hits": 2, "accuracy": 0.90, "crit": 0.20, "element": "fire", "status": "burn", "status_chance": 0.28, "status_power": 9 + int(level * 0.2), "status_turns": 3, "intent": "逮住破绽，追命连杀接踵而至 —— 先稳住。"}
+	return {"kind": "attack", "name": "连环杀招", "bonus": 8 + level, "hits": 2 if turn_count % 3 == 0 else 1, "accuracy": 0.86, "crit": 0.14, "element": "fire", "status": "burn", "status_chance": 0.22, "status_power": 7 + int(level * 0.2), "status_turns": 3, "intent": "气机深沉，连环杀招未出 —— 留一手内力。"}
+
+func _brawler_action(level: int, player_guard: bool) -> Dictionary:
+	if player_guard and turn_count % 2 == 0:
+		return {"kind": "attack", "name": "拨云手", "bonus": 4 + int(level * 0.5), "accuracy": 0.88, "armor_pierce": 0.18, "element": "palm", "status": "vulnerable", "status_chance": 0.34, "status_turns": 2, "intent": "拨云见日，欲卸你的守势 —— 谨防破绽。"}
+	if player_statuses.has("weaken") or player_statuses.has("slow"):
+		return {"kind": "attack", "name": "趁势连击", "bonus": 3 + int(level * 0.4), "hits": 2, "accuracy": 0.88, "element": "palm", "intent": "趁你气力未复，连击压上 —— 稳住阵脚。"}
+	return {"kind": "attack", "name": "反击", "bonus": 2 + int(level * 0.35), "accuracy": 0.86, "element": "palm", "intent": "守中带攻，反击在即 —— 先发制人。"}
+
+func _desperate_action(style: String, level: int, player_guard: bool) -> Dictionary:
+	match style:
+		"brute", "bandit_boss":
+			return {"kind": "attack", "name": "玉石俱焚", "bonus": 16 + level, "accuracy": 0.74, "crit": 0.24, "element": "blade", "self_status": "vulnerable", "self_status_turns": 2, "intent": "困兽犹斗，要拼命了 —— 避开锋芒再反击。"}
+		"assassin":
+			return {"kind": "attack", "name": "舍身刺", "bonus": 14 + level, "accuracy": 0.86, "crit": 0.30, "armor_pierce": 0.25, "element": "shadow", "self_status": "vulnerable", "self_status_turns": 2, "intent": "杀意毕露，舍身一刺 —— 这是虚张声势的破绽。"}
+		"beast":
+			return {"kind": "attack", "name": "困兽之斗", "bonus": 10 + int(level * 0.9), "hits": 2, "accuracy": 0.80, "crit": 0.18, "element": "poison", "status": "bleed", "status_chance": 0.40, "status_power": 7 + int(level * 0.25), "status_turns": 3, "self_status": "weaken", "self_status_turns": 2, "intent": "困兽发狂，不要命地乱咬 —— 稳住别贪刀。"}
+		"boss":
+			return {"kind": "attack", "name": "焚天一击", "bonus": 18 + level, "accuracy": 0.84, "crit": 0.28, "element": "fire", "status": "burn", "status_chance": 0.60, "status_power": 10 + int(level * 0.25), "status_turns": 3, "self_status": "vulnerable", "self_status_turns": 2, "intent": "氣血将尽，焚天一击搏命 —— 撑过这一招就赢。"}
+		_:
+			return {"kind": "attack", "name": "搏命一击", "bonus": 10 + int(level * 0.7), "accuracy": 0.82, "crit": 0.22, "element": "palm", "self_status": "vulnerable", "self_status_turns": 2, "intent": "孤注一掷，搏命一击 —— 守过即破。"}
 
 func _enemy_attack(action: Dictionary) -> void:
 	var hits: int = maxi(1, int(action.get("hits", 1)))
@@ -267,6 +481,7 @@ func _enemy_attack(action: Dictionary) -> void:
 	var any_hit := false
 	var landed_hits := 0
 	var action_name := str(action.get("name", "反击"))
+	var crit_count := 0
 	for _index in range(hits):
 		if randf() > _enemy_hit_chance(action):
 			continue
@@ -275,6 +490,7 @@ func _enemy_attack(action: Dictionary) -> void:
 		var damage := _enemy_hit_damage(action)
 		if randf() < float(action.get("crit", 0.05)):
 			damage = int(ceil(float(damage) * 1.45))
+			crit_count += 1
 		total_damage += damage
 	if not any_hit:
 		_append_log("%s使出%s，被你避开。" % [str(enemy.get("name", "敌人")), action_name])
@@ -287,10 +503,27 @@ func _enemy_attack(action: Dictionary) -> void:
 		if actual >= ARMOR_HEAVY_HIT_DAMAGE:
 			armor_loss += ARMOR_HEAVY_HIT_EXTRA_LOSS
 		_wear_equipment_slot("armor", armor_loss)
-	_append_log("%s使出%s，造成 %d 点伤害。" % [str(enemy.get("name", "敌人")), action_name, actual])
-	_record_event("player", "damage", actual, "-%d" % actual, action_name)
+	var elem_key := str(action.get("element", ""))
+	if elem_key.is_empty():
+		elem_key = _enemy_element_from_style(str(enemy.get("combat_style", _infer_enemy_style())))
+	var elem_label := str(ELEMENT_LABELS.get(elem_key, ""))
+	var crit_text := "，会心 %d 次" % crit_count if crit_count > 0 else ""
+	_append_log("%s使出%s，造成 %d 点伤害%s。" % [str(enemy.get("name", "敌人")), action_name, actual, crit_text])
+	_record_event("player", "damage", actual, "-%d" % actual, action_name, {
+		"crit": crit_count > 0,
+		"hits": hits,
+		"element": elem_label,
+		"counter": false,
+		"resist": false
+	})
 	AudioManager.play_sfx("combat_hit")
 	_apply_enemy_status(action)
+	# 敌人自伤状态（如玉石俱焚的 self_status）
+	var self_status_id := str(action.get("self_status", ""))
+	if not self_status_id.is_empty():
+		var self_turns := int(action.get("self_status_turns", 1))
+		_add_status(enemy_statuses, self_status_id, maxi(1, self_turns), 0)
+		_append_log("%s%s，自露破绽。" % [str(enemy.get("name", "敌人")), _status_label(self_status_id)])
 
 	if int(GameState.player.get("hp", 0)) <= 0:
 		_finish(false)
@@ -331,6 +564,15 @@ func _process_turn_start(actor: String) -> bool:
 			continue
 		var status: Dictionary = statuses.get(status_id, {})
 		var damage: int = maxi(1, int(status.get("power", 4)))
+		# 中毒与虚弱联动：中毒目标本身虚弱时，毒性发作更烈
+		if status_id == "poison" and statuses.has("weaken"):
+			damage = ceili(float(damage) * 1.30)
+			_append_log("%s因体内虚弱，%s更加严重！" % [target_name, _status_label(status_id)])
+		# 燃烧对冰封目标额外加成
+		if status_id == "burn" and statuses.has("frozen"):
+			damage = ceili(float(damage) * 1.45)
+			statuses.erase("frozen")
+			_append_log("%s身上的冰封被灼烧化开，冰火迸击！" % target_name)
 		if actor == "player":
 			damage = GameState.damage_player(damage)
 			_record_event("player", "damage", damage, "-%d" % damage, _status_label(status_id))
@@ -345,6 +587,12 @@ func _process_turn_start(actor: String) -> bool:
 		if actor == "enemy" and int(enemy.get("hp", 0)) <= 0:
 			_finish(true)
 			return false
+	if statuses.has("frozen"):
+		# 冰封：跳过行动并解除
+		statuses.erase("frozen")
+		_append_log("%s被冰封冻结，动弹不得！" % target_name)
+		_record_event(actor, "stun", 0, "冰封", "")
+		return false
 	if statuses.has("stun"):
 		statuses.erase("stun")
 		_append_log("%s被眩晕牵制，错过行动。" % target_name)
@@ -352,46 +600,54 @@ func _process_turn_start(actor: String) -> bool:
 		return false
 	return true
 
-func _player_hit_damage(profile: Dictionary, level: int) -> int:
+func _player_hit_damage(profile: Dictionary, level: int, skill_id: String) -> int:
 	var player := GameState.player
 	if player == null or typeof(player) != TYPE_DICTIONARY:
 		return 1
 	var base_attack := int(player.get("attack", 12))
-	# 灵宠攻击加成
 	var pet_bonus: int = _get_pet_attack_bonus()
-	var total_attack: int = base_attack + pet_bonus
+	var total_attack: int = base_attack + pet_bonus + int(_cultivation_bonus().get("attack", 0))
 	var defense := int(enemy.get("defense", 0))
 	var pierce := clampf(float(profile.get("armor_pierce", 0.0)), 0.0, 0.8)
 	var effective_defense := int(float(defense) * (1.0 - pierce))
 	var variance: int = int(profile.get("variance", 7)) + mini(12, int(level / 5))
 	var bonus := int(profile.get("bonus", 0)) + int(float(level) * float(profile.get("level_scale", 0.45)))
 	var damage := int(max(1, total_attack + bonus + randi_range(0, max(1, variance)) - int(float(effective_defense) * 0.45)))
-	if player_statuses.has("weaken"):
-		damage = max(1, int(float(damage) * 0.75))
-		_decrement_status(player_statuses, "weaken")
-	if enemy_statuses.has("vulnerable"):
-		damage = max(1, int(float(damage) * 1.25))
-		_decrement_status(enemy_statuses, "vulnerable")
-	if enemy_statuses.has("guard"):
-		damage = max(1, int(float(damage) * 0.55))
-		_decrement_status(enemy_statuses, "guard")
+	# 元素克制加成
+	var element := _skill_element(skill_id)
+	if element != "neutral":
+		var target_style := str(enemy.get("combat_style", _infer_enemy_style()))
+		var target_element := _enemy_element_from_style(target_style)
+		var em := _element_mult(element, target_element)
+		damage = ceili(float(damage) * em)
+	damage = _status_interact_damage(damage, skill_id, profile, "player")
 	return damage
 
 func _enemy_hit_damage(action: Dictionary) -> int:
 	var player_defense := int(GameState.player.get("defense", 6)) if GameState.player != null and typeof(GameState.player) == TYPE_DICTIONARY else 6
-	# 灵宠防御加成
 	var pet_def_bonus: int = _get_pet_defense_bonus()
-	var total_defense: int = player_defense + pet_def_bonus
+	var total_defense: int = player_defense + pet_def_bonus + int(_cultivation_bonus().get("defense", 0))
 	var enemy_attack := int(enemy.get("attack", enemy.get("damage", 5)))
 	var bonus := int(action.get("bonus", 0))
-	var damage := int(max(1, enemy_attack + bonus + randi_range(0, 6) - int(float(total_defense) * 0.42)))
-	if enemy_statuses.has("weaken"):
-		damage = max(1, int(float(damage) * 0.75))
-		_decrement_status(enemy_statuses, "weaken")
-	if player_statuses.has("guard"):
-		damage = max(1, int(float(damage) * 0.55))
-		_decrement_status(player_statuses, "guard")
-	return damage
+	var pierce := clampf(float(action.get("armor_pierce", 0.0)), 0.0, 0.8)
+	var effective_defense := float(total_defense) * (1.0 - pierce)
+	var damage := int(max(1, enemy_attack + bonus + randi_range(0, 6) - int(effective_defense * 0.42)))
+	# 敌方来招属性克制（对玩家防御属性）
+	var attacker_element := str(action.get("element", _enemy_element_from_style(str(enemy.get("combat_style", "")))))
+	if attacker_element == "" or attacker_element == "neutral" or attacker_element == "common":
+		attacker_element = _enemy_element_from_style(_infer_enemy_style())
+	var player_element := _player_defense_element()
+	var em := _element_mult(attacker_element, player_element)
+	if not is_equal_approx(em, 1.0):
+		damage = ceili(float(damage) * em)
+	damage = _status_interact_damage(damage, "", action, "enemy")
+	return max(1, damage)
+
+func _player_defense_element() -> String:
+	var weapon_id := str(GameState.equipment.get("weapon", ""))
+	if weapon_id.is_empty():
+		return "palm"
+	return _infer_target_element(weapon_id)
 
 func _player_hit_chance(profile: Dictionary, level: int) -> float:
 	var chance := float(profile.get("accuracy", 0.88))
@@ -434,17 +690,22 @@ func _wear_equipment_slot(slot: String, amount: int) -> void:
 		var item := GameData.get_item(item_id)
 		_append_log("%s已经严重损坏，需要尽快找铁匠修理。" % str(item.get("name", item_id)))
 
-func _apply_profile_status(profile: Dictionary, level: int, target_statuses: Dictionary, target_name: String) -> void:
+func _apply_profile_status(profile: Dictionary, level: int, target_statuses: Dictionary, target_name: String, element: String = "neutral") -> void:
 	var status_id := str(profile.get("status", ""))
-	if status_id.is_empty():
-		return
-	var chance: float = float(profile.get("status_chance", 0.0)) + minf(0.14, float(level) * 0.002)
-	if randf() > chance:
-		return
-	var turns: int = maxi(1, int(profile.get("status_turns", 2)))
-	var power := int(profile.get("status_power", 4 + int(level * 0.18)))
-	_add_status(target_statuses, status_id, turns, power)
-	_append_log("%s陷入%s。" % [target_name, _status_label(status_id)])
+	if not status_id.is_empty():
+		var chance: float = float(profile.get("status_chance", 0.0)) + minf(0.14, float(level) * 0.002)
+		if randf() <= chance:
+			var turns: int = maxi(1, int(profile.get("status_turns", 2)))
+			var power := int(profile.get("status_power", 4 + int(level * 0.18)))
+			_add_status(target_statuses, status_id, turns, power)
+			_append_log("%s陷入%s。" % [target_name, _status_label(status_id)])
+	# 冰系招式有几率冻结；火系招式有几率点燃
+	if element == "ice" and not target_statuses.has("frozen") and randf() < 0.34:
+		_add_status(target_statuses, "frozen", 1, 0)
+		_append_log("%s被寒气冰封，下一手将无法行动！" % target_name)
+	elif element == "fire" and not target_statuses.has("burn") and randf() < 0.34:
+		_add_status(target_statuses, "burn", 2, 6 + int(level * 0.2))
+		_append_log("%s被烈焰点燃！" % target_name)
 
 func _apply_profile_self_status(profile: Dictionary) -> void:
 	var status_id := str(profile.get("self_status", ""))
@@ -476,6 +737,19 @@ func _normalize_skill_id(skill_id: String) -> String:
 		return "kf_basic_bare"
 	return skill_id
 
+func _enemy_element_from_style(style: String) -> String:
+	match style:
+		"assassin":
+			return "shadow"
+		"beast":
+			return "poison"
+		"brute", "bandit_boss":
+			return "blade"
+		"boss":
+			return "fire"
+		_:
+			return "palm"
+
 func _infer_enemy_style() -> String:
 	var name := str(enemy.get("name", ""))
 	var personality := str(enemy.get("personality", ""))
@@ -490,6 +764,11 @@ func _infer_enemy_style() -> String:
 	return "brawler"
 
 func _add_status(statuses: Dictionary, status_id: String, turns: int, power: int) -> void:
+	# 冰火相克：挂火消冰封，挂冰封熄火
+	if status_id == "burn" and statuses.has("frozen"):
+		statuses.erase("frozen")
+	elif status_id == "frozen" and statuses.has("burn"):
+		statuses.erase("burn")
 	var current: Dictionary = statuses.get(status_id, {})
 	current["turns"] = max(int(current.get("turns", 0)), turns)
 	current["power"] = max(int(current.get("power", 0)), power)
@@ -641,16 +920,19 @@ func _equipment_wear_summary() -> String:
 		return ""
 	return "装备磨损：%s。" % "，".join(parts)
 
-func _record_event(target: String, kind: String, amount: int, label: String, source: String = "") -> void:
+func _record_event(target: String, kind: String, amount: int, label: String, source: String = "", extra: Dictionary = {}) -> void:
 	event_index += 1
-	combat_events.append({
+	var entry := {
 		"id": event_index,
 		"target": target,
 		"kind": kind,
 		"amount": amount,
 		"label": label,
 		"source": source
-	})
+	}
+	for key in extra.keys():
+		entry[key] = extra[key]
+	combat_events.append(entry)
 	while combat_events.size() > 10:
 		combat_events.pop_front()
 
@@ -667,6 +949,12 @@ func _get_pet_defense_bonus() -> int:
 		return 0
 	var bonus: Dictionary = ps.get_battle_bonus()
 	return int(bonus.get("defense_bonus", 0))
+
+func _cultivation_bonus() -> Dictionary:
+	var sys = SystemManager.get_system("cultivation")
+	if sys != null and sys.has_method("get_total_bonuses"):
+		return sys.get_total_bonuses()
+	return {}
 
 func _pet_skill_support() -> void:
 	var ps := get_node_or_null("/root/PetSystem")
