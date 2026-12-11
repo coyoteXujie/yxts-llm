@@ -762,5 +762,289 @@
       "shelter": "你在岩洞里烤热了身子，又从石缝间刮下一小罐野蜂巢，勉强撑过了这一夜。",
       "return": "你凭着记忆一步一步退回去，天亮时终于望见山下村落的炊烟。"
     }
+  },
+  {
+    "id": "night_market_smuggle",
+    "title": "夜市暗盘",
+    "description": "更深露重，城中夜市只余零星灯火。一个裹着斗篷的汉子凑近你，压着嗓子打开半只木匣：“上好的货，来路不必问。识货的，今夜就有缘。”匣中隐约透出药草与旧物的气息，摊主却一直背对着灯火，不肯露脸。",
+    "rarity": 2,
+    "weight": 6,
+    "one_shot": false,
+    "cooldown_hours": 12,
+    "conditions": {
+      "region_types": ["city"],
+      "min_level": 5,
+      "max_level": 99,
+      "time_of_day": "night",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "压低声音，与他做这笔买卖",
+        "effects": { "money_delta": -50, "exp": 25, "item_id": "item_herb_huoling", "item_qty": 1 },
+        "outcome_key": "trade"
+      },
+      {
+        "text": "假意验货，趁机试探来路",
+        "effects": { "exp": 45 },
+        "outcome_key": "probe"
+      },
+      {
+        "text": "记下他的身形，转身去报官",
+        "effects": { "daode_delta": 3, "exp": 20 },
+        "outcome_key": "report"
+      },
+      {
+        "text": "摇头谢绝，快步离开",
+        "effects": {},
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "trade": "你接过木匣，那汉子数了银子便没入巷影。匣中一株火灵芝尚带着余温，只是来路终究无从追究。",
+      "probe": "你三言两语套出话来：他不过是替人跑腿，真正的货主，此刻正躲在城东的旧宅里。",
+      "report": "巡捕连夜抄了半条街，那汉子却像早知消息般消失了，只留下一句“多管闲事”。",
+      "leave": "你转身走了十几步，再回头时，那摊位与灯火都已不见。"
+    }
+  },
+  {
+    "id": "river_rescue",
+    "title": "急流遇险",
+    "description": "细雨连绵，河水暴涨。你行至河湾，忽听水中有人呼救——一个货郎抱着浮木在急流里沉浮，包袱早被冲散，眼看就要被卷进水底。岸边湿滑陡峭，救人一念之间，便是生死之差。",
+    "rarity": 2,
+    "weight": 8,
+    "one_shot": false,
+    "cooldown_hours": 10,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 3,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": ["细雨", "多云"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "寻绳索竹竿，设法把他拉上岸",
+        "effects": { "daode_delta": 5, "exp": 40, "item_id": "item_fish", "item_qty": 1 },
+        "outcome_key": "rescue"
+      },
+      {
+        "text": "纵身入水，凭水性救人",
+        "effects": { "daode_delta": 4, "exp": 55, "item_id": "item_shengji", "item_qty": 1 },
+        "outcome_key": "dive"
+      },
+      {
+        "text": "捞起漂来的包袱",
+        "effects": { "money_delta": 30, "daode_delta": -4 },
+        "outcome_key": "loot"
+      },
+      {
+        "text": "水势太急，退回岸上",
+        "effects": { "daode_delta": -2 },
+        "outcome_key": "leave"
+      }
+    ],
+    "outcomes": {
+      "rescue": "你与岸边渔人合力拽绳，终于把货郎拖了上来。他喘匀了气，硬塞给你一尾刚收的鲜鱼作谢。",
+      "dive": "你扎进浑黄的急流，几次险些被卷走，终究揪住他衣领游回岸。货郎从湿透的怀里摸出一包生肌散，塞进你手心。",
+      "loot": "包袱里有些散碎银钱，你揣进怀里；水里那声呼救，渐渐被雨声盖了过去。",
+      "leave": "你退回高处，望着那截浮木打着旋儿漂远，久久没有动。"
+    }
+  },
+  {
+    "id": "sect_bell_echo",
+    "title": "夜半钟声",
+    "description": "夜宿山门，忽闻后山古钟自鸣三声，声沉而远，惊起满林宿鸟。守夜的老道人立于阶前，望着钟楼方向久久不语，末了才道：“这钟五十年没响过，响了，便是有人动了不该动的东西。少侠可愿随我去看一眼？”",
+    "rarity": 3,
+    "weight": 4,
+    "one_shot": false,
+    "cooldown_hours": 18,
+    "conditions": {
+      "region_types": ["sect"],
+      "min_level": 15,
+      "max_level": 99,
+      "time_of_day": "night",
+      "weather": ["薄雾", "多云"],
+      "min_karma": 0,
+      "max_karma": 9999
+    },
+    "event_type": "dialogue",
+    "choices": [
+      {
+        "text": "提灯随他上钟楼",
+        "effects": { "exp": 90, "daode_delta": 2, "item_id": "item_qingxin_dan", "item_qty": 1 },
+        "outcome_key": "ascend"
+      },
+      {
+        "text": "留在阶前为他护法",
+        "effects": { "exp": 50, "daode_delta": 3 },
+        "outcome_key": "guard"
+      },
+      {
+        "text": "追问钟声的来历",
+        "effects": { "exp": 60 },
+        "outcome_key": "ask"
+      },
+      {
+        "text": "推说困倦，回房歇息",
+        "effects": { "daode_delta": -1 },
+        "outcome_key": "rest"
+      }
+    ],
+    "outcomes": {
+      "ascend": "钟楼积尘里留着一行湿脚印，钟绳断裂，钟腹内壁被人刻下一道新痕。老道人面色一沉，将一枚清心丹塞给你，叮嘱莫要外传。",
+      "guard": "你在阶前守到天明，楼上再无动静。老道人下来时神色疲惫，只道：“心正的人，站哪儿都稳。”",
+      "ask": "老道人说这钟原为镇山所铸，钟鸣示警，五十年前响过一次，那一夜，门中丢了一卷心法。",
+      "rest": "你回到房中，钟声却再未响起。翌日问起，众人都说夜里睡得很沉，什么也没听见。"
+    }
+  },
+  {
+    "id": "letter_courier",
+    "title": "驿站信使",
+    "description": "驿站檐下，一名风尘仆仆的信使正就着灯核对封泥。他见你走近，警惕地把信往怀里一塞：“少侠若是顺路，帮我跑一趟城里？这封信误了时辰，我这双腿也快跑断了。”他腰间令牌半露，说话时眼神却总往巷口飘。",
+    "rarity": 1,
+    "weight": 8,
+    "one_shot": false,
+    "cooldown_hours": 8,
+    "conditions": {
+      "region_types": ["town"],
+      "min_level": 4,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": [],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "接过信，替他送这一程",
+        "effects": { "money_delta": 40, "daode_delta": 3, "exp": 30, "item_id": "item_letter_1", "item_qty": 1 },
+        "outcome_key": "deliver"
+      },
+      {
+        "text": "先问清信送去何处、交给谁",
+        "effects": { "exp": 35 },
+        "outcome_key": "ask"
+      },
+      {
+        "text": "看出他心虚，暗中留意他的去向",
+        "effects": { "exp": 50 },
+        "outcome_key": "watch"
+      },
+      {
+        "text": "摆手推辞，自顾赶路",
+        "effects": {},
+        "outcome_key": "refuse"
+      }
+    ],
+    "outcomes": {
+      "deliver": "你按址送到，收信人验过封泥，塞给你几枚铜钱。回程时你才发觉，信使腰间的令牌，与官驿的制式并不相同。",
+      "ask": "他支吾半晌，说收信人“在城南旧宅，姓什么不便讲”。你心里有了数，却没点破。",
+      "watch": "你假意离开，绕回巷口，正撞见他与两个黑衣人在墙根低声交接。那封信，根本不是什么急报。",
+      "refuse": "你走出驿站，回头一瞥，那信使还在原地站着，目光却一直追着你的背影。"
+    }
+  },
+  {
+    "id": "snow_pass_avalanche",
+    "title": "雪崩险道",
+    "description": "雪岭隘口，山风卷着碎雪扑面。你刚踏上一段窄道，头顶便传来闷雷般的轰鸣——积雪自崖顶崩落，白浪滚滚而来。道旁一处岩凹仅容一人，而前方还有个背着药篓的身影，正被雪势逼得进退不得。",
+    "rarity": 3,
+    "weight": 5,
+    "one_shot": false,
+    "cooldown_hours": 16,
+    "conditions": {
+      "region_types": ["wild"],
+      "min_level": 22,
+      "max_level": 99,
+      "time_of_day": "any",
+      "weather": ["飞雪"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "combat",
+    "choices": [
+      {
+        "text": "抢上前拽住那采药人，一同避入岩凹",
+        "effects": { "daode_delta": 5, "exp": 110, "item_id": "item_herb_xuelian", "item_qty": 1 },
+        "outcome_key": "rescue"
+      },
+      {
+        "text": "先护住自己，缩进岩凹等雪停",
+        "effects": { "exp": 60 },
+        "outcome_key": "shelter"
+      },
+      {
+        "text": "顺雪势劈开一条退路",
+        "effects": { "exp": 90, "item_id": "item_fur_cloak", "item_qty": 1 },
+        "outcome_key": "clear"
+      },
+      {
+        "text": "掉头撤回隘口外",
+        "effects": { "exp": 20 },
+        "outcome_key": "retreat"
+      }
+    ],
+    "outcomes": {
+      "rescue": "雪浪擦着岩壁轰然掠过。采药人惊魂未定，把篓里仅存的一株雪莲塞给你，说什么也要你收下。",
+      "shelter": "你贴紧岩壁，任雪沫灌满衣领。待轰鸣止歇，道旁只剩一片新雪，那个身影已不知去向。",
+      "clear": "你运劲劈开积压的雪堆，硬生生撞出一条路，顺手扯下的狐裘竟还完好，正好裹身御寒。",
+      "retreat": "你退回隘口，望着那片白茫茫的险道，终究没有迈出第二步。",
+      "victory": "雪崩稍歇，你从埋雪的残骸间救出采药人，他咳着血把随身的雪莲递给你。",
+      "defeat": "雪势太猛，你被埋在浅雪里，拼尽气力才爬出来，衣袍尽湿，只得先寻处避风。"
+    }
+  },
+  {
+    "id": "festival_stall",
+    "title": "灯市节摊",
+    "description": "城里正逢灯节，长街两侧挂满红灯笼，摊位前人头攒动。一个老妇守着热气腾腾的蒸笼，笑呵呵地招呼：“月饼、汤圆、粽子，都是自家做的，夜里冷了，吃口热的最暖心。”蒸笼白气袅袅，倒叫人一时忘了江湖上的刀光。",
+    "rarity": 1,
+    "weight": 10,
+    "one_shot": false,
+    "cooldown_hours": 6,
+    "conditions": {
+      "region_types": ["city", "town"],
+      "min_level": 1,
+      "max_level": 99,
+      "time_of_day": "day",
+      "weather": ["晴朗", "多云"],
+      "min_karma": -9999,
+      "max_karma": 9999
+    },
+    "event_type": "choice",
+    "choices": [
+      {
+        "text": "买一包节令点心路上吃",
+        "effects": { "money_delta": -12, "exp": 8, "item_id": "item_mooncake", "item_qty": 1 },
+        "outcome_key": "buy"
+      },
+      {
+        "text": "多买几份，分给街边的乞儿",
+        "effects": { "money_delta": -30, "daode_delta": 5, "exp": 15, "item_id": "item_tangyuan", "item_qty": 2 },
+        "outcome_key": "share"
+      },
+      {
+        "text": "帮老妇吆喝，招揽生意",
+        "effects": { "money_delta": 20, "daode_delta": 2, "exp": 12, "item_id": "item_zongzi", "item_qty": 1 },
+        "outcome_key": "help"
+      },
+      {
+        "text": "只是看看热闹，继续赶路",
+        "effects": { "exp": 5 },
+        "outcome_key": "browse"
+      }
+    ],
+    "outcomes": {
+      "buy": "老妇麻利地包好一块月饼，又添了半勺糖：“趁热吃，凉了就不香了。”",
+      "share": "乞儿们捧着热汤圆直道谢，老妇看在眼里，又白送你两个粽子，说什么也不肯收钱。",
+      "help": "你嗓门一亮，摊位前登时围满了人。老妇乐得合不拢嘴，硬塞给你一包粽子当谢礼。",
+      "browse": "你挤过人群，灯笼的光落在肩头，蒸笼的白气从身后慢慢散开。"
+    }
   }
 ]

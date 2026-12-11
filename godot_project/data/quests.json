@@ -139,7 +139,10 @@
         "kf_youlong": 1
       }
     },
-    "next_quest": "q_bagua_patrol"
+    "next_quest": "q_bagua_patrol",
+    "faction_reputation": {
+      "bagua": 25
+    }
   },
   {
     "id": "q_bagua_patrol",
@@ -176,7 +179,10 @@
         "kf_bagua_palm": 1
       }
     },
-    "next_quest": "q_bagua_array_trial"
+    "next_quest": "q_bagua_array_trial",
+    "faction_reputation": {
+      "bagua": 30
+    }
   },
   {
     "id": "q_bagua_array_trial",
@@ -214,7 +220,10 @@
         "kf_hunyuan": 1
       }
     },
-    "min_level": 15
+    "min_level": 15,
+    "faction_reputation": {
+      "bagua": 35
+    }
   },
   {
     "id": "q_flower_entry",
@@ -242,7 +251,10 @@
         "kf_meihua": 1
       }
     },
-    "next_quest": "q_flower_whispers"
+    "next_quest": "q_flower_whispers",
+    "faction_reputation": {
+      "flower": 25
+    }
   },
   {
     "id": "q_flower_whispers",
@@ -285,7 +297,10 @@
         "kf_huatuan": 1
       }
     },
-    "next_quest": "q_flower_thief_trace"
+    "next_quest": "q_flower_thief_trace",
+    "faction_reputation": {
+      "flower": 30
+    }
   },
   {
     "id": "q_flower_thief_trace",
@@ -322,7 +337,10 @@
         "kf_sanhua": 1
       }
     },
-    "min_level": 12
+    "min_level": 12,
+    "faction_reputation": {
+      "flower": 35
+    }
   },
   {
     "id": "q_honglian_entry",
@@ -350,7 +368,10 @@
         "kf_taizu": 1
       }
     },
-    "next_quest": "q_honglian_embers"
+    "next_quest": "q_honglian_embers",
+    "faction_reputation": {
+      "honglian": 25
+    }
   },
   {
     "id": "q_honglian_embers",
@@ -393,7 +414,10 @@
         "kf_pifeng": 1
       }
     },
-    "next_quest": "q_honglian_oath"
+    "next_quest": "q_honglian_oath",
+    "faction_reputation": {
+      "honglian": 30
+    }
   },
   {
     "id": "q_honglian_oath",
@@ -431,7 +455,10 @@
         "kf_tongji": 1
       }
     },
-    "min_level": 10
+    "min_level": 10,
+    "faction_reputation": {
+      "honglian": 35
+    }
   },
   {
     "id": "q_naja_entry",
@@ -459,7 +486,10 @@
         "kf_wuying": 1
       }
     },
-    "next_quest": "q_naja_scout"
+    "next_quest": "q_naja_scout",
+    "faction_reputation": {
+      "naja": 25
+    }
   },
   {
     "id": "q_naja_scout",
@@ -497,7 +527,10 @@
       }
     },
     "next_quest": "q_naja_shadow",
-    "min_level": 15
+    "min_level": 15,
+    "faction_reputation": {
+      "naja": 30
+    }
   },
   {
     "id": "q_naja_shadow",
@@ -534,7 +567,10 @@
         "kf_yidao": 1
       }
     },
-    "min_level": 13
+    "min_level": 13,
+    "faction_reputation": {
+      "naja": 35
+    }
   },
   {
     "id": "q_taiji_entry",
@@ -562,7 +598,10 @@
         "kf_wanliu": 1
       }
     },
-    "next_quest": "q_taiji_medicine"
+    "next_quest": "q_taiji_medicine",
+    "faction_reputation": {
+      "taiji": 25
+    }
   },
   {
     "id": "q_taiji_medicine",
@@ -599,7 +638,10 @@
         "kf_taiji_force": 1
       }
     },
-    "next_quest": "q_taiji_balance"
+    "next_quest": "q_taiji_balance",
+    "faction_reputation": {
+      "taiji": 30
+    }
   },
   {
     "id": "q_taiji_balance",
@@ -636,7 +678,10 @@
         "kf_xuanxu": 1
       }
     },
-    "min_level": 8
+    "min_level": 8,
+    "faction_reputation": {
+      "taiji": 35
+    }
   },
   {
     "id": "q_xueshan_entry",
@@ -664,7 +709,10 @@
         "kf_xueshan_sword": 1
       }
     },
-    "next_quest": "q_xueshan_patrol"
+    "next_quest": "q_xueshan_patrol",
+    "faction_reputation": {
+      "xueshan": 25
+    }
   },
   {
     "id": "q_xueshan_patrol",
@@ -702,7 +750,10 @@
       }
     },
     "next_quest": "q_xueshan_ice",
-    "min_level": 10
+    "min_level": 10,
+    "faction_reputation": {
+      "xueshan": 30
+    }
   },
   {
     "id": "q_xueshan_ice",
@@ -739,7 +790,10 @@
         "kf_xueying": 1
       }
     },
-    "min_level": 14
+    "min_level": 14,
+    "faction_reputation": {
+      "xueshan": 35
+    }
   },
   {
     "id": "q_xiaoyao_entry",
@@ -767,7 +821,10 @@
         "kf_lingbo": 1
       }
     },
-    "next_quest": "q_xiaoyao_old_route"
+    "next_quest": "q_xiaoyao_old_route",
+    "faction_reputation": {
+      "xiaoyao": 25
+    }
   },
   {
     "id": "q_xiaoyao_old_route",
@@ -805,7 +862,10 @@
         "kf_liuyang": 1
       }
     },
-    "next_quest": "q_xiaoyao_beiming"
+    "next_quest": "q_xiaoyao_beiming",
+    "faction_reputation": {
+      "xiaoyao": 30
+    }
   },
   {
     "id": "q_xiaoyao_beiming",
@@ -842,7 +902,10 @@
         "kf_xiaowuxiang": 1
       }
     },
-    "min_level": 19
+    "min_level": 19,
+    "faction_reputation": {
+      "xiaoyao": 35
+    }
   },
   {
     "id": "q_flower_thief",
