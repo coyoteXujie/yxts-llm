@@ -366,10 +366,18 @@ func _on_craft() -> void:
 	if bool(result.get("ok", false)):
 		var quality: String = str(result.get("quality", ""))
 		var item_name: String = str(result.get("item_name", ""))
-		_status_label.text = "出炉：%s%s" % [quality, item_name]
-		_status_label.add_theme_color_override("font_color", PK.OK)
-		AudioManager.play_sfx("hammer")
-		EventBus.inventory_changed.emit(GameState.inventory)
+		var item_count: int = int(result.get("item_count", 1))
+		var rarity: String = str(result.get("rarity", "common"))
+		var count_suffix: String = " x%d" % item_count if item_count > 1 else ""
+		_status_label.text = "出炉：%s %s%s" % [quality, item_name, count_suffix]
+		_status_label.add_theme_color_override("font_color", PK.quality_color(rarity))
+		if bool(result.get("leveled_up", false)):
+			_status_label.text += "\n火候大涨，锻造升至 Lv %d！" % int(result.get("exp_total", 0))
+		elif int(result.get("exp_gain", 0)) > 0:
+			_status_label.text += "\n火候 +%d（Lv %d）" % [int(result.get("exp_gain", 0)), int(result.get("exp_total", 0))]
+		if AudioManager.has_sfx("hammer"):
+			AudioManager.play_sfx("hammer")
+		EventBus.emit_toast("锻造成功：%s%s" % [item_name, count_suffix])
 		_refresh_list()
 	else:
 		_status_label.text = str(result.get("reason", "锻造失败"))

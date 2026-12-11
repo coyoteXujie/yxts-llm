@@ -663,6 +663,7 @@ func _type_name(item_type: String) -> String:
 		"book":       return "武学秘本"
 		"quest":      return "信物"
 		"currency":   return "银钱"
+		"treasure":   return "珍宝"
 	return "杂物"
 
 func _type_rank(item_type: String) -> int:

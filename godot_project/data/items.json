@@ -250,7 +250,8 @@
       "attack": 16
     },
     "weapon_type": "sword",
-    "slot": "hand"
+    "slot": "hand",
+    "rarity": "uncommon"
   },
   {
     "id": "item_steel_blade",
@@ -274,7 +275,8 @@
       "attack": 20
     },
     "weapon_type": "spear",
-    "slot": "hand"
+    "slot": "hand",
+    "rarity": "uncommon"
   },
   {
     "id": "item_staff",
@@ -344,7 +346,8 @@
     "effects": {
       "defense": 18
     },
-    "slot": "body"
+    "slot": "body",
+    "rarity": "uncommon"
   },
   {
     "id": "item_steel_armor",
@@ -355,7 +358,8 @@
     "effects": {
       "defense": 26
     },
-    "slot": "body"
+    "slot": "body",
+    "rarity": "rare"
   },
   {
     "id": "item_helmet",
@@ -700,7 +704,8 @@
       "attack": 15,
       "defense": 10
     },
-    "slot": "accessory"
+    "slot": "accessory",
+    "rarity": "rare"
   },
   {
     "id": "item_apollo_orb",
@@ -1555,5 +1560,420 @@
     "price": 100,
     "description": "剑灵消散后残留的剑意精华。",
     "effects": {}
+  },
+  {
+    "id": "item_mushroom",
+    "name": "山菇",
+    "type": "consumable",
+    "price": 10,
+    "description": "雨后采来的新鲜山菇，煮汤鲜甜。",
+    "effects": {"hp": 16}
+  },
+  {
+    "id": "item_flatbread",
+    "name": "胡饼",
+    "type": "consumable",
+    "price": 14,
+    "description": "西域传来的烤饼，顶饿管饱。",
+    "effects": {"hp": 24}
+  },
+  {
+    "id": "item_noodles",
+    "name": "阳春面",
+    "type": "consumable",
+    "price": 12,
+    "description": "清汤寡水一碗面，赶路人的慰藉。",
+    "effects": {"hp": 20, "mp": 5}
+  },
+  {
+    "id": "item_tofu_pudding",
+    "name": "豆花",
+    "type": "consumable",
+    "price": 8,
+    "description": "嫩滑的豆花，浇上酱汁便是江湖味。",
+    "effects": {"hp": 14}
+  },
+  {
+    "id": "item_pickled_veg",
+    "name": "腌菜",
+    "type": "consumable",
+    "price": 6,
+    "description": "坛子里腌透的酸菜，下饭一流。",
+    "effects": {"hp": 8}
+  },
+  {
+    "id": "item_jujube",
+    "name": "红枣",
+    "type": "consumable",
+    "price": 12,
+    "description": "晒干的红枣，补气养血。",
+    "effects": {"hp": 22, "mp": 6}
+  },
+  {
+    "id": "item_sesame_cake",
+    "name": "芝麻饼",
+    "type": "consumable",
+    "price": 16,
+    "description": "外层芝麻烤得焦香的老字号饼。",
+    "effects": {"hp": 28}
+  },
+  {
+    "id": "item_qingxin_dan",
+    "name": "清心丹",
+    "type": "consumable",
+    "price": 40,
+    "description": "安神静气的丹药，可恢复内力。",
+    "effects": {"mp": 40}
+  },
+  {
+    "id": "item_sanhua_dan",
+    "name": "三花丹",
+    "type": "consumable",
+    "price": 70,
+    "description": "三味灵花炼制的丹药，恢复气血与内力。",
+    "effects": {"hp": 100, "mp": 40}
+  },
+  {
+    "id": "item_daxue_dan",
+    "name": "大血丹",
+    "type": "consumable",
+    "price": 160,
+    "description": "猛药，大幅瞬间回血。",
+    "effects": {"hp": 240}
+  },
+  {
+    "id": "item_henry_dan",
+    "name": "亨利丹",
+    "type": "consumable",
+    "price": 90,
+    "description": "西域名医调配的奇药，内外兼治。",
+    "effects": {"hp": 120, "mp": 60}
+  },
+  {
+    "id": "item_bronze_sword",
+    "name": "青铜剑",
+    "type": "weapon",
+    "price": 100,
+    "description": "青铜铸就的短剑，虽不锋锐却也趁手。",
+    "effects": {"attack": 7},
+    "weapon_type": "sword",
+    "slot": "hand"
+  },
+  {
+    "id": "item_short_spear",
+    "name": "短矛",
+    "type": "weapon",
+    "price": 200,
+    "description": "猎户防身的短矛，可投可刺。",
+    "effects": {"attack": 13},
+    "weapon_type": "spear",
+    "slot": "hand"
+  },
+  {
+    "id": "item_iron_fan",
+    "name": "铁扇",
+    "type": "weapon",
+    "price": 260,
+    "description": "铁骨扇面，江湖文人的装点与暗器。",
+    "effects": {"attack": 11},
+    "weapon_type": "dagger",
+    "slot": "hand",
+    "rarity": "uncommon"
+  },
+  {
+    "id": "item_jade_flute",
+    "name": "玉笛剑",
+    "type": "weapon",
+    "price": 420,
+    "description": "笛中藏剑，音刃同发，雅士之兵。",
+    "effects": {"attack": 22},
+    "weapon_type": "sword",
+    "slot": "hand",
+    "rarity": "uncommon"
+  },
+  {
+    "id": "item_battle_axe",
+    "name": "宣花大斧",
+    "type": "weapon",
+    "price": 500,
+    "description": "势大力沉的战场重斧，非膂力过人者不能使。",
+    "effects": {"attack": 30},
+    "weapon_type": "blade",
+    "slot": "hand"
+  },
+  {
+    "id": "item_crystal_staff",
+    "name": "水晶杖",
+    "type": "weapon",
+    "price": 600,
+    "description": "顶端镶嵌水晶的法杖，内力传导极佳。",
+    "effects": {"attack": 20, "mp_max": 40},
+    "weapon_type": "staff",
+    "slot": "hand",
+    "rarity": "rare"
+  },
+  {
+    "id": "item_wind_blade",
+    "name": "追风刀",
+    "type": "weapon",
+    "price": 680,
+    "description": "轻若柳叶的快刀，出刀如风。",
+    "effects": {"attack": 26, "speed": 8},
+    "weapon_type": "blade",
+    "slot": "hand",
+    "rarity": "rare"
+  },
+  {
+    "id": "item_star_dagger",
+    "name": "星陨匕",
+    "type": "weapon",
+    "price": 750,
+    "description": "以陨铁打造的短匕，寒光似星。",
+    "effects": {"attack": 28, "crit": 0.08},
+    "weapon_type": "dagger",
+    "slot": "hand",
+    "rarity": "rare"
+  },
+  {
+    "id": "item_moon_sword",
+    "name": "明月剑",
+    "type": "weapon",
+    "price": 1300,
+    "description": "剑身映月，剑出如月华泻地。",
+    "effects": {"attack": 40, "mp_max": 50},
+    "weapon_type": "sword",
+    "slot": "hand",
+    "rarity": "epic"
+  },
+  {
+    "id": "item_leather_belt",
+    "name": "皮带",
+    "type": "armor",
+    "price": 30,
+    "description": "鞣制皮条编成的腰带。",
+    "effects": {"defense": 1},
+    "slot": "body"
+  },
+  {
+    "id": "item_cloak",
+    "name": "斗篷",
+    "type": "armor",
+    "price": 90,
+    "description": "挡风遮雨的粗布斗篷。",
+    "effects": {"defense": 3},
+    "slot": "body"
+  },
+  {
+    "id": "item_fur_cloak",
+    "name": "狐裘",
+    "type": "armor",
+    "price": 320,
+    "description": "雪白狐裘，既保暖又华贵。",
+    "effects": {"defense": 8, "hp_max": 30},
+    "slot": "body",
+    "rarity": "uncommon"
+  },
+  {
+    "id": "item_scale_armor",
+    "name": "鱼鳞甲",
+    "type": "armor",
+    "price": 520,
+    "description": "以铁片编缀如鱼鳞的铠甲，防护精良。",
+    "effects": {"defense": 22},
+    "slot": "body"
+  },
+  {
+    "id": "item_bone_armor",
+    "name": "骨甲",
+    "type": "armor",
+    "price": 450,
+    "description": "猛兽骨骼和硬皮制成的凶悍甲胄。",
+    "effects": {"defense": 20, "attack": 5},
+    "slot": "body",
+    "rarity": "uncommon"
+  },
+  {
+    "id": "item_silver_circlet",
+    "name": "银冠",
+    "type": "armor",
+    "price": 180,
+    "description": "银丝编成的发冠，江湖少侠的爱物。",
+    "effects": {"defense": 4, "mp_max": 10},
+    "slot": "head"
+  },
+  {
+    "id": "item_steel_bracers",
+    "name": "钢护腕",
+    "type": "armor",
+    "price": 250,
+    "description": "钢骨护腕，刀剑难伤。",
+    "effects": {"defense": 9},
+    "slot": "hands"
+  },
+  {
+    "id": "item_cloud_boots",
+    "name": "云靴",
+    "type": "armor",
+    "price": 240,
+    "description": "轻如云絮的快靴，奔走如飞。",
+    "effects": {"defense": 6, "speed": 5},
+    "slot": "feet",
+    "rarity": "uncommon"
+  },
+  {
+    "id": "item_soul_pendant",
+    "name": "护魂坠",
+    "type": "accessory",
+    "price": 480,
+    "description": "佩戴可护住心神，免受邪气侵扰。",
+    "effects": {"defense": 8, "hp_max": 40},
+    "slot": "accessory",
+    "rarity": "rare"
+  },
+  {
+    "id": "item_golden_ring",
+    "name": "金丝指环",
+    "type": "accessory",
+    "price": 320,
+    "description": "金丝缠绕的古朴指环，隐隐有暖意。",
+    "effects": {"attack": 6, "defense": 4},
+    "slot": "accessory"
+  },
+  {
+    "id": "item_phoenix_earing",
+    "name": "凤羽耳坠",
+    "type": "accessory",
+    "price": 900,
+    "description": "以凤羽为饰的名贵耳坠，能聚天地灵气。",
+    "effects": {"mp_max": 50, "mp_regen": 2},
+    "slot": "accessory",
+    "rarity": "rare"
+  },
+  {
+    "id": "item_dragons_teeth",
+    "name": "龙牙护符",
+    "type": "accessory",
+    "price": 2200,
+    "description": "磨盘大的古龙利齿穿绳而成，佩戴者勇武倍增。",
+    "effects": {"attack": 18, "defense": 12, "hp_max": 80},
+    "slot": "accessory",
+    "rarity": "epic"
+  },
+  {
+    "id": "item_silk_ribbon",
+    "name": "丝绦",
+    "type": "material",
+    "price": 10,
+    "description": "精致的丝织绦带。",
+    "effects": {}
+  },
+  {
+    "id": "item_bamboo",
+    "name": "翠竹",
+    "type": "material",
+    "price": 8,
+    "description": "坚硬的青竹，可作杖柄。",
+    "effects": {}
+  },
+  {
+    "id": "item_ironwood",
+    "name": "铁木",
+    "type": "material",
+    "price": 30,
+    "description": "质地坚如生铁的硬木，是做兵器的好料。",
+    "effects": {}
+  },
+  {
+    "id": "item_amber",
+    "name": "琥珀",
+    "type": "material",
+    "price": 55,
+    "description": "松脂化石，透光可见远古虫迹。",
+    "effects": {}
+  },
+  {
+    "id": "item_moonstone",
+    "name": "月光石",
+    "type": "material",
+    "price": 70,
+    "description": "在月下会散发柔光的矿石。",
+    "effects": {}
+  },
+  {
+    "id": "item_nether_quartz",
+    "name": "地脉石英",
+    "type": "material",
+    "price": 45,
+    "description": "采自地底深处的晶石英石。",
+    "effects": {}
+  },
+  {
+    "id": "item_wolf_fang",
+    "name": "狼牙",
+    "type": "material",
+    "price": 15,
+    "description": "苍狼的獠牙，可作装饰或制毒。",
+    "effects": {}
+  },
+  {
+    "id": "item_bear_claw",
+    "name": "熊爪",
+    "type": "material",
+    "price": 35,
+    "description": "黑熊的利爪，可入药。",
+    "effects": {}
+  },
+  {
+    "id": "item_turtle_shell",
+    "name": "龟甲",
+    "type": "material",
+    "price": 40,
+    "description": "百年老龟的甲壳，坚硬如铁。",
+    "effects": {}
+  },
+  {
+    "id": "item_treasure_box",
+    "name": "檀木宝匣",
+    "type": "treasure",
+    "price": 500,
+    "description": "雕花檀木小匣，入手沉甸甸的，里面似乎盛着什么。",
+    "effects": {},
+    "rarity": "rare"
+  },
+  {
+    "id": "item_gold_buddha",
+    "name": "金佛",
+    "type": "treasure",
+    "price": 1800,
+    "description": "纯金铸造的佛像，出自大内造办处。",
+    "effects": {},
+    "rarity": "epic"
+  },
+  {
+    "id": "item_jade_cup",
+    "name": "夜光杯",
+    "type": "treasure",
+    "price": 1200,
+    "description": "西域上等玉料雕成的酒杯，斟酒后泛光如星。",
+    "effects": {},
+    "rarity": "rare"
+  },
+  {
+    "id": "item_antique_painting",
+    "name": "古画残卷",
+    "type": "treasure",
+    "price": 600,
+    "description": "前代大家真迹的残卷，藏家愿出高价收购。",
+    "effects": {},
+    "rarity": "uncommon"
+  },
+  {
+    "id": "item_sun_pearl",
+    "name": "日曜珠",
+    "type": "treasure",
+    "price": 3000,
+    "description": "相传东海鲛人泣泪所化，正午烈日下熠熠生辉，价值连城。",
+    "effects": {},
+    "rarity": "legendary"
   }
 ]

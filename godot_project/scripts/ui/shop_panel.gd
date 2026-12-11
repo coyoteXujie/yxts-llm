@@ -359,7 +359,7 @@ func _row_meta(item_id: String, item: Dictionary) -> Dictionary:
 	if shop_mode == MODE_SELL:
 		var count := int(GameState.inventory.get(item_id, 0))
 		var blocked := " · 已装备" if _is_item_equipped(item_id) else ""
-		return {"sub": "%s · 持有 %d%s" % [type_name, count, blocked], "value": "卖 %d 两" % _sell_price(item_id), "hint": "售价"}
+		return {"sub": "%s · 持有 %d%s" % [type_name, count, blocked], "value": "卖 %d 两" % _sell_price(item_id), "hint": "回收价"}
 	if shop_mode == MODE_BUYBACK:
 		var stock := int(buyback_stock.get(item_id, 0))
 		return {"sub": "%s · 回购 %d 件" % [type_name, stock], "value": "%d 两" % _buyback_price(item_id), "hint": "回购价"}
@@ -371,11 +371,13 @@ func _row_meta(item_id: String, item: Dictionary) -> Dictionary:
 		}
 	var price := _buy_price(item_id)
 	var base_price := _base_item_price(item_id)
-	var hint := "市价"
+	var hint := "平价"
 	if base_price > 0 and price < base_price:
-		hint = "让利 %d 两" % (base_price - price)
+		var diff_pct := int(round((1.0 - float(price) / float(base_price)) * 100.0))
+		hint = "行情跌 %d%%" % diff_pct
 	elif base_price > 0 and price > base_price:
-		hint = "溢价 %d 两" % (price - base_price)
+		var diff_pct := int(round((float(price) / float(base_price) - 1.0) * 100.0))
+		hint = "行情涨 %d%%" % diff_pct
 	return {"sub": type_name, "value": "%d 两" % price, "hint": hint}
 
 func _show_empty_list(glyph_text: String, text_value: String, hint: String) -> void:
@@ -1164,9 +1166,11 @@ func _sell_item_detail(item_id: String, item: Dictionary) -> String:
 	var blocked := "\n已装备，不能出售" if _is_item_equipped(item_id) else ""
 	var base_price := GameState.get_item_sell_price(item_id)
 	var price := _sell_price(item_id)
-	var market_line := ""
+	var sell_factor := _region_sell_price_factor(item_id)
+	var market_line := "\n本地回收行情：%s" % _format_discount_factor(sell_factor)
 	if price != base_price:
-		market_line = "\n本地回收行情：%s" % _format_discount_factor(_region_sell_price_factor(item_id))
+		var trend := "高于常价" if sell_factor > 1.0 else "低于常价"
+		market_line = "\n行情 %s（%s），卖价 %s。" % [trend, _format_discount_factor(sell_factor), "划算" if sell_factor > 1.0 else "亏了"]
 	return "%s\n%s\n类型：%s    出售价：%d 两\n%s%s%s" % [
 		str(item.get("name", item_id)),
 		str(item.get("description", "")),
@@ -1180,11 +1184,11 @@ func _sell_item_detail(item_id: String, item: Dictionary) -> String:
 func _buy_item_detail(item_id: String, item: Dictionary) -> String:
 	var price := _buy_price(item_id)
 	var base_price := _base_item_price(item_id)
-	var market_line := ""
+	var market_line := "\n本地行情：%s" % _item_buy_market_label(item_id)
 	if base_price > 0 and price < base_price:
-		market_line = "\n本店行情：%s，已少收 %d 两。" % [_item_buy_market_label(item_id), base_price - price]
+		market_line = "\n行情 %s，比常价少 %d 两，买入合算。" % [_item_buy_market_label(item_id), base_price - price]
 	elif base_price > 0 and price > base_price:
-		market_line = "\n本店行情：%s，需多付 %d 两。" % [_item_buy_market_label(item_id), price - base_price]
+		market_line = "\n行情 %s，比常价多 %d 两，不妨压价。" % [_item_buy_market_label(item_id), price - base_price]
 	return "%s\n%s\n类型：%s    价格：%s\n%s%s" % [
 		str(item.get("name", item_id)),
 		str(item.get("description", "")),
@@ -1230,11 +1234,13 @@ func _update_preview_header(item_id: String, item: Dictionary) -> void:
 
 func _type_name(item_type: String) -> String:
 	match item_type:
-		"consumable":
-			return "消耗品"
-		"weapon":
-			return "武器"
-		"armor":
-			return "防具"
-		_:
-			return "物品"
+		"consumable": return "消耗品"
+		"weapon":     return "武器"
+		"armor":      return "防具"
+		"accessory":  return "配饰"
+		"material":   return "材料"
+		"book":       return "武学秘本"
+		"quest":      return "信物"
+		"currency":   return "银钱"
+		"treasure":   return "珍宝"
+	return "物品"
