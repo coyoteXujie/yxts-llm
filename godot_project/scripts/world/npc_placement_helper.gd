@@ -95,7 +95,17 @@ func _role_anchor(npc_data: Dictionary, index: int, fallback: Vector2i) -> Vecto
 	if role in ["僧侣", "道士", "隐士", "乞丐"]:
 		return _quiet_anchor(index)
 
-	return fallback
+	return _scatter_anchor(npc_data, index, fallback)
+
+## 未匹配角色的确定性分撒：按 NPC id 哈希散落到城镇各区块，避免"站成一排"。
+func _scatter_anchor(npc_data: Dictionary, index: int, fallback: Vector2i) -> Vector2i:
+	var nid := int(npc_data.get("id", index))
+	var h := (nid * 2654435761 + 1013904223) & 0x7fffffff
+	var zone_w := maxi(1, map_width - 8)
+	var zone_h := maxi(1, map_height - 12)
+	var x := 4 + int(h % zone_w)
+	var y := 6 + int((h / 7) % zone_h)
+	return Vector2i(x, y)
 
 func _merchant_anchor(index: int) -> Vector2i:
 	var base := Vector2i(int(map_width * 0.36), int(map_height * 0.70))

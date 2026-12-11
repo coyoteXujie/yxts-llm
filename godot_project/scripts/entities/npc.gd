@@ -347,11 +347,11 @@ func _sprite_variant_tint() -> Color:
 		h = (h * 131 + key.unicode_at(i)) % 100003
 	var warm := float(h % 97) / 96.0 - 0.5
 	var bright := float((h / 97) % 89) / 88.0 - 0.5
-	var lift := 1.0 + bright * 0.16
+	var lift := 1.0 + bright * 0.22
 	return Color(
-		clampf(lift * (1.0 + warm * 0.10), 0.78, 1.22),
-		clampf(lift, 0.78, 1.22),
-		clampf(lift * (1.0 - warm * 0.10), 0.78, 1.22),
+		clampf(lift * (1.0 + warm * 0.16), 0.70, 1.30),
+		clampf(lift, 0.70, 1.30),
+		clampf(lift * (1.0 - warm * 0.16), 0.70, 1.30),
 		1.0
 	)
 
