@@ -526,13 +526,16 @@ def main() -> int:
                         )
 
     allowed_combat_stage_layers = {"backdrop", "midground", "floor", "foreground"}
+    # backdrop 是战斗舞台的必需层；midground/floor/foreground 为可选叠加层，
+    # 运行时 combat_stage.gd 会按存在与否优雅合成（缺失时回退到程序舞台基底）。
+    required_combat_stage_layers = {"backdrop"}
     for region_id, layers in combat_stage_assets.items():
         if region_id not in region_id_set:
             errors.append(f"combat stage mapping references missing region {region_id}")
         if not isinstance(layers, dict):
             errors.append(f"combat stage mapping for {region_id} must be an object")
             continue
-        missing_layers = allowed_combat_stage_layers - set(layers.keys())
+        missing_layers = required_combat_stage_layers - set(layers.keys())
         if missing_layers:
             errors.append(f"combat stage mapping for {region_id} missing layers: {', '.join(sorted(missing_layers))}")
         for layer_name, layer_path in layers.items():

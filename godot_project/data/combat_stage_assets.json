@@ -1,8 +1,254 @@
 {
   "qinghe": {
-    "backdrop": "res://assets/world/combat_stages/qinghe/qinghe_combat_backdrop_v1.png",
+    "backdrop": "res://assets/world/combat_stages/qinghe/qinghe_combat_backdrop_v2.png",
     "midground": "res://assets/world/combat_stages/qinghe/qinghe_combat_midground_v1.png",
     "floor": "res://assets/world/combat_stages/qinghe/qinghe_combat_floor_v1.png",
     "foreground": "res://assets/world/combat_stages/qinghe/qinghe_combat_foreground_v1.png"
+  },
+  "bagua_sect": {
+    "backdrop": "res://assets/world/combat_stages/bagua_sect/bagua_sect_combat_backdrop_v2.png"
+  },
+  "bashu_bamboo": {
+    "backdrop": "res://assets/world/combat_stages/bashu_bamboo/bashu_bamboo_combat_backdrop_v2.png"
+  },
+  "beiling_mtn": {
+    "backdrop": "res://assets/world/combat_stages/beiling_mtn/beiling_mtn_combat_backdrop_v2.png"
+  },
+  "changan": {
+    "backdrop": "res://assets/world/combat_stages/changan/changan_combat_backdrop_v2.png"
+  },
+  "chengdu": {
+    "backdrop": "res://assets/world/combat_stages/chengdu/chengdu_combat_backdrop_v2.png"
+  },
+  "daba_mtn": {
+    "backdrop": "res://assets/world/combat_stages/daba_mtn/daba_mtn_combat_backdrop_v2.png"
+  },
+  "dangyang": {
+    "backdrop": "res://assets/world/combat_stages/dangyang/dangyang_combat_backdrop_v2.png"
+  },
+  "dangyang_plain": {
+    "backdrop": "res://assets/world/combat_stages/dangyang_plain/dangyang_plain_combat_backdrop_v2.png"
+  },
+  "desert_road": {
+    "backdrop": "res://assets/world/combat_stages/desert_road/desert_road_combat_backdrop_v2.png"
+  },
+  "dongting_lake": {
+    "backdrop": "res://assets/world/combat_stages/dongting_lake/dongting_lake_combat_backdrop_v2.png"
+  },
+  "dujiang_weir": {
+    "backdrop": "res://assets/world/combat_stages/dujiang_weir/dujiang_weir_combat_backdrop_v2.png"
+  },
+  "emei_sacred": {
+    "backdrop": "res://assets/world/combat_stages/emei_sacred/emei_sacred_combat_backdrop_v2.png"
+  },
+  "fengxiang": {
+    "backdrop": "res://assets/world/combat_stages/fengxiang/fengxiang_combat_backdrop_v2.png"
+  },
+  "flame_valley": {
+    "backdrop": "res://assets/world/combat_stages/flame_valley/flame_valley_combat_backdrop_v2.png"
+  },
+  "flower_sect": {
+    "backdrop": "res://assets/world/combat_stages/flower_sect/flower_sect_combat_backdrop_v2.png"
+  },
+  "funiu_mtn": {
+    "backdrop": "res://assets/world/combat_stages/funiu_mtn/funiu_mtn_combat_backdrop_v2.png"
+  },
+  "gongyi": {
+    "backdrop": "res://assets/world/combat_stages/gongyi/gongyi_combat_backdrop_v2.png"
+  },
+  "hanjiang_river": {
+    "backdrop": "res://assets/world/combat_stages/hanjiang_river/hanjiang_river_combat_backdrop_v2.png"
+  },
+  "honglian_sect": {
+    "backdrop": "res://assets/world/combat_stages/honglian_sect/honglian_sect_combat_backdrop_v2.png"
+  },
+  "huanghe_valley": {
+    "backdrop": "res://assets/world/combat_stages/huanghe_valley/huanghe_valley_combat_backdrop_v2.png"
+  },
+  "huangshan_peak": {
+    "backdrop": "res://assets/world/combat_stages/huangshan_peak/huangshan_peak_combat_backdrop_v2.png"
+  },
+  "huashan_cliff": {
+    "backdrop": "res://assets/world/combat_stages/huashan_cliff/huashan_cliff_combat_backdrop_v2.png"
+  },
+  "ice_cave": {
+    "backdrop": "res://assets/world/combat_stages/ice_cave/ice_cave_combat_backdrop_v2.png"
+  },
+  "jiangling": {
+    "backdrop": "res://assets/world/combat_stages/jiangling/jiangling_combat_backdrop_v2.png"
+  },
+  "jiangnan_marsh": {
+    "backdrop": "res://assets/world/combat_stages/jiangnan_marsh/jiangnan_marsh_combat_backdrop_v2.png"
+  },
+  "jiaxing": {
+    "backdrop": "res://assets/world/combat_stages/jiaxing/jiaxing_combat_backdrop_v2.png"
+  },
+  "jiaxing_canal": {
+    "backdrop": "res://assets/world/combat_stages/jiaxing_canal/jiaxing_canal_combat_backdrop_v2.png"
+  },
+  "linan": {
+    "backdrop": "res://assets/world/combat_stages/linan/linan_combat_backdrop_v2.png"
+  },
+  "lintong": {
+    "backdrop": "res://assets/world/combat_stages/lintong/lintong_combat_backdrop_v2.png"
+  },
+  "lintong_bath": {
+    "backdrop": "res://assets/world/combat_stages/lintong_bath/lintong_bath_combat_backdrop_v2.png"
+  },
+  "longmen_inn": {
+    "backdrop": "res://assets/world/combat_stages/longmen_inn/longmen_inn_combat_backdrop_v2.png"
+  },
+  "longxi_desert": {
+    "backdrop": "res://assets/world/combat_stages/longxi_desert/longxi_desert_combat_backdrop_v2.png"
+  },
+  "luoshui_river": {
+    "backdrop": "res://assets/world/combat_stages/luoshui_river/luoshui_river_combat_backdrop_v2.png"
+  },
+  "luoyang": {
+    "backdrop": "res://assets/world/combat_stages/luoyang/luoyang_combat_backdrop_v2.png"
+  },
+  "mengjin": {
+    "backdrop": "res://assets/world/combat_stages/mengjin/mengjin_combat_backdrop_v2.png"
+  },
+  "mengjin_ford": {
+    "backdrop": "res://assets/world/combat_stages/mengjin_ford/mengjin_ford_combat_backdrop_v2.png"
+  },
+  "minjiang_river": {
+    "backdrop": "res://assets/world/combat_stages/minjiang_river/minjiang_river_combat_backdrop_v2.png"
+  },
+  "mojiao_base": {
+    "backdrop": "res://assets/world/combat_stages/mojiao_base/mojiao_base_combat_backdrop_v2.png"
+  },
+  "mojiao_branch": {
+    "backdrop": "res://assets/world/combat_stages/mojiao_branch/mojiao_branch_combat_backdrop_v2.png"
+  },
+  "naja_sect": {
+    "backdrop": "res://assets/world/combat_stages/naja_sect/naja_sect_combat_backdrop_v2.png"
+  },
+  "painting_world": {
+    "backdrop": "res://assets/world/combat_stages/painting_world/painting_world_combat_backdrop_v2.png"
+  },
+  "qiantang_tide": {
+    "backdrop": "res://assets/world/combat_stages/qiantang_tide/qiantang_tide_combat_backdrop_v2.png"
+  },
+  "qingcheng_mtn": {
+    "backdrop": "res://assets/world/combat_stages/qingcheng_mtn/qingcheng_mtn_combat_backdrop_v2.png"
+  },
+  "qinling_deep": {
+    "backdrop": "res://assets/world/combat_stages/qinling_deep/qinling_deep_combat_backdrop_v2.png"
+  },
+  "shaoxing": {
+    "backdrop": "res://assets/world/combat_stages/shaoxing/shaoxing_combat_backdrop_v2.png"
+  },
+  "shaoxing_water": {
+    "backdrop": "res://assets/world/combat_stages/shaoxing_water/shaoxing_water_combat_backdrop_v2.png"
+  },
+  "shennongjia": {
+    "backdrop": "res://assets/world/combat_stages/shennongjia/shennongjia_combat_backdrop_v2.png"
+  },
+  "shuangliu": {
+    "backdrop": "res://assets/world/combat_stages/shuangliu/shuangliu_combat_backdrop_v2.png"
+  },
+  "shudao_mtn": {
+    "backdrop": "res://assets/world/combat_stages/shudao_mtn/shudao_mtn_combat_backdrop_v2.png"
+  },
+  "songshan_peak": {
+    "backdrop": "res://assets/world/combat_stages/songshan_peak/songshan_peak_combat_backdrop_v2.png"
+  },
+  "taihang_range": {
+    "backdrop": "res://assets/world/combat_stages/taihang_range/taihang_range_combat_backdrop_v2.png"
+  },
+  "taihu_lake": {
+    "backdrop": "res://assets/world/combat_stages/taihu_lake/taihu_lake_combat_backdrop_v2.png"
+  },
+  "taiji_sect": {
+    "backdrop": "res://assets/world/combat_stages/taiji_sect/taiji_sect_combat_backdrop_v2.png"
+  },
+  "three_gorges": {
+    "backdrop": "res://assets/world/combat_stages/three_gorges/three_gorges_combat_backdrop_v2.png"
+  },
+  "tianji_pavilion": {
+    "backdrop": "res://assets/world/combat_stages/tianji_pavilion/tianji_pavilion_combat_backdrop_v2.png"
+  },
+  "tianmu_mtn": {
+    "backdrop": "res://assets/world/combat_stages/tianmu_mtn/tianmu_mtn_combat_backdrop_v2.png"
+  },
+  "tongguan_pass": {
+    "backdrop": "res://assets/world/combat_stages/tongguan_pass/tongguan_pass_combat_backdrop_v2.png"
+  },
+  "wanshou_mtn": {
+    "backdrop": "res://assets/world/combat_stages/wanshou_mtn/wanshou_mtn_combat_backdrop_v2.png"
+  },
+  "weihe_river": {
+    "backdrop": "res://assets/world/combat_stages/weihe_river/weihe_river_combat_backdrop_v2.png"
+  },
+  "weinan": {
+    "backdrop": "res://assets/world/combat_stages/weinan/weinan_combat_backdrop_v2.png"
+  },
+  "wenjiang": {
+    "backdrop": "res://assets/world/combat_stages/wenjiang/wenjiang_combat_backdrop_v2.png"
+  },
+  "wenjiang_garden": {
+    "backdrop": "res://assets/world/combat_stages/wenjiang_garden/wenjiang_garden_combat_backdrop_v2.png"
+  },
+  "western_plateau": {
+    "backdrop": "res://assets/world/combat_stages/western_plateau/western_plateau_combat_backdrop_v2.png"
+  },
+  "wudang_peak": {
+    "backdrop": "res://assets/world/combat_stages/wudang_peak/wudang_peak_combat_backdrop_v2.png"
+  },
+  "wuyi_for": {
+    "backdrop": "res://assets/world/combat_stages/wuyi_for/wuyi_for_combat_backdrop_v2.png"
+  },
+  "xianyang": {
+    "backdrop": "res://assets/world/combat_stages/xianyang/xianyang_combat_backdrop_v2.png"
+  },
+  "xianyang_mound": {
+    "backdrop": "res://assets/world/combat_stages/xianyang_mound/xianyang_mound_combat_backdrop_v2.png"
+  },
+  "xiaoyao_sect": {
+    "backdrop": "res://assets/world/combat_stages/xiaoyao_sect/xiaoyao_sect_combat_backdrop_v2.png"
+  },
+  "xindu": {
+    "backdrop": "res://assets/world/combat_stages/xindu/xindu_combat_backdrop_v2.png"
+  },
+  "xindu_field": {
+    "backdrop": "res://assets/world/combat_stages/xindu_field/xindu_field_combat_backdrop_v2.png"
+  },
+  "xueshan_sect": {
+    "backdrop": "res://assets/world/combat_stages/xueshan_sect/xueshan_sect_combat_backdrop_v2.png"
+  },
+  "yanshi": {
+    "backdrop": "res://assets/world/combat_stages/yanshi/yanshi_combat_backdrop_v2.png"
+  },
+  "yanshi_plain": {
+    "backdrop": "res://assets/world/combat_stages/yanshi_plain/yanshi_plain_combat_backdrop_v2.png"
+  },
+  "yaowang_valley": {
+    "backdrop": "res://assets/world/combat_stages/yaowang_valley/yaowang_valley_combat_backdrop_v2.png"
+  },
+  "yiling": {
+    "backdrop": "res://assets/world/combat_stages/yiling/yiling_combat_backdrop_v2.png"
+  },
+  "yiling_gap": {
+    "backdrop": "res://assets/world/combat_stages/yiling_gap/yiling_gap_combat_backdrop_v2.png"
+  },
+  "yiluo_valley": {
+    "backdrop": "res://assets/world/combat_stages/yiluo_valley/yiluo_valley_combat_backdrop_v2.png"
+  },
+  "yuhang": {
+    "backdrop": "res://assets/world/combat_stages/yuhang/yuhang_combat_backdrop_v2.png"
+  },
+  "yunmeng_marsh": {
+    "backdrop": "res://assets/world/combat_stages/yunmeng_marsh/yunmeng_marsh_combat_backdrop_v2.png"
+  },
+  "zhongnan_mtn": {
+    "backdrop": "res://assets/world/combat_stages/zhongnan_mtn/zhongnan_mtn_combat_backdrop_v2.png"
+  },
+  "zhongtiao_mtn": {
+    "backdrop": "res://assets/world/combat_stages/zhongtiao_mtn/zhongtiao_mtn_combat_backdrop_v2.png"
+  },
+  "zhongyuan_for": {
+    "backdrop": "res://assets/world/combat_stages/zhongyuan_for/zhongyuan_for_combat_backdrop_v2.png"
   }
 }
