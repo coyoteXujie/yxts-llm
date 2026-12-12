@@ -221,6 +221,7 @@ func _physics_process(delta: float) -> void:
 	last_axis_fallback = Vector2.ZERO
 	if not _is_position_walkable(position):
 		_recover_axis_slide(previous_position, input_vector)
+	_clamp_stage_walk_bounds()
 	_refresh_stage_depth_scale()
 	_refresh_stage_lane_anchor()
 	z_index = int(position.y)
@@ -409,6 +410,20 @@ func _refresh_stage_lane_anchor() -> void:
 		return
 	stage_lane_offset_y = 0.0
 	stage_lane_lock_strength = 0.0
+
+func _clamp_stage_walk_bounds() -> void:
+	if world_map == null or not world_map.has_method("get_stage_walk_bounds"):
+		return
+	var bounds: Dictionary = world_map.call("get_stage_walk_bounds")
+	if bounds.is_empty():
+		return
+	var top := float(bounds.get("top", position.y))
+	var bottom := float(bounds.get("bottom", position.y))
+	if top >= bottom:
+		return
+	if position.y < top or position.y > bottom:
+		position.y = clampf(position.y, top, bottom)
+		velocity.y = 0.0
 
 func _is_position_walkable(target_position: Vector2) -> bool:
 	if world_map == null:

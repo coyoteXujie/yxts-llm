@@ -600,6 +600,18 @@ func get_stage_play_lane_y_positions() -> Array[float]:
 		return []
 	return _stage_play_lane_centers(get_world_rect().size)
 
+## 横版舞台的纵向可行走带（世界坐标 y 上限/下限）；非舞台视图返回空。
+func get_stage_walk_bounds() -> Dictionary:
+	if not is_side_view_stage_active():
+		return {}
+	var rect := get_world_rect()
+	if rect.size.y <= 0.0:
+		return {}
+	return {
+		"top": rect.size.y * STAGE_DEPTH_TOP_RATIO,
+		"bottom": rect.size.y * STAGE_DEPTH_BOTTOM_RATIO
+	}
+
 func get_stage_lane_anchor(world_position: Vector2) -> Dictionary:
 	if not is_side_view_stage_active():
 		return {}
