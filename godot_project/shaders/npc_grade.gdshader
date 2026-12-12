@@ -87,8 +87,6 @@ void fragment() {
 	// ---- 统一顶光 ----
 	float key = 1.0 - uv.y;
 	col *= mix(1.0, 0.90 + key * light_amount * 2.0, grade_strength);
-	// 统一后立绘已是同一画风，不再整体压暗，避免发灰
-	col *= mix(1.0, 1.0, grade_strength);
 
 	// ---- 纸纹：低频噪声 + 细颗粒 ----
 	float blotch = value_noise(uv * tex_size * 0.045);
