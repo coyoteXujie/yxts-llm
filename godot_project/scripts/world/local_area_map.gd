@@ -2428,16 +2428,13 @@ func _street_center_tile() -> Vector2i:
 ## 只沿横向铺开，才不会有人站到屋檐/招牌/半空里。
 ## x 间距保持 ≥2 格（96px），避免两个立绘叠在一起像「穿模」。
 const STREET_SLOTS := [
-	# 左右交替、每格 2 tiles（约 96px，正好是一个立绘的宽度间隔）：
-	# 之前的 4 格间距让 19 个居民铺到 ±40 格，镜头一次只看 27 格，
-	# 街上只能同时看到三四个人，像空镇。
-	# 第二项是「站得靠里还是靠外」：0 最前排，-1 站在檐下，+1 靠近街心。
-	# 全部给 0 会让所有居民精度一致地排在一条水平线上，像点名。
-	Vector2i(-2, 0), Vector2i(2, 1), Vector2i(-4, -1), Vector2i(4, 0),
-	Vector2i(-6, 1), Vector2i(6, -1), Vector2i(-8, 0), Vector2i(8, 1),
-	Vector2i(-10, -1), Vector2i(10, 0), Vector2i(-12, 1), Vector2i(12, -1),
-	Vector2i(-14, 0), Vector2i(14, 1), Vector2i(-16, -1), Vector2i(16, 0),
-	Vector2i(-18, 1), Vector2i(18, -1), Vector2i(-20, 0), Vector2i(20, 1)
+	# 不规则横向间距 + 用满 ±2 的纵深错落，避免"等距点名排队"。
+	# 第二项是纵深：-2 最靠里(檐下)  …  +2 靠街心。
+	Vector2i(-2, 0), Vector2i(4, 1), Vector2i(-6, -1), Vector2i(9, 2),
+	Vector2i(-3, -2), Vector2i(2, -1), Vector2i(-9, 1), Vector2i(6, 0),
+	Vector2i(-12, 2), Vector2i(11, -1), Vector2i(-15, 0), Vector2i(14, 1),
+	Vector2i(-5, 2), Vector2i(17, -2), Vector2i(-18, -1), Vector2i(8, 0),
+	Vector2i(-10, -2), Vector2i(19, 1), Vector2i(-20, 2), Vector2i(12, 0)
 ]
 
 func _band_anchor(index: int, extra_y: int = 0) -> Vector2i:
