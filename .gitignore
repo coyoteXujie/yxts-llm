@@ -6,8 +6,7 @@
 .godot/
 godot_project/.godot/
 *.uid
-export_presets.cfg
-godot_project/export_presets.cfg
+*.tpz
 
 # Python
 __pycache__/
