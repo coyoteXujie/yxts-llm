@@ -19,11 +19,11 @@ uniform vec2 tex_size = vec2(512.0, 512.0);
 uniform vec3 ink_color : source_color = vec3(0.055, 0.042, 0.032);
 uniform float ink_strength : hint_range(0.0, 1.0) = 0.70;
 uniform float ink_width : hint_range(0.0, 4.0) = 1.7;
-uniform float desaturate : hint_range(0.0, 1.0) = 0.28;
+uniform float desaturate : hint_range(0.0, 1.0) = 0.10;
 uniform float grade_strength : hint_range(0.0, 1.0) = 1.0;
-uniform float grain_amount : hint_range(0.0, 0.2) = 0.046;
-uniform float light_amount : hint_range(0.0, 0.6) = 0.20;
-uniform float highlight_rolloff : hint_range(0.0, 1.0) = 0.26;
+uniform float grain_amount : hint_range(0.0, 0.2) = 0.038;
+uniform float light_amount : hint_range(0.0, 0.6) = 0.11;
+uniform float highlight_rolloff : hint_range(0.0, 1.0) = 0.12;
 // 本版本 canvas_item 里没有 MODULATE 内建，所以同名立绘的色相/明度偏移
 // 由 npc.gd 直接作为 uniform 传进来（对应 sprite_node.modulate）。
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
@@ -86,9 +86,9 @@ void fragment() {
 
 	// ---- 统一顶光 ----
 	float key = 1.0 - uv.y;
-	col *= mix(1.0, 0.86 + key * light_amount * 2.1, grade_strength);
-	// 整体压半档：立绘不再比街景亮，才像画在同一个平面上
-	col *= mix(1.0, 0.955, grade_strength);
+	col *= mix(1.0, 0.90 + key * light_amount * 2.0, grade_strength);
+	// 统一后立绘已是同一画风，不再整体压暗，避免发灰
+	col *= mix(1.0, 1.0, grade_strength);
 
 	// ---- 纸纹：低频噪声 + 细颗粒 ----
 	float blotch = value_noise(uv * tex_size * 0.045);
